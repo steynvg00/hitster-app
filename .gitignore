@@ -34,3 +34,7 @@ design_handoff_mixup_redesign/
 # Spelersflow-simulatie: screenshots blijven buiten de repo
 /tmp/sim-screenshots/
 sim-screenshots/
+
+# Winterberg-moodboard: materiaal van derden, alleen lokaal
+design/reference/winterberg/
+design/reference/winterberg-ui/

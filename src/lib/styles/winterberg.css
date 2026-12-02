@@ -1,0 +1,770 @@
+/* ══════════════════════════════════════════════════════════════════
+   WINTERBERG-SKIN · drie stijlvarianten (mockupfase)
+
+   Mechanisme: `data-skin` op <html>. Zonder attribuut verandert er niets;
+   de standaard M!XUP-look blijft de basis. Met een van de drie waarden
+   overschrijft dit bestand de tokens uit het @theme-blok in layout.css en
+   een handvol bestaande utilities (mixup-page, mixup-glass*, mixup-panel,
+   mixup-btn-primary). Puur presentatie — geen spellogica.
+
+     wb-leisteen   A · geschubde leisteen, koude nacht, ijsblauw
+     wb-vakwerk    B · diagonale neon-balken als kaders, schild-emblemen
+     wb-hutte      C · warme raamlichten, houten kaders, pistechips
+
+   Merk-DNA dat in alle drie blijft staan:
+     · de magenta → violet → cyaan-gradient (cyaan is de ijskleur)
+     · goud (--color-mixup-yellow) ALLEEN voor kroon en score
+     · de drie type-rollen: display / ui / data
+     · gefacetteerde kristal-iconen (powerups, framehoeken, emblemen)
+
+   Teams hebben in deze skin GEEN eigen kleur: alle --color-team-* wijzen
+   naar één neutrale accentkleur; een team herken je aan embleem + naam.
+
+   Waarden als --wb-* zijn skin-tokens zonder tegenhanger in de basis; ze
+   zijn ook buiten een skin gedefinieerd (op de standaardwaarden) zodat een
+   component ze altijd veilig kan gebruiken.
+══════════════════════════════════════════════════════════════════ */
+
+:root {
+	--wb-accent: var(--color-mixup-cyan);
+	--wb-accent-on: #04131a;
+	--wb-label: var(--color-mixup-yellow);
+	--wb-ice: #9fe8ff;
+	--wb-snow: #f2f8ff;
+	--wb-patina: #4fae9b;
+	--wb-warm: #ffb25c;
+	--wb-piste-blue: #2f7df6;
+	--wb-piste-red: #e8384f;
+	--wb-piste-black: #05070c;
+	--wb-surface: rgba(229, 242, 255, 0.04);
+	--wb-surface-edge: rgba(229, 242, 255, 0.14);
+	--wb-card-bg: var(--wb-surface);
+	--wb-card-border: 1px solid var(--wb-surface-edge);
+	--wb-card-radius: var(--radius-mixup-card);
+	--wb-card-shadow: none;
+	--wb-divider: linear-gradient(90deg, transparent, rgba(229, 242, 255, 0.3), transparent);
+	--wb-divider-h: 1px;
+}
+
+/* ── Gedeeld door alle drie ──────────────────────────────────────── */
+html[data-skin^='wb-'] {
+	--wb-accent: #00e5ff;
+	--wb-accent-on: #04131a;
+	/* Sectielabels waren geel; geel is nu voorbehouden aan kroon + score. */
+	--wb-label: var(--wb-ice);
+
+	/* Teamkleuren neutraliseren — embleem + naam doen het onderscheid. */
+	--color-team-blue: var(--wb-accent);
+	--color-team-yellow: var(--wb-accent);
+	--color-team-green: var(--wb-accent);
+	--color-team-red: var(--wb-accent);
+	--color-team-indigo: var(--wb-accent);
+	--color-team-black: var(--wb-accent);
+	--color-team-black-glow: rgba(0, 229, 255, 0.6);
+
+	--color-mixup-paper: #eaf4ff;
+	--color-mixup-ice: #eaf4ff;
+}
+
+/* ══ A · LEISTEEN ═══════════════════════════════════════════════════
+   De gevel van het berghotel: geschubde leisteen in koel grijsblauw, een
+   ijsrand bovenop elke kaart (sneeuw op de dakrand), patina-groen van de
+   koperen toren als stil derde accent. */
+html[data-skin='wb-leisteen'] {
+	--color-mixup-ink: #0a0f17;
+	--color-mixup-night: #0a0f17;
+	--color-mixup-deep-violet: #1d2a3b;
+	--color-mixup-muted: #8597ad;
+	--color-mixup-dim: #56667c;
+	--color-mixup-soft: #b8c7d8;
+	--gradient-mixup-page: radial-gradient(120% 70% at 50% 0%, #1d2a3b 0%, #0a0f17 64%);
+	--color-mixup-glass: rgba(120, 145, 175, 0.1);
+	--color-mixup-glass-border: rgba(159, 232, 255, 0.2);
+	--color-mixup-glass-border-soft: rgba(159, 232, 255, 0.14);
+	--color-mixup-glass-border-strong: rgba(159, 232, 255, 0.3);
+
+	--wb-slate: #1a2330;
+	--wb-slate-2: #232e3d;
+	--wb-slate-line: rgba(170, 195, 225, 0.1);
+	/* Schubben: twee verschoven rijen halve cirkels (Schieferschuppen). */
+	--wb-texture:
+		radial-gradient(
+				circle at 50% 100%,
+				transparent 0 10px,
+				var(--wb-slate-line) 10px 11px,
+				transparent 11.5px
+			)
+			0 0 / 22px 12px,
+		radial-gradient(
+				circle at 50% 100%,
+				transparent 0 10px,
+				var(--wb-slate-line) 10px 11px,
+				transparent 11.5px
+			)
+			11px 6px / 22px 12px;
+
+	--wb-card-bg:
+		var(--wb-texture), linear-gradient(180deg, var(--wb-slate-2) 0%, var(--wb-slate) 100%);
+	--wb-card-border: 1px solid rgba(159, 232, 255, 0.16);
+	--wb-card-radius: 14px;
+	--wb-card-shadow:
+		inset 0 2px 0 rgba(159, 232, 255, 0.55), inset 0 3px 10px rgba(159, 232, 255, 0.08),
+		0 8px 24px rgba(0, 0, 0, 0.35);
+	--wb-divider: linear-gradient(90deg, transparent, rgba(159, 232, 255, 0.55), transparent);
+	--wb-divider-h: 1px;
+}
+
+/* ══ B · VAKWERK-NEON ═══════════════════════════════════════════════
+   Sauerland-vakwerk, omgekeerd: donker pleisterwerk, de balken zijn neon.
+   Kaarten krijgen schoren in de bovenhoeken, scheiders zijn een balk met
+   een kruisverband. Hoeken recht — hout buigt niet. */
+html[data-skin='wb-vakwerk'] {
+	--color-mixup-ink: #08071a;
+	--color-mixup-night: #08071a;
+	--color-mixup-deep-violet: #1c1040;
+	--color-mixup-muted: #8f93c9;
+	--color-mixup-dim: #575c8c;
+	--color-mixup-soft: #c0c4ea;
+	--gradient-mixup-page: radial-gradient(120% 70% at 50% 0%, #1c1040 0%, #08071a 62%);
+	--color-mixup-glass: rgba(20, 16, 50, 0.6);
+	--color-mixup-glass-border: rgba(0, 229, 255, 0.55);
+	--color-mixup-glass-border-soft: rgba(0, 229, 255, 0.35);
+	--color-mixup-glass-border-strong: rgba(0, 229, 255, 0.75);
+
+	--wb-beam: #00e5ff;
+	--wb-beam-2: #ff2daa;
+	--wb-beam-glow: 0 0 8px rgba(0, 229, 255, 0.75), 0 0 22px rgba(0, 229, 255, 0.3);
+	--wb-card-bg: linear-gradient(180deg, rgba(28, 22, 64, 0.85), rgba(12, 10, 34, 0.92));
+	--wb-card-border: 1.5px solid var(--wb-beam);
+	--wb-card-radius: 4px;
+	--wb-card-shadow: var(--wb-beam-glow), inset 0 0 18px rgba(0, 229, 255, 0.12);
+	--wb-divider:
+		linear-gradient(var(--wb-beam), var(--wb-beam)) top / 100% 1.5px no-repeat,
+		linear-gradient(var(--wb-beam), var(--wb-beam)) bottom / 100% 1.5px no-repeat,
+		repeating-linear-gradient(
+			60deg,
+			transparent 0 7px,
+			rgba(255, 45, 170, 0.9) 7px 8.5px,
+			transparent 8.5px 16px
+		),
+		repeating-linear-gradient(
+			-60deg,
+			transparent 0 7px,
+			rgba(0, 229, 255, 0.9) 7px 8.5px,
+			transparent 8.5px 16px
+		);
+	--wb-divider-h: 12px;
+}
+
+/* ══ C · HÜTTENABEND ════════════════════════════════════════════════
+   Avond na de piste: koude blauwe nacht buiten, warm raamlicht binnen.
+   Houten kaders met nerf, een gloed van binnenuit, en moeilijkheid als
+   pistechip (blauw / rood / zwart). Warm is accent, cyaan blijft hoofd. */
+html[data-skin='wb-hutte'] {
+	--color-mixup-ink: #0b1020;
+	--color-mixup-night: #0b1020;
+	--color-mixup-deep-violet: #1a1f3d;
+	--color-mixup-muted: #a39ab0;
+	--color-mixup-dim: #6b6478;
+	--color-mixup-soft: #d6cdd8;
+	--gradient-mixup-page:
+		radial-gradient(90% 40% at 50% 100%, rgba(255, 150, 70, 0.16) 0%, transparent 70%),
+		radial-gradient(120% 70% at 50% 0%, #1a1f3d 0%, #0b1020 64%);
+	--color-mixup-glass: rgba(40, 28, 22, 0.55);
+	--color-mixup-glass-border: rgba(255, 178, 92, 0.3);
+	--color-mixup-glass-border-soft: rgba(255, 178, 92, 0.2);
+	--color-mixup-glass-border-strong: rgba(255, 178, 92, 0.45);
+
+	--wb-warm: #ffb25c;
+	--wb-warm-glow: rgba(255, 160, 70, 0.35);
+	--wb-wood: #5a3920;
+	--wb-wood-dark: #3a2414;
+	--wb-wood-light: #7a4f2c;
+	--wb-grain: repeating-linear-gradient(
+		90deg,
+		var(--wb-wood-dark) 0 3px,
+		var(--wb-wood) 3px 9px,
+		var(--wb-wood-light) 9px 11px,
+		var(--wb-wood) 11px 17px
+	);
+	--wb-label: var(--wb-warm);
+	--wb-card-bg:
+		radial-gradient(120% 90% at 50% 0%, rgba(255, 170, 80, 0.1), transparent 60%) padding-box,
+		linear-gradient(180deg, #1b1a2c, #131325) padding-box, var(--wb-grain) border-box;
+	--wb-card-border: 5px solid transparent;
+	--wb-card-radius: 12px;
+	--wb-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 0 24px rgba(255, 160, 70, 0.08);
+	--wb-divider: linear-gradient(180deg, var(--wb-wood-light), var(--wb-wood-dark)) center / 100% 4px
+		no-repeat;
+	--wb-divider-h: 6px;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   OVERRIDES VAN BESTAANDE UTILITIES
+   Ongelaagd, dus ze winnen van de @utility-regels uit Tailwind zonder
+   !important. Zo pikken de echte pagina's de skin ook op.
+══════════════════════════════════════════════════════════════════ */
+
+html[data-skin^='wb-'] .mixup-btn-primary {
+	background: linear-gradient(90deg, #00e5ff, var(--wb-ice));
+	color: var(--wb-accent-on);
+	box-shadow: 0 10px 30px rgba(0, 229, 255, 0.3);
+}
+html[data-skin^='wb-'] .mixup-btn-secondary {
+	background: rgba(0, 229, 255, 0.08);
+	color: var(--wb-accent);
+	border-color: var(--wb-accent);
+}
+
+html[data-skin='wb-leisteen'] .mixup-glass,
+html[data-skin='wb-leisteen'] .mixup-glass-soft,
+html[data-skin='wb-leisteen'] .mixup-glass-strong,
+html[data-skin='wb-leisteen'] .hub-card {
+	background: var(--wb-card-bg);
+	box-shadow: var(--wb-card-shadow);
+}
+html[data-skin='wb-leisteen'] .mixup-panel {
+	background:
+		var(--wb-texture), linear-gradient(160deg, var(--wb-slate-2) 0%, var(--wb-slate) 100%);
+}
+
+html[data-skin='wb-vakwerk'] .mixup-glass-strong,
+html[data-skin='wb-vakwerk'] .hub-card {
+	background: var(--wb-card-bg);
+	border: var(--wb-card-border);
+	box-shadow: var(--wb-card-shadow);
+}
+html[data-skin='wb-vakwerk'] .mixup-btn-primary {
+	background: var(--gradient-mixup-brand);
+	color: #fff;
+	border-radius: 4px;
+	box-shadow: var(--wb-beam-glow);
+}
+html[data-skin='wb-vakwerk'] .mixup-panel {
+	background: linear-gradient(160deg, #1c1040 0%, #08071a 100%);
+}
+
+html[data-skin='wb-hutte'] .mixup-glass-strong,
+html[data-skin='wb-hutte'] .hub-card {
+	background: var(--wb-card-bg);
+	border: var(--wb-card-border);
+	box-shadow: var(--wb-card-shadow);
+}
+html[data-skin='wb-hutte'] .mixup-btn-primary {
+	box-shadow:
+		0 0 0 2px rgba(255, 178, 92, 0.55),
+		0 10px 30px rgba(255, 150, 70, 0.3);
+}
+html[data-skin='wb-hutte'] .mixup-panel {
+	background: linear-gradient(160deg, #2a1c18 0%, #121022 100%);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   SKIN-RECEPTEN (nieuw) — kaart, scheider, knop, chip.
+   Eén markup, drie uiterlijken. Buiten een skin vallen ze terug op de
+   standaard glas-look.
+══════════════════════════════════════════════════════════════════ */
+
+.wb-card {
+	position: relative;
+	background: var(--wb-card-bg);
+	border: var(--wb-card-border);
+	border-radius: var(--wb-card-radius);
+	box-shadow: var(--wb-card-shadow);
+}
+
+/* B · schoren in beide bovenhoeken van elke kaart */
+html[data-skin='wb-vakwerk'] .wb-card::before,
+html[data-skin='wb-vakwerk'] .wb-card::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	width: 16px;
+	height: 16px;
+	pointer-events: none;
+}
+html[data-skin='wb-vakwerk'] .wb-card::before {
+	left: 0;
+	background: linear-gradient(
+		to bottom left,
+		transparent calc(50% - 1px),
+		var(--wb-beam-2) calc(50% - 1px) calc(50% + 1px),
+		transparent calc(50% + 1px)
+	);
+	filter: drop-shadow(0 0 4px var(--wb-beam-2));
+}
+html[data-skin='wb-vakwerk'] .wb-card::after {
+	right: 0;
+	background: linear-gradient(
+		to bottom right,
+		transparent calc(50% - 1px),
+		var(--wb-beam-2) calc(50% - 1px) calc(50% + 1px),
+		transparent calc(50% + 1px)
+	);
+	filter: drop-shadow(0 0 4px var(--wb-beam-2));
+}
+
+/* C · raamlicht: een warme gloed die van onder de kaart uitlekt */
+html[data-skin='wb-hutte'] .wb-card--lit {
+	box-shadow:
+		var(--wb-card-shadow),
+		0 14px 40px -12px var(--wb-warm-glow);
+}
+
+.wb-divider {
+	height: var(--wb-divider-h);
+	background: var(--wb-divider);
+}
+html[data-skin='wb-vakwerk'] .wb-divider {
+	filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.6));
+}
+
+.wb-label {
+	font-family: var(--font-ui);
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: var(--wb-label);
+}
+
+/* Invoervelden (OpenText / Combobox delen .mixup-input) */
+html[data-skin='wb-leisteen'] .mixup-input {
+	background: #0e141d;
+	border-color: rgba(159, 232, 255, 0.22);
+	box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+html[data-skin='wb-vakwerk'] .mixup-input {
+	background: rgba(8, 7, 26, 0.85);
+	border-color: rgba(0, 229, 255, 0.4);
+	border-radius: 3px;
+}
+html[data-skin='wb-hutte'] .mixup-input {
+	background: #121226;
+	border-color: rgba(255, 178, 92, 0.28);
+	box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+/* ══ D · DORP (wb-dorp) ═════════════════════════════════════════════
+   De skin die op de achtergrondillustratie staat (nachtdorp, leisteen,
+   vakwerk, warme ramen, noorderlicht). Alle kleuren komen uit het
+   Winterberg-palet in het @theme-blok van layout.css — die zijn uit de
+   afbeelding gesampled. Accent = noorderlicht-teal (geen teamkleur),
+   primaire actie = raamlicht, goud blijft voor kroon en score.
+══════════════════════════════════════════════════════════════════ */
+html[data-skin='wb-dorp'] {
+	--color-mixup-ink: var(--color-wb-night);
+	--color-mixup-night: var(--color-wb-night);
+	--color-mixup-deep-violet: var(--color-wb-night-violet);
+	--color-mixup-paper: #eef3fb;
+	--color-mixup-ice: #eef3fb;
+	--color-mixup-soft: var(--color-wb-snow-shade);
+	/* muted/dim: sneeuwschaduw teruggezet in lichtheid; gemeten op AA in de
+	   contrastaudit (scripts/contrast-winterberg.mjs) */
+	--color-mixup-muted: #aab6cc;
+	--color-mixup-dim: #8c98b0;
+	--gradient-mixup-page: linear-gradient(
+		180deg,
+		var(--color-wb-night-0) 0%,
+		var(--color-wb-night) 30%,
+		var(--color-wb-night-2) 70%,
+		var(--color-wb-night-violet) 100%
+	);
+	--color-mixup-glass: rgba(51, 58, 81, 0.72);
+	--color-mixup-glass-border: rgba(222, 231, 246, 0.16);
+	--color-mixup-glass-border-soft: rgba(222, 231, 246, 0.12);
+	--color-mixup-glass-border-strong: rgba(222, 231, 246, 0.22);
+
+	--wb-accent: var(--color-wb-aurora);
+	--wb-accent-on: var(--color-wb-night);
+	--wb-label: var(--color-wb-aurora-green);
+	--wb-ice: var(--color-wb-snow-shade);
+
+	/* Vakwerk-accent: één dunne diagonale balk in de hoek rechtsboven. */
+	--wb-brace: linear-gradient(
+			to bottom left,
+			transparent calc(50% - 0.8px),
+			color-mix(in srgb, var(--color-wb-timber) 75%, transparent) calc(50% - 0.8px)
+				calc(50% + 0.8px),
+			transparent calc(50% + 0.8px)
+		)
+		top right / 30px 30px no-repeat;
+	--wb-card-bg:
+		var(--wb-brace), linear-gradient(180deg, rgba(51, 58, 81, 0.82) 0%, rgba(38, 44, 64, 0.86) 100%);
+	--wb-card-border: 1px solid rgba(222, 231, 246, 0.14);
+	--wb-card-radius: 14px;
+	/* sneeuwrand bovenop, zoals op de dakgoten */
+	--wb-card-shadow: inset 0 1.5px 0 rgba(222, 231, 246, 0.4), 0 10px 28px rgba(6, 13, 29, 0.45);
+	--wb-divider:
+		linear-gradient(var(--color-wb-timber), var(--color-wb-timber)) center / 100% 1px no-repeat,
+		repeating-linear-gradient(
+			-55deg,
+			transparent 0 26px,
+			color-mix(in srgb, var(--color-wb-timber) 55%, transparent) 26px 27.2px,
+			transparent 27.2px 32px
+		);
+	--wb-divider-h: 8px;
+}
+
+/* Geen kristal-clusters in deze skin — nergens. */
+html[data-skin='wb-dorp'] .player-screen__corner {
+	display: none;
+}
+
+/* ── Achtergrond van het challenge-scherm ─────────────────────────────
+   Op de bestaande vaste achtergrondlaag van PlayerScreen, alleen als die
+   het antwoordformulier draagt (.answer-screen). Drie lagen:
+     backdrop  nachtkleur
+     ::before  dezelfde illustratie, cover + sterk vervaagd — vult alleen de
+               randen als de scherpe laag het venster niet dekt (tablet)
+     ::after   scrim + de scherpe illustratie
+   Geen upscaling van de scherpe laag: `cover` zolang dat VERKLEINT (elk
+   venster binnen 768x1376, dus elke telefoon); daarboven op ware grootte. */
+html[data-skin='wb-dorp'] .player-screen:has(> .answer-screen) > .player-screen__backdrop {
+	background: var(--color-wb-night-0);
+}
+html[data-skin='wb-dorp'] .player-screen:has(> .answer-screen) > .player-screen__backdrop::before,
+html[data-skin='wb-dorp'] .player-screen:has(> .answer-screen) > .player-screen__backdrop::after {
+	content: '';
+	position: absolute;
+	pointer-events: none;
+}
+html[data-skin='wb-dorp'] .player-screen:has(> .answer-screen) > .player-screen__backdrop::before {
+	inset: -48px;
+	background: url('/uploads/winterberg/bg-village-night.jpg') center 83% / cover no-repeat;
+	filter: blur(28px) brightness(0.55) saturate(1.15);
+}
+html[data-skin='wb-dorp'] .player-screen:has(> .answer-screen) > .player-screen__backdrop::after {
+	inset: 0;
+	background:
+		/* scrim: ~72–76% in het middenvlak, lichter naar de randen */
+		radial-gradient(
+			ellipse 62% 66% at 50% 48%,
+			rgba(12, 18, 39, 0.76) 0%,
+			rgba(12, 18, 39, 0.68) 55%,
+			rgba(12, 18, 39, 0.3) 100%
+		),
+		url('/uploads/winterberg/bg-village-night.jpg') center 83% / cover no-repeat;
+}
+@media (min-width: 769px), (min-height: 1377px) {
+	html[data-skin='wb-dorp'] .player-screen:has(> .answer-screen) > .player-screen__backdrop::after {
+		background:
+			/* zachte donkering achter klok en teampil, zonder harde randen */
+			radial-gradient(
+				ellipse 440px 230px at 50% 0%,
+				rgba(6, 13, 29, 0.88) 0%,
+				rgba(6, 13, 29, 0.72) 55%,
+				rgba(6, 13, 29, 0) 100%
+			),
+			radial-gradient(
+				ellipse 34% 62% at 50% 48%,
+				rgba(12, 18, 39, 0.76) 0%,
+				rgba(12, 18, 39, 0.66) 60%,
+				rgba(12, 18, 39, 0.28) 100%
+			),
+			url('/uploads/winterberg/bg-village-night.jpg') center 83% / 768px 1376px no-repeat;
+		/* scherpe laag zacht laten overlopen in de vervaagde vulling */
+		mask-image: linear-gradient(
+			90deg,
+			transparent calc(50% - 384px),
+			#000 calc(50% - 290px),
+			#000 calc(50% + 290px),
+			transparent calc(50% + 384px)
+		);
+	}
+	/* Op een tablet blijft de inhoud een leesbare kolom, zodat links en
+	   rechts de huizen en het noorderlicht in beeld blijven. */
+	html[data-skin='wb-dorp'] .answer-screen {
+		width: 100%;
+		max-width: 520px;
+		margin-inline: auto;
+	}
+}
+
+/* ── Liggend (iPad landscape, gekantelde telefoon): het liggende beeld ──
+   design/assets/winterberg/bg-village-night-landscape.jpg, 1200x896, zelfde
+   palet als het staande beeld (nagemeten). Dezelfde regel tegen upscaling:
+   `cover` zolang dat VERKLEINT — elk venster binnen 1200x896, dus ook iPad
+   landscape 1180x820 (x0,98) — daarboven op ware grootte met zacht verloop
+   naar de vervaagde kopie. Scrim en donkering achter de klok blijven gelijk. */
+@media (orientation: landscape) and (min-width: 769px) {
+	html[data-skin='wb-dorp']
+		.player-screen:has(> .answer-screen)
+		> .player-screen__backdrop::before {
+		background: url('/uploads/winterberg/bg-village-night-landscape.jpg') center 60% / cover
+			no-repeat;
+	}
+	html[data-skin='wb-dorp'] .player-screen:has(> .answer-screen) > .player-screen__backdrop::after {
+		background:
+			radial-gradient(
+				ellipse 440px 230px at 50% 0%,
+				rgba(6, 13, 29, 0.88) 0%,
+				rgba(6, 13, 29, 0.72) 55%,
+				rgba(6, 13, 29, 0) 100%
+			),
+			radial-gradient(
+				ellipse 34% 62% at 50% 48%,
+				rgba(12, 18, 39, 0.76) 0%,
+				rgba(12, 18, 39, 0.66) 60%,
+				rgba(12, 18, 39, 0.28) 100%
+			),
+			url('/uploads/winterberg/bg-village-night-landscape.jpg') center 60% / cover no-repeat;
+		mask-image: none;
+	}
+}
+@media (orientation: landscape) and (min-width: 1201px),
+	(orientation: landscape) and (min-height: 897px) {
+	html[data-skin='wb-dorp'] .player-screen:has(> .answer-screen) > .player-screen__backdrop::after {
+		background:
+			radial-gradient(
+				ellipse 440px 230px at 50% 0%,
+				rgba(6, 13, 29, 0.88) 0%,
+				rgba(6, 13, 29, 0.72) 55%,
+				rgba(6, 13, 29, 0) 100%
+			),
+			radial-gradient(
+				ellipse 34% 62% at 50% 48%,
+				rgba(12, 18, 39, 0.76) 0%,
+				rgba(12, 18, 39, 0.66) 60%,
+				rgba(12, 18, 39, 0.28) 100%
+			),
+			url('/uploads/winterberg/bg-village-night-landscape.jpg') center 60% / 1200px 896px no-repeat;
+		mask-image:
+			linear-gradient(
+				90deg,
+				transparent calc(50% - 600px),
+				#000 calc(50% - 510px),
+				#000 calc(50% + 510px),
+				transparent calc(50% + 600px)
+			),
+			linear-gradient(
+				180deg,
+				transparent calc(60% - 538px),
+				#000 calc(60% - 460px),
+				#000 calc(60% + 280px),
+				transparent calc(60% + 358px)
+			);
+		mask-composite: intersect;
+	}
+}
+
+/* De bovenzone van het echte antwoordformulier heeft een dichte nachtband
+   als achtergrond; in deze skin een verloop, zodat het noorderlicht erdoor
+   komt en de instrumenten toch op een donkere ondergrond staan. */
+html[data-skin='wb-dorp'] .answer-screen .top-zone {
+	background: linear-gradient(180deg, rgba(6, 13, 29, 0.82) 0%, rgba(6, 13, 29, 0) 100%);
+}
+
+/* ── Kaarten, knoppen, chips ──────────────────────────────────────── */
+html[data-skin='wb-dorp'] .mixup-glass,
+html[data-skin='wb-dorp'] .mixup-glass-soft,
+html[data-skin='wb-dorp'] .mixup-glass-strong,
+html[data-skin='wb-dorp'] .hub-card {
+	background: var(--wb-card-bg);
+	border: var(--wb-card-border);
+	box-shadow: var(--wb-card-shadow);
+}
+html[data-skin='wb-dorp'] .mixup-panel {
+	background: linear-gradient(160deg, var(--color-wb-slate) 0%, var(--color-wb-night) 100%);
+}
+html[data-skin='wb-dorp'] .mixup-btn-primary {
+	background: linear-gradient(180deg, var(--color-wb-lamp) 0%, var(--color-wb-window) 100%);
+	color: var(--color-wb-night);
+	box-shadow:
+		0 0 0 1px rgba(255, 255, 255, 0.25) inset,
+		0 10px 30px color-mix(in srgb, var(--color-wb-window) 40%, transparent);
+}
+html[data-skin='wb-dorp'] .mixup-btn-secondary {
+	background: color-mix(in srgb, var(--color-wb-window) 10%, transparent);
+	color: var(--color-wb-lamp);
+	border-color: var(--color-wb-window);
+}
+html[data-skin='wb-dorp'] .mixup-btn-ghost {
+	background: rgba(51, 58, 81, 0.75);
+	color: var(--color-wb-snow-shade);
+	border-color: rgba(222, 231, 246, 0.24);
+}
+html[data-skin='wb-dorp'] .mixup-input {
+	background: rgba(6, 13, 29, 0.6);
+	border-color: rgba(222, 231, 246, 0.2);
+	box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+html[data-skin='wb-dorp'] .mixup-input::placeholder {
+	color: var(--color-mixup-dim);
+}
+
+/* Twijfelknop in de segmentbalk: de kleur staat inline in TrackSegmentBar
+   (#5A648C rustend — ook in de basisskin al onder AA op 4,5:1 — en de
+   teamtekstkleur op de actieve tab). Inline stijl wint alleen van
+   !important; daarom hier, en alleen binnen deze skin. */
+html[data-skin='wb-dorp'] .seg-tab[aria-selected='false'] + .seg-doubt[aria-pressed='false'] {
+	color: var(--color-mixup-muted) !important;
+	background: rgba(12, 18, 39, 0.7);
+}
+html[data-skin='wb-dorp'] .seg-tab[aria-selected='true'] + .seg-doubt[aria-pressed='false'] {
+	color: var(--color-mixup-paper) !important;
+	background: rgba(12, 18, 39, 0.88);
+	border-color: rgba(222, 231, 246, 0.3);
+}
+
+/* Op een tablet is de bovenzone zo breed als de kolom (520px); een eigen
+   verloop gaf daar een band met harde zijkanten. De scrim dekt de klok en
+   de teampil daar al af (contrastaudit: AA). */
+@media (min-width: 769px), (min-height: 1377px) {
+	html[data-skin='wb-dorp'] .answer-screen .top-zone {
+		background: none;
+	}
+}
+
+/* ── Breed (laptop, TV, gekantelde telefoon): het brede beeld ──────────
+   design/assets/winterberg/bg-village-night-wide.jpg, 1376x768. Vanaf
+   verhouding 3:2; daaronder (iPad landscape, 4:3 – 1,44) blijft het
+   liggende beeld. Zelfde regel tegen upscaling: `cover` zolang dat verkleint
+   (venster binnen 1376x768 — gekantelde telefoon, TV-browser op 1280x720);
+   daarboven ware grootte, zacht overlopend in de vervaagde kopie. Een
+   laptop van 1440x900 en een TV op 1920x1080 CSS-px vallen in dat tweede
+   geval. Deze blokken staan NA de liggende, dus ze winnen bij overlap. */
+@media (orientation: landscape) and (min-aspect-ratio: 3/2) {
+	html[data-skin='wb-dorp']
+		.player-screen:has(> .answer-screen)
+		> .player-screen__backdrop::before {
+		background: url('/uploads/winterberg/bg-village-night-wide.jpg') center / cover no-repeat;
+	}
+	html[data-skin='wb-dorp'] .player-screen:has(> .answer-screen) > .player-screen__backdrop::after {
+		background:
+			radial-gradient(
+				ellipse 440px 230px at 50% 0%,
+				rgba(6, 13, 29, 0.88) 0%,
+				rgba(6, 13, 29, 0.72) 55%,
+				rgba(6, 13, 29, 0) 100%
+			),
+			radial-gradient(
+				ellipse 30% 64% at 50% 48%,
+				rgba(12, 18, 39, 0.76) 0%,
+				rgba(12, 18, 39, 0.66) 60%,
+				rgba(12, 18, 39, 0.26) 100%
+			),
+			url('/uploads/winterberg/bg-village-night-wide.jpg') center / cover no-repeat;
+		mask-image: none;
+	}
+}
+@media (orientation: landscape) and (min-aspect-ratio: 3/2) and (min-width: 1377px),
+	(orientation: landscape) and (min-aspect-ratio: 3/2) and (min-height: 769px) {
+	html[data-skin='wb-dorp'] .player-screen:has(> .answer-screen) > .player-screen__backdrop::after {
+		background:
+			radial-gradient(
+				ellipse 440px 230px at 50% 0%,
+				rgba(6, 13, 29, 0.88) 0%,
+				rgba(6, 13, 29, 0.72) 55%,
+				rgba(6, 13, 29, 0) 100%
+			),
+			radial-gradient(
+				ellipse 30% 64% at 50% 48%,
+				rgba(12, 18, 39, 0.76) 0%,
+				rgba(12, 18, 39, 0.66) 60%,
+				rgba(12, 18, 39, 0.26) 100%
+			),
+			url('/uploads/winterberg/bg-village-night-wide.jpg') center / 1376px 768px no-repeat;
+		mask-image:
+			linear-gradient(
+				90deg,
+				transparent calc(50% - 688px),
+				#000 calc(50% - 600px),
+				#000 calc(50% + 600px),
+				transparent calc(50% + 688px)
+			),
+			linear-gradient(
+				180deg,
+				transparent calc(50% - 384px),
+				#000 calc(50% - 320px),
+				#000 calc(50% + 320px),
+				transparent calc(50% + 384px)
+			);
+		mask-composite: intersect;
+	}
+}
+
+/* ── TV: de leaderboard (/leaderboard en de mockup) op het brede beeld ──
+   .tv bestaat op beide; op de echte pagina staat .tv__inner al op
+   position:relative + z-index:1, dus de lagen hieronder (z-index 0) liggen
+   eronder. De code-regen hoort niet in deze skin. */
+html[data-skin='wb-dorp'] .tv {
+	background: var(--color-wb-night-0);
+	isolation: isolate;
+}
+html[data-skin='wb-dorp'] .tv :is(.tv-rain, .cr-wrap) {
+	display: none;
+}
+html[data-skin='wb-dorp'] .tv::before,
+html[data-skin='wb-dorp'] .tv::after {
+	content: '';
+	position: fixed;
+	pointer-events: none;
+	z-index: 0;
+}
+html[data-skin='wb-dorp'] .tv::before {
+	inset: -48px;
+	background: url('/uploads/winterberg/bg-village-night-wide.jpg') center / cover no-repeat;
+	filter: blur(28px) brightness(0.55) saturate(1.15);
+}
+html[data-skin='wb-dorp'] .tv::after {
+	inset: 0;
+	background:
+		/* titel en logo staan op het noorderlicht */
+		radial-gradient(
+			ellipse 46% 30% at 50% 4%,
+			rgba(6, 13, 29, 0.85) 0%,
+			rgba(6, 13, 29, 0.6) 55%,
+			rgba(6, 13, 29, 0) 100%
+		),
+		/* de rijen: donker midden, huizen links en rechts zichtbaar */
+		radial-gradient(
+				ellipse 52% 60% at 50% 62%,
+				rgba(12, 18, 39, 0.7) 0%,
+				rgba(12, 18, 39, 0.55) 60%,
+				rgba(12, 18, 39, 0.2) 100%
+			),
+		url('/uploads/winterberg/bg-village-night-wide.jpg') center / cover no-repeat;
+}
+@media (min-width: 1377px), (min-height: 769px) {
+	html[data-skin='wb-dorp'] .tv::after {
+		background:
+			radial-gradient(
+				ellipse 46% 30% at 50% 4%,
+				rgba(6, 13, 29, 0.85) 0%,
+				rgba(6, 13, 29, 0.6) 55%,
+				rgba(6, 13, 29, 0) 100%
+			),
+			radial-gradient(
+				ellipse 52% 60% at 50% 62%,
+				rgba(12, 18, 39, 0.7) 0%,
+				rgba(12, 18, 39, 0.55) 60%,
+				rgba(12, 18, 39, 0.2) 100%
+			),
+			url('/uploads/winterberg/bg-village-night-wide.jpg') center / 1376px 768px no-repeat;
+		mask-image:
+			linear-gradient(
+				90deg,
+				transparent calc(50% - 688px),
+				#000 calc(50% - 600px),
+				#000 calc(50% + 600px),
+				transparent calc(50% + 688px)
+			),
+			linear-gradient(
+				180deg,
+				transparent calc(50% - 384px),
+				#000 calc(50% - 320px),
+				#000 calc(50% + 320px),
+				transparent calc(50% + 384px)
+			);
+		mask-composite: intersect;
+	}
+}
+
+/* Dalingspijl op de leaderboard: #FF2DAA haalt op leisteen geen 4,5:1
+   (gemeten 3,4–3,8). Op /leaderboard staat de kleur inline, vandaar de
+   attribuutselector + !important; .tv-row__move:not(.up) is de mockup. */
+html[data-skin='wb-dorp'] .tv-row__move[style*='FF2DAA' i],
+html[data-skin='wb-dorp'] .tv-row__move:not(.up):not([style]) {
+	color: #ff8fc8 !important;
+}

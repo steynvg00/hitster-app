@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
+@import '../lib/styles/winterberg.css';
 
 /* ══════════════════════════════════════════════════════════════════
    M!XUP DESIGN TOKENS
@@ -77,6 +78,27 @@
 	--color-mixup-glass-border-soft: rgba(229, 242, 255, 0.12);
 	--color-mixup-glass-border-strong: rgba(229, 242, 255, 0.22);
 	--blur-mixup-glass: 14px;
+
+	/* ── Winterberg-palet (skin wb-dorp) ──────────────────────────
+	   GESAMPLED uit design/assets/winterberg/bg-village-night.jpg
+	   (768x1376), niet gekozen: gemiddelde per regio, en voor licht en
+	   noorderlicht het meest verzadigde tiende van de pixels in die regio
+	   (het hart van een raam is uitgebeten naar bijna-wit, de rand niet).
+	   Alleen actief via html[data-skin='wb-dorp'] in
+	   $lib/styles/winterberg.css; buiten de skin worden ze niet gebruikt. */
+	--color-wb-night-0: #060d1d; /* hemel, bovenrand (y 0–20) */
+	--color-wb-night: #0c1227; /* hemel boven (y 100) — scrimkleur */
+	--color-wb-night-2: #181a38; /* hemel midden (y 200) */
+	--color-wb-night-violet: #262549; /* violette band boven de bergen (y 300) */
+	--color-wb-slate: #333a51; /* leisteen-gevel, links en rechts */
+	--color-wb-snow: #dee7f6; /* sneeuw, lichtste tiende */
+	--color-wb-snow-shade: #cbd6eb; /* sneeuw op de grond, gemiddeld */
+	--color-wb-window: #f4ab6d; /* raamlicht, verzadigde rand */
+	--color-wb-lamp: #f6cb98; /* lantaarnkop */
+	--color-wb-timber: #b77b66; /* vakwerkbalken in het licht */
+	--color-wb-aurora: #35cbe3; /* noorderlicht, teal */
+	--color-wb-aurora-green: #5db9b2; /* noorderlicht, groen */
+	--color-wb-copper: #488281; /* koperen koepel */
 }
 
 /* ══════════════════════════════════════════════════════════════════

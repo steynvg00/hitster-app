@@ -17,6 +17,22 @@
 			rel="stylesheet"
 			href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@400;700&display=swap"
 		/>
+		<!-- Skin-keuze (Winterberg-mockups). ?skin=wb-leisteen|wb-vakwerk|wb-hutte zet
+		     data-skin op <html> en onthoudt hem; ?skin=off haalt hem weg. Alleen
+		     deze drie waarden; zonder keuze blijft de standaardlook. Inline en vóór
+		     de eerste paint, zodat er geen flits van de basisskin is. -->
+		<script>
+			(function () {
+				var ok = ['wb-leisteen', 'wb-vakwerk', 'wb-hutte'];
+				try {
+					var q = new URLSearchParams(location.search).get('skin');
+					if (q === 'off') localStorage.removeItem('mixup-skin');
+					else if (ok.indexOf(q) !== -1) localStorage.setItem('mixup-skin', q);
+					var s = localStorage.getItem('mixup-skin');
+					if (ok.indexOf(s) !== -1) document.documentElement.dataset.skin = s;
+				} catch (e) {}
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
