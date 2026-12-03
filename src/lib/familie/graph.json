@@ -1,0 +1,64 @@
+{
+	"_PLACEHOLDER": "Voorlopige kaart. Knooppunten kloppen, verbindingen zijn verzonnen om het beurtmechanisme te testen. Kosten staan NIET hier maar in config.ts (per type). 'oneWay': true = alleen van 'from' naar 'to' (pistes gaan naar beneden).",
+	"nodes": [
+		{ "id": "dorp", "label": "Dorp", "kind": "dorp" },
+		{ "id": "kahler-asten", "label": "Kahler Asten", "kind": "top" },
+		{ "id": "bremberg", "label": "Bremberg", "kind": "top" },
+		{ "id": "poppenberg", "label": "Poppenberg", "kind": "top" },
+		{ "id": "surenberg", "label": "Sürenberg", "kind": "top" },
+		{ "id": "herrlohkopf", "label": "Herrlohkopf", "kind": "top" },
+		{ "id": "kappe", "label": "Kappe", "kind": "top" }
+	],
+	"edges": [
+		{ "id": "lift-dorp-kappe", "from": "dorp", "to": "kappe", "type": "lift" },
+		{ "id": "lift-dorp-herrlohkopf", "from": "dorp", "to": "herrlohkopf", "type": "lift" },
+		{ "id": "lift-kappe-bremberg", "from": "kappe", "to": "bremberg", "type": "lift" },
+		{
+			"id": "lift-herrlohkopf-kahler-asten",
+			"from": "herrlohkopf",
+			"to": "kahler-asten",
+			"type": "lift"
+		},
+		{ "id": "lift-surenberg-poppenberg", "from": "surenberg", "to": "poppenberg", "type": "lift" },
+
+		{ "id": "bus-dorp-surenberg", "from": "dorp", "to": "surenberg", "type": "bus" },
+		{ "id": "bus-dorp-kahler-asten", "from": "dorp", "to": "kahler-asten", "type": "bus" },
+
+		{ "id": "piste-kappe-dorp", "from": "kappe", "to": "dorp", "type": "piste", "oneWay": true },
+		{
+			"id": "piste-herrlohkopf-dorp",
+			"from": "herrlohkopf",
+			"to": "dorp",
+			"type": "piste",
+			"oneWay": true
+		},
+		{
+			"id": "piste-bremberg-kappe",
+			"from": "bremberg",
+			"to": "kappe",
+			"type": "piste",
+			"oneWay": true
+		},
+		{
+			"id": "piste-kahler-asten-herrlohkopf",
+			"from": "kahler-asten",
+			"to": "herrlohkopf",
+			"type": "piste",
+			"oneWay": true
+		},
+		{
+			"id": "piste-poppenberg-surenberg",
+			"from": "poppenberg",
+			"to": "surenberg",
+			"type": "piste",
+			"oneWay": true
+		},
+		{
+			"id": "piste-surenberg-dorp",
+			"from": "surenberg",
+			"to": "dorp",
+			"type": "piste",
+			"oneWay": true
+		}
+	]
+}

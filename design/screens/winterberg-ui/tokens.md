@@ -102,3 +102,32 @@ Lichte kleuren (ijsblauw 2,4:1, lamporanje 2,5:1, koper 3,6:1 met crème) krijge
 - Puzzel in het midden: 72% breed (max 850 px), kolommen `1fr 312px`, 26 px lucht boven en onder — de nachtscène is links en rechts zichtbaar.
 - Lettertypen van B ongewijzigd: UnifrakturMaguntia (titels), Alegreya SC 700 (etiketten, knoppen), Alegreya 400/700, Kalam 700 (krijtbord, TV), Nunito (lopende tekst). Alleen **maten** in de console zijn kleiner om in 77–89 px te passen: teamnaam 30→24, ronde-titel 38→30, viltje 90→76 px, knoppen 28→26/22, medaillons 60→52. Puzzelmaten ongewijzigd.
 - Tekst in de balken staat altijd op een eigen crème vlak (team-etiket, "Powerups"-etiket, medaillon-naampje), nooit direct op het ornament.
+
+## Familie-console (`feat/familie-console`)
+
+De eerste echte schermen van de Familie-editie, op skin B met teamthema. Geen nieuwe kleurtokens: alles komt uit `--wbu-*` (B) en `--wbt-*` (teamrollen hierboven).
+
+Routes (losse route-groep, raakt M!XUP niet): `/familie/spelleider` · `/familie/{id}/console` · `/familie/tv` · dev-only `/familie/voorbeeld?team=…&scherm=console|gereisd|blut|doorgeven|tv`.
+De skin staat vast op `/familie/*` (`src/routes/familie/+layout.svelte` zet `data-skin="wbu-huette"` al in de SSR-head). Componenten: `src/lib/components/familie/` (`FamilieConsole`, `Doorgeven`, `TvStand`, `Shield`, `Coaster`).
+Screenshots: `design/screens/winterberg-ui/console/` — `node scripts/shoot-familie.mjs [baseUrl]` (iPad 1180×820 @2x, TV 1920×1080).
+
+### Console (iPad 1180×820, `data-team` op de wortel)
+
+| Zone      | Inhoud                                                                      | Tokens / maten                                                                                       |
+| --------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| bovenbalk | `.wbt-bar-top`: team-etiket (schild 40, naam 24, "Captain …" 15) · ronde-etiket · bierviltje "Munten" | etiket = crème + goudrand + binnenlijn `--wbt-mark`; ronde-titel `--wbt-ink`, 30 px; viltje 76 px, ring `--wbt-mark`, label `--wbt-ink` |
+| links     | "Je staat op" + plaats (blackletter 40, `--wbu-red`) + chip Dorp/Top; "Kies je zet"-lijst | rij 64 px hoog, `#FFFAF0`, 2 px `--wbu-gold-dark`, radius 8; icoon 48 px rond: lift `--wbu-green`, bus `--wbu-red`, piste `--wbu-piste-blue` |
+| te duur   | rij grijs + slotje "Te duur · je mist n munt"                                | vlak `#ECE6DA`, rand `#A89D8A`, tekst `#5C5449` (≈6:1); icoon `#8A8174`; knop `disabled`              |
+| melding   | "Je moet bijverdienen" (geen zet betaalbaar) / "al gereisd"                   | blut: `#FBE3DF` + 2 px `--wbu-red`; gereisd: crème-2 + 2 px `--wbu-green-2`                            |
+| rechts    | Bijverdienen (knop `--wbt-action-2`) · Hints x/4 (gevonden = diepgroen) · Skill en Achterkant als lege vakken | blokken = `.wbu-card`, 12–16 px binnenmarge; lege vakken 2 px gestippeld `--wbu-gold-dark`; Achterkant = tabje bovenop |
+| onderbalk | `.wbt-bar-bottom`: status-etiket "Beurt n · …" · "Beurt afronden"             | primaire knop = `--wbt-action` / `--wbt-action-on` (themaregel uit `winterberg-ui.css`), 260×62, 26 px |
+
+Middenvlak max. 1080 px breed (`1fr 340px`, 16 px tussenruimte) zodat de nachtscène links en rechts zichtbaar blijft.
+
+### Doorgeefscherm
+
+Schermvullend, alleen de randen van het team boven en onder, midden één crème kaart (640 px): schild 112 · "Geef de iPad aan" (Alegreya SC 28, `--wbu-ink-2`) · teamnaam blackletter 76 px in `--wbt-ink` · captain · "Ronde n · beurt m" · knop "Wij zijn het team" 360×76 in `--wbt-action` met goudrand. Achtergrond 60% donker (iets donkerder dan de console, zodat het scherm als pauze leest).
+
+### TV-minimaal (1920×1080)
+
+Blackletter-titel 76 px op de brede nachtscène, Beierse ruitenlijn eronder, "Aan de beurt"-etiket rechtsboven. Stand op het krijtbord (`--wbu-chalk-bg`, lijst 14 px `--wbu-wood`, Kalam 40 px): team · positie · munten · hints als vier stippen + x/4 · rood pilletje "aan de beurt". Geen teamkleuren op de TV (zoals afgesproken: alleen de console krijgt ze).
