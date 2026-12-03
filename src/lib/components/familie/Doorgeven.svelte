@@ -16,13 +16,30 @@
 		turnNumber: number;
 		message?: string | null;
 		preview?: boolean;
+		/** Lokale demo: claim in het geheugen in plaats van via de server. */
+		onClaim?: ((fields: { teamId: string; expectedTurn: number }) => void) | null;
 	};
-	let { team, round, turnNumber, message = null, preview = false }: Props = $props();
+	let {
+		team,
+		round,
+		turnNumber,
+		message = null,
+		preview = false,
+		onClaim = null
+	}: Props = $props();
 
 	let pending = $state(false);
-	const claim: SubmitFunction = ({ cancel }) => {
+	const claim: SubmitFunction = ({ cancel, formData }) => {
 		if (preview || pending) {
 			cancel();
+			return;
+		}
+		if (onClaim) {
+			cancel();
+			onClaim({
+				teamId: String(formData.get('team_id') ?? ''),
+				expectedTurn: Number(formData.get('expected_turn'))
+			});
 			return;
 		}
 		pending = true;
@@ -63,7 +80,7 @@
 
 <style>
 	.dg {
-		height: 100vh;
+		height: var(--familie-screen-h, 100vh);
 		display: flex;
 		flex-direction: column;
 		font-family: var(--wbu-font-body);

@@ -41,6 +41,19 @@
 		message?: string | null;
 		/** Voorbeeldweergave: knoppen doen niets (voor screenshots). */
 		preview?: boolean;
+		/**
+		 * Lokale demo (/familie/voorbeeld): de knoppen roepen deze functies aan
+		 * in plaats van naar de server te posten. Zonder `handlers` verandert er
+		 * niets aan het gedrag van de echte console.
+		 */
+		handlers?: ConsoleHandlers | null;
+	};
+	/** Wat het scherm liet zien: team en beurtnummer (zoals de verborgen velden). */
+	type TurnFields = { teamId: string; expectedTurn: number };
+	type ConsoleHandlers = {
+		move: (fields: TurnFields & { edgeId: string }) => void;
+		earn: (fields: TurnFields) => void;
+		endTurn: (fields: TurnFields) => void;
 	};
 	let {
 		game,
@@ -51,7 +64,8 @@
 		earnAmount,
 		hintsTotal,
 		message = null,
-		preview = false
+		preview = false,
+		handlers = null
 	}: Props = $props();
 
 	const broke = $derived(mustEarn(moves));
@@ -60,9 +74,20 @@
 
 	let pending = $state<string | null>(null);
 	function act(name: string): SubmitFunction {
-		return ({ cancel }) => {
+		return ({ cancel, formData }) => {
 			if (preview || pending) {
 				cancel();
+				return;
+			}
+			if (handlers) {
+				cancel();
+				const fields = {
+					teamId: String(formData.get('team_id') ?? ''),
+					expectedTurn: Number(formData.get('expected_turn'))
+				};
+				if (name === 'earn') handlers.earn(fields);
+				else if (name === 'end') handlers.endTurn(fields);
+				else handlers.move({ ...fields, edgeId: String(formData.get('edge') ?? '') });
 				return;
 			}
 			pending = name;
@@ -247,7 +272,9 @@
 
 <style>
 	.fc {
-		height: 100vh;
+		/* --familie-screen-h: alleen gezet door een omhullend kader (de lokale
+		   demo toont de iPad verkleind); anders gewoon het scherm. */
+		height: var(--familie-screen-h, 100vh);
 		min-height: 640px;
 		display: flex;
 		flex-direction: column;

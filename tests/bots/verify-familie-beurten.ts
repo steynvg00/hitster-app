@@ -28,6 +28,11 @@
 //   G  geheim blijft geheim: anon leest geen tabel, roept geen actie aan, en de
 //      TV-RPC geeft precies de afgesproken velden
 //
+//   H  de lokale demo (/familie/voorbeeld, $lib/familie/demo-engine) volgt
+//      dezelfde regels: dezelfde reeks acties — ook ongeldige — door de demo
+//      en door de database, en na elke stap dezelfde uitkomst, dezelfde
+//      stand en dezelfde TV-weergave
+//
 // Er wordt NIETS in Supabase gedraaid.
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -56,6 +61,18 @@ import {
 	type RpcClient,
 	type TurnRef
 } from '../../src/lib/server/familie/turns.ts';
+import {
+	demoClaim,
+	demoEarn,
+	demoEndTurn,
+	demoMove,
+	demoTeamId,
+	demoTvState,
+	newDemo,
+	type DemoResult,
+	type DemoState
+} from '../../src/lib/familie/demo-engine.ts';
+import type { TeamSlug } from '../../src/lib/familie/types.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // FAMILIE_MIGRATION: alleen om de test zelf te controleren (mutatietest).
@@ -649,6 +666,132 @@ async function main() {
 	check(
 		'TV zonder spel-id kiest een lopend spel',
 		tvDefault.ok && JSON.parse(tvDefault.out)?.status === 'running'
+	);
+
+	// ── H · lokale demo = database ────────────────────────────────────────────
+	section('H · lokale demo volgt dezelfde regels als de database');
+	const g3 = await newGame('Pariteit');
+	await startGame(db, g3);
+	let ds = await state(g3);
+	const dbOrder = [...ds.teams].sort((a, b) => a.turn_index! - b.turn_index!).map((t) => t.slug);
+	let demo: DemoState = newDemo({ order: dbOrder });
+	const dbId = new Map(ds.teams.map((t) => [t.slug, t.id]));
+
+	const snapDb = (x: ConsoleState) =>
+		JSON.stringify({
+			turn: x.game.turn_number,
+			round: x.game.round,
+			cur: x.teams.find((t) => t.id === x.game.current_team_id)?.slug,
+			flags: [x.game.turn_claimed, x.game.turn_moved, x.game.turn_earned],
+			teams: [...x.teams]
+				.sort((a, b) => a.slug.localeCompare(b.slug))
+				.map((t) => [t.slug, t.position_node, t.coins, t.turn_index])
+		});
+	const snapDemo = (d: DemoState) =>
+		JSON.stringify({
+			turn: d.turn_number,
+			round: d.round,
+			cur: d.teams.find((t) => t.id === d.current_team_id)?.slug,
+			flags: [d.turn_claimed, d.turn_moved, d.turn_earned],
+			teams: [...d.teams]
+				.sort((a, b) => a.slug.localeCompare(b.slug))
+				.map((t) => [t.slug, t.position_node, t.coins, t.turn_index])
+		});
+	check('startstand gelijk (zelfde volgorde)', snapDb(ds) === snapDemo(demo));
+
+	const mismatches: string[] = [];
+	const reasons = new Map<string, number>();
+	const STEPS = 400;
+	for (let i = 0; i < STEPS; i++) {
+		const cur = demo.teams.find((t) => t.id === demo.current_team_id)!;
+		// Meestal het team aan de beurt met het juiste nummer; soms fout.
+		const actor: TeamSlug = rnd() < 0.1 ? dbOrder[Math.floor(rnd() * dbOrder.length)] : cur.slug;
+		const expectedTurn = rnd() < 0.08 ? demo.turn_number - 1 : demo.turn_number;
+		const roll = rnd();
+		const kind = roll < 0.25 ? 'claim' : roll < 0.6 ? 'move' : roll < 0.75 ? 'earn' : 'end';
+		let edgeId = '';
+		if (kind === 'move') {
+			const here = movesFrom(cur.position_node, 99);
+			edgeId =
+				rnd() < 0.15 || here.length === 0
+					? GRAPH.edges[Math.floor(rnd() * GRAPH.edges.length)].id // vaak niet vanaf hier
+					: here[Math.floor(rnd() * here.length)].edgeId; // ook te dure
+		}
+
+		const dbRef = { gameId: g3, teamId: dbId.get(actor)!, expectedTurn };
+		const demoRef = { teamId: demoTeamId(actor), expectedTurn };
+		let a: { ok: boolean; reason?: string };
+		let b: DemoResult;
+		if (kind === 'claim') {
+			a = await claimTurn(db, dbRef);
+			b = demoClaim(demo, demoRef);
+		} else if (kind === 'move') {
+			a = await makeMove(db, { ...dbRef, edgeId });
+			b = demoMove(demo, { ...demoRef, edgeId });
+		} else if (kind === 'earn') {
+			a = await earnCoins(db, dbRef);
+			b = demoEarn(demo, demoRef);
+		} else {
+			a = await endTurn(db, dbRef);
+			b = demoEndTurn(demo, demoRef);
+		}
+		demo = b.state;
+		ds = await state(g3);
+
+		const outA = a.ok ? 'ok' : a.reason;
+		const outB = b.ok ? 'ok' : b.reason;
+		reasons.set(`${kind}:${outB}`, (reasons.get(`${kind}:${outB}`) ?? 0) + 1);
+		if (outA !== outB) mismatches.push(`stap ${i} ${kind} ${actor}: db ${outA} ≠ demo ${outB}`);
+		else if (snapDb(ds) !== snapDemo(demo))
+			mismatches.push(
+				`stap ${i} ${kind}: stand wijkt af\n    db   ${snapDb(ds)}\n    demo ${snapDemo(demo)}`
+			);
+		if (mismatches.length >= 3) break;
+	}
+	check(
+		`${STEPS} acties: zelfde uitkomst en zelfde stand na elke stap`,
+		mismatches.length === 0,
+		mismatches.join(' | ')
+	);
+	const seen = [...reasons.keys()].map((k) => k.split(':')[1]);
+	const want = [
+		'ok',
+		'stale',
+		'not_your_turn',
+		'not_claimed',
+		'already_moved',
+		'already_earned',
+		'insufficient_coins',
+		'no_connection'
+	];
+	check(
+		'alle weigeringen zijn daarbij langsgekomen',
+		want.every((r) => seen.includes(r)),
+		`ontbreekt: ${want.filter((r) => !seen.includes(r)).join(', ') || '—'}`
+	);
+	check(`meerdere rondes gespeeld (nu ronde ${demo.round})`, demo.round >= 4);
+
+	const tvDb = sql(rpcSql('familie_tv_state', { p_game_id: g3 }), 'anon');
+	const tvDemo = demoTvState(demo);
+	// Sleutels sorteren: jsonb bewaart objectsleutels in zijn eigen volgorde.
+	const canon = (v: unknown): unknown =>
+		Array.isArray(v)
+			? v.map(canon)
+			: v && typeof v === 'object'
+				? Object.fromEntries(
+						Object.keys(v)
+							.sort()
+							.map((k) => [k, canon((v as Record<string, unknown>)[k])])
+					)
+				: v;
+	const pick = (j: { status: string; round: number; turn_number: number; teams: unknown[] }) =>
+		JSON.stringify(canon({ s: j.status, r: j.round, t: j.turn_number, teams: j.teams }));
+	const tvA = tvDb.ok ? pick(JSON.parse(tvDb.out)) : '';
+	const tvB = pick(tvDemo);
+	check(
+		'TV-weergave van de demo = familie_tv_state (zelfde velden en waarden)',
+		tvDb.ok && tvA === tvB,
+		tvDb.ok ? (tvA === tvB ? '' : `\n    db   ${tvA}\n    demo ${tvB}`) : tvDb.err
 	);
 
 	void TEAM_SLUGS;

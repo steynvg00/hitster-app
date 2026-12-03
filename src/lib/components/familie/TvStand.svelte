@@ -85,7 +85,7 @@
 
 <style>
 	.tv {
-		min-height: 100vh;
+		min-height: var(--familie-screen-h, 100vh);
 		display: flex;
 		flex-direction: column;
 		color: #fff8ec;

@@ -2,12 +2,10 @@ import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
 /**
- * Dev-only voorbeeld van console, doorgeefscherm en TV met vaste data — voor
- * screenshots zolang migratie 0083 nog niet in Supabase staat. Gebruikt
- * dezelfde componenten als de echte routes; geen database, geen acties.
- *
- *   /familie/voorbeeld?team=kahler-asten|bremberg|surenberg|poppenberg
- *                     &scherm=console|gereisd|blut|doorgeven|tv
+ * Dev-only. Zonder parameters: een klikbare lokale demo van de beurtflow
+ * (staat in het geheugen van de pagina, $lib/familie/demo-engine). Met
+ * ?team=…&scherm=console|gereisd|blut|doorgeven|tv: vaste schermen voor
+ * scripts/shoot-familie.mjs. Geen database, geen acties, niet in productie.
  */
 export const load: PageServerLoad = async () => {
 	if (!import.meta.env.DEV) error(404, 'Not found');
