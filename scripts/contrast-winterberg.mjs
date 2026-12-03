@@ -1,7 +1,8 @@
 // Contrastaudit (WCAG 2.x) voor het challenge-scherm in een Winterberg-skin.
 //
 //   npm run dev            (in een andere terminal)
-//   node scripts/contrast-winterberg.mjs [skin=d] [baseUrl]
+//   node scripts/contrast-winterberg.mjs [skin=d] [baseUrl]     /dev/winterberg (skin wb-*)
+//   node scripts/contrast-winterberg.mjs --ui [baseUrl]         /dev/winterberg-ui (A + B, iPad + TV)
 //
 // Methode — werkt ook op tekst boven een foto/illustratie, waar je de
 // achtergrondkleur niet uit de CSS kunt lezen:
@@ -13,15 +14,56 @@
 // Drempel: 4,5:1, of 3:1 voor grote tekst (>= 24px, of >= 18,66px vet).
 import { chromium } from '@playwright/test';
 
-const skin = process.argv[2] ?? 'd';
-const BASE = process.argv[3] ?? 'http://localhost:5173';
-const VIEWPORTS = [
-	{ name: '390x844', width: 390, height: 844, dpr: 1, screen: 'challenge' },
-	{ name: 'ipad-landscape', width: 1180, height: 820, dpr: 1, screen: 'challenge' },
-	{ name: 'laptop-1440x900', width: 1440, height: 900, dpr: 1, screen: 'challenge' },
-	{ name: 'tv-1280x720 (leaderboard)', width: 1280, height: 720, dpr: 1, screen: 'leaderboard' },
-	{ name: 'tv-1920x1080 (leaderboard)', width: 1920, height: 1080, dpr: 1, screen: 'leaderboard' }
-];
+const args = process.argv.slice(2);
+const UI = args.includes('--ui');
+const rest = args.filter((a) => !a.startsWith('--'));
+const skin = UI ? null : (rest[0] ?? 'd');
+const BASE = (UI ? rest[0] : rest[1]) ?? 'http://localhost:5173';
+const VIEWPORTS = UI
+	? [
+			...['a', 'b'].flatMap((v) => [
+				{
+					name: `${v} · iPad 1180x820`,
+					width: 1180,
+					height: 820,
+					dpr: 1,
+					path: `/dev/winterberg-ui?v=${v}&screen=ipad&shot=1`
+				},
+				{
+					name: `${v} · TV 1920x1080`,
+					width: 1920,
+					height: 1080,
+					dpr: 1,
+					path: `/dev/winterberg-ui?v=${v}&screen=tv&shot=1`
+				}
+			]),
+			...['kahler-asten', 'bremberg', 'surenberg', 'poppenberg'].map((t) => ({
+				name: `b · iPad 1180x820 · ${t}`,
+				width: 1180,
+				height: 820,
+				dpr: 1,
+				path: `/dev/winterberg-ui?v=b&screen=ipad&team=${t}&shot=1`
+			}))
+		]
+	: [
+			{ name: '390x844', width: 390, height: 844, dpr: 1, screen: 'challenge' },
+			{ name: 'ipad-landscape', width: 1180, height: 820, dpr: 1, screen: 'challenge' },
+			{ name: 'laptop-1440x900', width: 1440, height: 900, dpr: 1, screen: 'challenge' },
+			{
+				name: 'tv-1280x720 (leaderboard)',
+				width: 1280,
+				height: 720,
+				dpr: 1,
+				screen: 'leaderboard'
+			},
+			{
+				name: 'tv-1920x1080 (leaderboard)',
+				width: 1920,
+				height: 1080,
+				dpr: 1,
+				screen: 'leaderboard'
+			}
+		].map((vp) => ({ ...vp, path: `/dev/winterberg?skin=${skin}&screen=${vp.screen}&shot=1` }));
 
 const browser = await chromium.launch();
 let failures = 0;
@@ -31,7 +73,7 @@ for (const vp of VIEWPORTS) {
 		deviceScaleFactor: vp.dpr
 	});
 	const page = await ctx.newPage();
-	await page.goto(`${BASE}/dev/winterberg?skin=${skin}&screen=${vp.screen}&shot=1`, {
+	await page.goto(`${BASE}${vp.path}`, {
 		waitUntil: 'networkidle'
 	});
 	await page.addStyleTag({ content: '.z-\\[9999\\]{display:none!important}' });
@@ -60,9 +102,11 @@ for (const vp of VIEWPORTS) {
 			const r = range.getBoundingClientRect();
 			if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight) continue;
 			seen.add(el);
+			// SVG-tekst kleurt via fill, niet via color.
+			const isSvg = el instanceof SVGElement;
 			out.push({
 				text: text.slice(0, 28),
-				color: cs.color,
+				color: isSvg ? cs.fill : cs.color,
 				size: parseFloat(cs.fontSize),
 				weight: parseInt(cs.fontWeight, 10),
 				rect: { x: r.x, y: r.y, w: r.width, h: r.height }
@@ -92,7 +136,7 @@ for (const vp of VIEWPORTS) {
 
 	const style = await page.addStyleTag({
 		content:
-			'*,*::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}'
+			'*,*::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important} text,tspan{fill:transparent!important;stroke:transparent!important}'
 	});
 	await page.waitForTimeout(100);
 	const shot = (await page.screenshot()).toString('base64');
@@ -141,7 +185,7 @@ for (const vp of VIEWPORTS) {
 		{ shot, items }
 	);
 
-	console.log(`\n── ${skin} · ${vp.name} ──`);
+	console.log(`\n── ${skin ?? 'ui'} · ${vp.name} ──`);
 	for (const r of results.sort((p, q) => p.ratio / p.need - q.ratio / q.need)) {
 		const ok = r.ratio >= r.need;
 		if (!ok) failures++;

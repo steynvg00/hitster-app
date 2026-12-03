@@ -2,6 +2,7 @@
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 @import '../lib/styles/winterberg.css';
+@import '../lib/styles/winterberg-ui.css';
 
 /* ══════════════════════════════════════════════════════════════════
    M!XUP DESIGN TOKENS
@@ -99,6 +100,38 @@
 	--color-wb-aurora: #35cbe3; /* noorderlicht, teal */
 	--color-wb-aurora-green: #5db9b2; /* noorderlicht, groen */
 	--color-wb-copper: #488281; /* koperen koepel */
+
+	/* ── Winterberg-teams (skin wbu-huette, data-team) ────────────
+	   Alleen de CONSOLE (boven- en onderbalk, team- en ronde-etiket,
+	   bierviltje, knoppen) neemt deze over; de puzzel in het midden niet.
+	   Gebruik: $lib/styles/winterberg-ui.css, [data-team='…'].
+	   Randen: design/assets/winterberg/borders/, 2752 px breed; de
+	   balkhoogte is beeldhoogte / 2,5 (2752 / 2,5 = 1101 css-px per
+	   herhaling, ongeveer één iPad-breedte). */
+	--color-wbt-kahler-asten-kopergroen: #3f8f7a;
+	--color-wbt-kahler-asten-leisteen: #4a5568;
+	--color-wbt-kahler-asten-koper: #b87333;
+	--color-wbt-bremberg-ijsblauw: #6fa8d6;
+	--color-wbt-bremberg-staal: #5a6b7b;
+	--color-wbt-surenberg-dennengroen: #1f4d3a;
+	--color-wbt-surenberg-rood: #b8322a;
+	--color-wbt-poppenberg-lamporanje: #e8892b;
+	--color-wbt-poppenberg-nachtpaars: #3b2a5c;
+
+	--image-wbt-kahler-asten-top: url('/uploads/winterberg/borders/rand-KahlerAsten-boven.png');
+	--image-wbt-kahler-asten-bottom: url('/uploads/winterberg/borders/rand-KahlerAsten-onder.png');
+	--image-wbt-bremberg-top: url('/uploads/winterberg/borders/rand-Bremberg-boven.png');
+	--image-wbt-bremberg-bottom: url('/uploads/winterberg/borders/rand-Bremberg-onder.png');
+	--image-wbt-surenberg-top: url('/uploads/winterberg/borders/rand-Surenberg-boven.png');
+	--image-wbt-surenberg-bottom: url('/uploads/winterberg/borders/rand-Surenberg-onder.png');
+	--image-wbt-poppenberg-top: url('/uploads/winterberg/borders/rand-Poppenberg-boven.png');
+	--image-wbt-poppenberg-bottom: url('/uploads/winterberg/borders/rand-Poppenberg-onder.png');
+
+	/* balkhoogte = beeldhoogte / 2,5 (222, 214, 196, 192 px) */
+	--height-wbt-kahler-asten-border: 89px;
+	--height-wbt-bremberg-border: 86px;
+	--height-wbt-surenberg-border: 78px;
+	--height-wbt-poppenberg-border: 77px;
 }
 
 /* ══════════════════════════════════════════════════════════════════

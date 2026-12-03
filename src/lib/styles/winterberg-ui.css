@@ -1,0 +1,390 @@
+/* ══════════════════════════════════════════════════════════════════
+   WINTERBERG-UI · twee richtingen voor het familiespel (iPad + TV)
+
+   Mechanisme: hetzelfde data-skin op <html> als winterberg.css.
+     wbu-fachwerk   A · Sauerland Fachwerk — donkere balken om witgepleisterde
+                    vakken, leisteen-kop, diepgroen + alpenrood, slab-titels
+     wbu-huette     B · Hüttenabend — houten planken, crème etiketten met
+                    gouden rand, blackletter alleen voor titels, krijtbord,
+                    bierviltje, Beierse ruitenlijn
+
+   Bewust NIET het voorvoegsel `wb-`: de gedeelde wb-regels in winterberg.css
+   zetten cyaan op knoppen en labels, en dat hoort hier niet.
+
+   Harde regels in beide: geen neon, geen glas/backdrop-blur, geen gloed,
+   geen mono-labels in kapitalen, geen diagonale hoeklijntjes, geen
+   glanzende iconen. Geen teamkleuren: alle teams delen één palet.
+
+   Kleuren zijn gekozen op de referenties (vakwerk, geraniums, luiken,
+   hout, etiketten) en op contrast; alles wat tekst draagt is WCAG AA
+   gemeten (scripts/contrast-winterberg.mjs --ui).
+══════════════════════════════════════════════════════════════════ */
+
+:root {
+	/* gedeeld basispalet, ook buiten een skin veilig te gebruiken */
+	--wbu-window: #ff9f5a; /* warm raamoranje */
+	--wbu-red: #b3262e; /* alpenrood (geraniums, bankjes) */
+	--wbu-red-dark: #8c1c23;
+	--wbu-green: #1f4a37; /* diepgroen (luiken) */
+	--wbu-green-2: #2d6a4f;
+	--wbu-cream: #f4e9d0;
+	--wbu-ink: #231a14; /* tekst op licht */
+	--wbu-ink-2: #5a4a3c; /* secundaire tekst op licht — AA op crème/pleister */
+	--wbu-piste-blue: #2f63a8;
+	--wbu-piste-red: #b3262e;
+	--wbu-piste-black: #1b1b1b;
+	--wbu-font-body: 'Nunito', system-ui, sans-serif;
+}
+
+/* ══ A · SAUERLAND FACHWERK ════════════════════════════════════════ */
+html[data-skin='wbu-fachwerk'] {
+	--wbu-beam: #2a1f18; /* gebeitste balk, bijna zwart-bruin */
+	--wbu-beam-2: #3b2c22;
+	--wbu-plaster: #f4f1ea; /* witgepleisterd vak */
+	--wbu-plaster-2: #e6e0d4;
+	--wbu-slate: #2f3540; /* leisteen */
+	--wbu-slate-2: #3d4452;
+	--wbu-slate-line: rgba(255, 255, 255, 0.07);
+	--wbu-surface: var(--wbu-plaster);
+	--wbu-surface-2: var(--wbu-plaster-2);
+	--wbu-on-surface: var(--wbu-ink);
+	--wbu-on-surface-2: var(--wbu-ink-2);
+	--wbu-accent: var(--wbu-green);
+	--wbu-font-title: 'Zilla Slab', Georgia, serif;
+	--wbu-font-label: 'Zilla Slab', Georgia, serif;
+
+	/* recepten */
+	--wbu-card-bg: var(--wbu-plaster);
+	--wbu-card-border: 6px solid var(--wbu-beam);
+	--wbu-card-radius: 2px;
+	--wbu-card-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+	--wbu-radius-btn: 4px;
+	--wbu-radius-chip: 999px;
+	--wbu-radius-input: 3px;
+
+	/* geschubde leisteen (Schieferschuppen), plat */
+	--wbu-slate-texture:
+		radial-gradient(
+				circle at 50% 100%,
+				transparent 0 10px,
+				var(--wbu-slate-line) 10px 11px,
+				transparent 11.5px
+			)
+			0 0 / 22px 12px,
+		radial-gradient(
+				circle at 50% 100%,
+				transparent 0 10px,
+				var(--wbu-slate-line) 10px 11px,
+				transparent 11.5px
+			)
+			11px 6px / 22px 12px;
+	/* team: geen kleur, alleen het schildje */
+	--color-team-blue: var(--wbu-green);
+	--color-team-yellow: var(--wbu-green);
+	--color-team-green: var(--wbu-green);
+	--color-team-red: var(--wbu-green);
+	--color-team-indigo: var(--wbu-green);
+	--color-team-black: var(--wbu-green);
+}
+
+/* ══ B · HÜTTENABEND ══════════════════════════════════════════════ */
+html[data-skin='wbu-huette'] {
+	--wbu-wood: #7a4b28;
+	--wbu-wood-dark: #4a2e19;
+	--wbu-wood-light: #9a6236;
+	--wbu-cream: #f4e7c8;
+	--wbu-cream-2: #ead9b0;
+	--wbu-gold: #b08a3e; /* etiketrand */
+	--wbu-gold-dark: #7d5f24;
+	--wbu-red: #a8222b;
+	--wbu-chalk-bg: #233029; /* krijtbord */
+	--wbu-chalk: #f1efe6;
+	--wbu-chalk-2: #c9d2c4;
+	--wbu-raute: #2f6db5; /* Beierse ruit */
+	--wbu-surface: var(--wbu-cream);
+	--wbu-surface-2: var(--wbu-cream-2);
+	--wbu-on-surface: var(--wbu-ink);
+	--wbu-on-surface-2: var(--wbu-ink-2);
+	--wbu-accent: var(--wbu-green);
+	--wbu-font-title: 'UnifrakturMaguntia', 'Old English Text MT', serif;
+	--wbu-font-label: 'Alegreya SC', 'Alegreya', Georgia, serif;
+	--wbu-font-chalk: 'Kalam', 'Comic Sans MS', cursive;
+
+	/* planken: brede delen met een donkere voeg en een vleug nerf */
+	--wbu-planks:
+		repeating-linear-gradient(
+			90deg,
+			rgba(0, 0, 0, 0) 0 23px,
+			rgba(0, 0, 0, 0.06) 23px 24px,
+			rgba(0, 0, 0, 0) 24px 61px,
+			rgba(255, 255, 255, 0.04) 61px 63px
+		),
+		repeating-linear-gradient(
+			180deg,
+			var(--wbu-wood) 0 44px,
+			#6d4223 44px 46px,
+			var(--wbu-wood-dark) 46px 48px
+		);
+	--wbu-raute-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='12'%3E%3Crect width='20' height='12' fill='%23ffffff'/%3E%3Cpath d='M10 0L20 6L10 12L0 6Z' fill='%232f6db5'/%3E%3C/svg%3E");
+
+	--wbu-card-bg: var(--wbu-cream);
+	--wbu-card-border: 3px solid var(--wbu-gold);
+	--wbu-card-radius: 10px;
+	--wbu-card-shadow:
+		inset 0 0 0 3px var(--wbu-cream), inset 0 0 0 4px var(--wbu-gold-dark),
+		0 4px 0 rgba(0, 0, 0, 0.35);
+	--wbu-radius-btn: 8px;
+	--wbu-radius-chip: 999px;
+	--wbu-radius-input: 6px;
+
+	--color-team-blue: var(--wbu-green);
+	--color-team-yellow: var(--wbu-green);
+	--color-team-green: var(--wbu-green);
+	--color-team-red: var(--wbu-green);
+	--color-team-indigo: var(--wbu-green);
+	--color-team-black: var(--wbu-green);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   RECEPTEN — één markup, twee uiterlijken
+══════════════════════════════════════════════════════════════════ */
+
+html[data-skin^='wbu-'] body {
+	font-family: var(--wbu-font-body);
+}
+
+.wbu-card {
+	background: var(--wbu-card-bg);
+	border: var(--wbu-card-border);
+	border-radius: var(--wbu-card-radius);
+	box-shadow: var(--wbu-card-shadow);
+	color: var(--wbu-on-surface);
+}
+
+.wbu-title {
+	font-family: var(--wbu-font-title);
+	font-weight: 700;
+	line-height: 1.05;
+	letter-spacing: 0;
+}
+html[data-skin='wbu-huette'] .wbu-title {
+	font-weight: 400;
+}
+
+/* Labels: zinsletters, serif — geen mono-kapitalen. */
+.wbu-label {
+	font-family: var(--wbu-font-label);
+	font-weight: 700;
+	font-size: 17px;
+	color: var(--wbu-on-surface-2);
+}
+html[data-skin='wbu-huette'] .wbu-label {
+	letter-spacing: 0.02em;
+	font-size: 19px;
+}
+
+/* ── Knoppen ─────────────────────────────────────────────────────── */
+.wbu-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	min-height: 60px;
+	padding: 0 28px;
+	border-radius: var(--wbu-radius-btn);
+	font-family: var(--wbu-font-label);
+	font-weight: 700;
+	font-size: 24px;
+	cursor: pointer;
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+.wbu-btn--primary {
+	background: var(--wbu-red);
+	color: #fff8ec;
+	border: 3px solid var(--wbu-red-dark);
+}
+.wbu-btn--secondary {
+	background: var(--wbu-green);
+	color: #fff8ec;
+	border: 3px solid #143426;
+}
+html[data-skin='wbu-fachwerk'] .wbu-btn--primary,
+html[data-skin='wbu-fachwerk'] .wbu-btn--secondary {
+	border-color: var(--wbu-beam);
+}
+html[data-skin='wbu-huette'] .wbu-btn--primary,
+html[data-skin='wbu-huette'] .wbu-btn--secondary {
+	border-color: var(--wbu-gold);
+	box-shadow:
+		inset 0 0 0 2px rgba(0, 0, 0, 0.18),
+		0 3px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* ── Chips (keuzes, status) ──────────────────────────────────────── */
+.wbu-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 48px;
+	padding: 0 18px;
+	border-radius: var(--wbu-radius-chip);
+	font-family: var(--wbu-font-body);
+	font-weight: 800;
+	font-size: 19px;
+	background: var(--wbu-surface-2);
+	color: var(--wbu-on-surface);
+	border: 2px solid var(--wbu-on-surface-2);
+}
+/* gekozen: specifieker dan de skinregels hieronder, anders crème op crème */
+html[data-skin^='wbu-'] .wbu-chip[aria-pressed='true'] {
+	background: var(--wbu-green);
+	color: #fff8ec;
+	border-color: var(--wbu-green);
+}
+html[data-skin='wbu-fachwerk'] .wbu-chip {
+	border-color: var(--wbu-beam);
+}
+html[data-skin='wbu-huette'] .wbu-chip {
+	background: var(--wbu-cream);
+	border-color: var(--wbu-gold-dark);
+}
+.wbu-chip--small {
+	min-height: 34px;
+	padding: 0 12px;
+	font-size: 16px;
+}
+
+/* ── Invoer ──────────────────────────────────────────────────────── */
+.wbu-input {
+	width: 100%;
+	min-height: 56px;
+	padding: 0 16px;
+	border-radius: var(--wbu-radius-input);
+	background: #fffdf8;
+	color: var(--wbu-ink);
+	font-family: var(--wbu-font-body);
+	font-weight: 700;
+	font-size: 22px;
+	border: 2px solid var(--wbu-on-surface-2);
+}
+.wbu-input::placeholder {
+	color: var(--wbu-ink-2);
+	font-weight: 600;
+}
+.wbu-input:focus,
+.wbu-input:focus-visible {
+	outline: 3px solid var(--wbu-green-2);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+html[data-skin='wbu-fachwerk'] .wbu-input {
+	border-color: var(--wbu-beam);
+}
+html[data-skin='wbu-huette'] .wbu-input {
+	background: #fffaf0;
+	border-color: var(--wbu-gold-dark);
+}
+
+/* ── Scheiders ───────────────────────────────────────────────────── */
+.wbu-divider {
+	height: 6px;
+	background: var(--wbu-on-surface);
+}
+html[data-skin='wbu-fachwerk'] .wbu-divider {
+	background: var(--wbu-beam);
+}
+/* Beierse ruitenlijn tussen twee goudlijntjes */
+html[data-skin='wbu-huette'] .wbu-divider {
+	height: 16px;
+	background:
+		linear-gradient(var(--wbu-gold), var(--wbu-gold)) top / 100% 2px no-repeat,
+		linear-gradient(var(--wbu-gold), var(--wbu-gold)) bottom / 100% 2px no-repeat,
+		var(--wbu-raute-line) 0 2px / 20px 12px repeat-x;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   TEAMTHEMA'S (B · Hüttenabend) — data-team op een voorouder
+   Bronwaarden staan in het @theme-blok van layout.css (--color-wbt-*,
+   --image-wbt-*, --height-wbt-*). Hier alleen de rolverdeling, gekozen
+   op contrast (WCAG AA, gemeten):
+     --wbt-action    Inleveren            --wbt-action-on   tekst erop
+     --wbt-action-2  Twijfel              --wbt-action-2-on tekst erop
+     --wbt-ink       teamkleur als tekst op crème (ronde-titel, viltje)
+     --wbt-mark      randen en ringen (etiket, bierviltje)
+   Lichte kleuren (ijsblauw, lamporanje, koper) krijgen donkere tekst;
+   alleen de donkerste teamkleur staat als tekst op crème.
+   ALLEEN de console gebruikt deze; de puzzel in het midden niet.
+══════════════════════════════════════════════════════════════════ */
+html[data-skin='wbu-huette'] [data-team='kahler-asten'] {
+	--wbt-top: var(--image-wbt-kahler-asten-top);
+	--wbt-bottom: var(--image-wbt-kahler-asten-bottom);
+	--wbt-border-h: var(--height-wbt-kahler-asten-border);
+	--wbt-action: var(--color-wbt-kahler-asten-koper);
+	--wbt-action-on: var(--wbu-ink);
+	--wbt-action-2: var(--color-wbt-kahler-asten-kopergroen);
+	--wbt-action-2-on: var(--wbu-ink);
+	--wbt-ink: var(--color-wbt-kahler-asten-leisteen);
+	--wbt-mark: var(--color-wbt-kahler-asten-kopergroen);
+}
+html[data-skin='wbu-huette'] [data-team='bremberg'] {
+	--wbt-top: var(--image-wbt-bremberg-top);
+	--wbt-bottom: var(--image-wbt-bremberg-bottom);
+	--wbt-border-h: var(--height-wbt-bremberg-border);
+	--wbt-action: var(--color-wbt-bremberg-ijsblauw);
+	--wbt-action-on: var(--wbu-ink);
+	--wbt-action-2: var(--color-wbt-bremberg-staal);
+	--wbt-action-2-on: #fff8ec;
+	--wbt-ink: var(--color-wbt-bremberg-staal);
+	--wbt-mark: var(--color-wbt-bremberg-ijsblauw);
+}
+html[data-skin='wbu-huette'] [data-team='surenberg'] {
+	--wbt-top: var(--image-wbt-surenberg-top);
+	--wbt-bottom: var(--image-wbt-surenberg-bottom);
+	--wbt-border-h: var(--height-wbt-surenberg-border);
+	--wbt-action: var(--color-wbt-surenberg-rood);
+	--wbt-action-on: #fff8ec;
+	--wbt-action-2: var(--color-wbt-surenberg-dennengroen);
+	--wbt-action-2-on: #fff8ec;
+	--wbt-ink: var(--color-wbt-surenberg-rood);
+	--wbt-mark: var(--color-wbt-surenberg-dennengroen);
+}
+html[data-skin='wbu-huette'] [data-team='poppenberg'] {
+	--wbt-top: var(--image-wbt-poppenberg-top);
+	--wbt-bottom: var(--image-wbt-poppenberg-bottom);
+	--wbt-border-h: var(--height-wbt-poppenberg-border);
+	--wbt-action: var(--color-wbt-poppenberg-lamporanje);
+	--wbt-action-on: var(--wbu-ink);
+	--wbt-action-2: var(--color-wbt-poppenberg-nachtpaars);
+	--wbt-action-2-on: #fff8ec;
+	--wbt-ink: var(--color-wbt-poppenberg-nachtpaars);
+	--wbt-mark: var(--color-wbt-poppenberg-lamporanje);
+}
+
+/* Boven- en onderbalk: het randbeeld van het team, horizontaal
+   herhalend, hoogte uit het beeld, vastgezet aan de schermrand. */
+html[data-skin='wbu-huette'] [data-team] .wbt-bar-top,
+html[data-skin='wbu-huette'] [data-team] .wbt-bar-bottom {
+	height: var(--wbt-border-h);
+	background-size: auto 100%;
+	background-repeat: repeat-x;
+}
+html[data-skin='wbu-huette'] [data-team] .wbt-bar-top {
+	background-image: var(--wbt-top);
+	background-position: left top;
+}
+html[data-skin='wbu-huette'] [data-team] .wbt-bar-bottom {
+	background-image: var(--wbt-bottom);
+	background-position: left bottom;
+}
+
+/* Knoppen in de console */
+html[data-skin='wbu-huette'] [data-team] .wbt-bar-bottom .wbu-btn--primary {
+	background: var(--wbt-action);
+	color: var(--wbt-action-on);
+	border-color: var(--wbu-gold);
+}
+html[data-skin='wbu-huette'] [data-team] .wbt-bar-bottom .wbu-btn--secondary {
+	background: var(--wbt-action-2);
+	color: var(--wbt-action-2-on);
+	border-color: var(--wbu-gold);
+}
