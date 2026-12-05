@@ -233,9 +233,16 @@ function bootPostgres(): boolean {
 	return true;
 }
 
+// 0084 (challenges) definieert familie_end_turn opnieuw; deze bot draait het
+// beurtmechanisme dus tegen 0083 + 0084, zoals het in Supabase komt te staan.
+const MIGRATIONS = [MIGRATION, join(ROOT, 'supabase', 'migrations', '0084_familie_challenges.sql')];
 function applyMigration(): { ok: boolean; err: string } {
-	const r = spawnSync('psql', psqlArgs(['-f', MIGRATION]), { encoding: 'utf8' });
-	return { ok: r.status === 0, err: (r.stderr ?? '').trim() };
+	for (const m of MIGRATIONS) {
+		const r = spawnSync('psql', psqlArgs(['-f', m]), { encoding: 'utf8' });
+		if (r.status !== 0)
+			return { ok: false, err: `${m.split('/').pop()}: ${(r.stderr ?? '').trim()}` };
+	}
+	return { ok: true, err: '' };
 }
 
 // ── hulpjes ──────────────────────────────────────────────────────────────────
@@ -298,18 +305,18 @@ async function main() {
 	check('vanuit het dorp met 0 munten: "Je moet bijverdienen"', mustEarn(fromDorp));
 	check('vanuit het dorp met 2 munten: niet', !mustEarn(movesFrom('dorp', 2)));
 
-	section('Postgres opzetten en migratie 0083 twee keer draaien');
+	section('Postgres opzetten en migraties 0083 + 0084 twee keer draaien');
 	if (!bootPostgres()) {
 		check('wegwerp-Postgres gestart', false);
 		return;
 	}
 	check('wegwerp-Postgres gestart', true, `poort ${port}`);
 	const m1 = applyMigration();
-	check('migratie 0083 draait', m1.ok, m1.err.split('\n').slice(0, 3).join(' | '));
+	check('migraties 0083 + 0084 draaien', m1.ok, m1.err.split('\n').slice(0, 3).join(' | '));
 	if (!m1.ok) return;
 	const m2 = applyMigration();
 	check(
-		'migratie 0083 is herhaalbaar (tweede keer)',
+		'migraties 0083 + 0084 zijn herhaalbaar (tweede keer)',
 		m2.ok,
 		m2.err.split('\n').slice(0, 3).join(' | ')
 	);

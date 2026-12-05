@@ -1,6 +1,8 @@
 <script lang="ts">
 	import FamilieConsole from '$lib/components/familie/FamilieConsole.svelte';
 	import Doorgeven from '$lib/components/familie/Doorgeven.svelte';
+	import FamilieChallenge from '$lib/components/familie/FamilieChallenge.svelte';
+	import FamilieChallengeResult from '$lib/components/familie/FamilieChallengeResult.svelte';
 
 	let { data, form } = $props();
 	const message = $derived(form && 'message' in form ? (form.message as string) : null);
@@ -29,6 +31,18 @@
 		turnNumber={data.game.turn_number}
 		{message}
 	/>
+{:else if data.challenge?.phase === 'play'}
+	{#key data.challenge.runId}
+		<FamilieChallenge
+			challenge={data.challenge}
+			team={data.team}
+			round={data.game.round}
+			turnNumber={data.game.turn_number}
+			{message}
+		/>
+	{/key}
+{:else if data.challenge?.phase === 'result'}
+	<FamilieChallengeResult result={data.challenge} team={data.team} reward={data.reward} />
 {:else}
 	<FamilieConsole
 		game={data.game}
@@ -36,9 +50,9 @@
 		moves={data.moves}
 		positionLabel={data.positionLabel}
 		positionKind={data.positionKind}
-		earnAmount={data.earnAmount}
+		challengeReward={data.reward}
 		hintsTotal={data.hintsTotal}
-		{message}
+		message={message ?? data.challengeError}
 	/>
 {/if}
 

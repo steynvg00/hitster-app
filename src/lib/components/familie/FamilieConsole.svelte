@@ -36,7 +36,15 @@
 		moves: MoveOption[];
 		positionLabel: string;
 		positionKind: NodeKind;
-		earnAmount: number;
+		/** Lokale demo: vast bedrag zonder challenge. */
+		earnAmount?: number;
+		/** Echte console: "Bijverdienen" start een challenge met deze beloning. */
+		challengeReward?: {
+			seconden: number;
+			perGoed: number;
+			bonusAllesGoed: number;
+			minimum: number;
+		} | null;
 		hintsTotal: number;
 		message?: string | null;
 		/** Voorbeeldweergave: knoppen doen niets (voor screenshots). */
@@ -61,7 +69,8 @@
 		moves,
 		positionLabel,
 		positionKind,
-		earnAmount,
+		earnAmount = 0,
+		challengeReward = null,
 		hintsTotal,
 		message = null,
 		preview = false,
@@ -209,10 +218,19 @@
 			<section class="wbu-card block">
 				<div class="block__head">
 					<h2 class="block__title">Bijverdienen</h2>
-					<span class="block__meta">+{munten(earnAmount)}</span>
+					<span class="block__meta">{challengeReward ? 'Challenge' : `+${munten(earnAmount)}`}</span
+					>
 				</div>
 				<p class="block__text">
-					{game.turn_earned ? 'Deze beurt al gedaan.' : 'Eén keer per beurt, vóór of na je zet.'}
+					{#if game.turn_earned}
+						Deze beurt al gedaan.
+					{:else if challengeReward}
+						Een challenge van {challengeReward.seconden} seconden: {munten(challengeReward.perGoed)} per
+						goed antwoord, +{challengeReward.bonusAllesGoed}
+						als alles goed is, minstens {munten(challengeReward.minimum)}. Eén keer per beurt.
+					{:else}
+						Eén keer per beurt, vóór of na je zet.
+					{/if}
 				</p>
 				<form method="POST" action="?/earn" use:enhance={act('earn')}>
 					{@render turnFields()}

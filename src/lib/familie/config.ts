@@ -15,8 +15,30 @@ export const FAMILIE_CONFIG = {
 		bus: 2,
 		piste: 0
 	},
-	/** Wat "Bijverdienen" oplevert. Placeholder: direct, zonder opdracht. */
+	/**
+	 * Directe bijschrijving zonder opdracht. De console gebruikt dit NIET meer
+	 * ("Bijverdienen" start een challenge, zie `challenge` hieronder); alleen de
+	 * lokale demo op /familie/voorbeeld en familie_earn (0083) kennen het nog.
+	 */
 	bijverdienen: 2,
+	/**
+	 * Challenges ("Bijverdienen"). Eén per beurt, type willekeurig.
+	 * Beloning: perGoed per goed antwoord, +bonusAllesGoed als alles goed is,
+	 * en nooit minder dan minimum (ook bij alles fout of niets ingevuld).
+	 */
+	challenge: {
+		/** Speeltijd per challenge, in seconden. De deadline staat in de database. */
+		seconden: 90,
+		perGoed: 1,
+		bonusAllesGoed: 1,
+		minimum: 1,
+		/**
+		 * Marge na de deadline voor een inzending die al onderweg was (de
+		 * automatische inzending van de iPad bij 0:00). Daarna rondt de server
+		 * af met het laatst opgeslagen concept.
+		 */
+		margeSeconden: 5
+	},
 	/** Startknooppunt; moet in graph.json bestaan. */
 	startNode: 'dorp',
 	/** Aantal te vinden hints (console toont x/4). */
@@ -24,5 +46,7 @@ export const FAMILIE_CONFIG = {
 } as const;
 
 export type FamilieConfig = typeof FAMILIE_CONFIG;
+/** Challenge-instellingen als gewone getallen (tests draaien met een kortere klok). */
+export type ChallengeConfig = { challenge: { [K in keyof FamilieConfig['challenge']]: number } };
 export type ConnectionType = keyof FamilieConfig['kosten'];
 export const CONNECTION_TYPES = Object.keys(FAMILIE_CONFIG.kosten) as ConnectionType[];

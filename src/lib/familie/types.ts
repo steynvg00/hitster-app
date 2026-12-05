@@ -73,6 +73,32 @@ export type TvState = {
 	teams: TvTeam[];
 };
 
+/**
+ * familie_tv_challenge() (0084): de lopende challenge voor de TV. Vaste
+ * veldenlijst; items alleen kind + value (foto-URL of zin). Nooit wie het is,
+ * nooit de keuzes van het team (alleen hoeveel er ingevuld zijn).
+ */
+export type TvChallenge = {
+	game_id: string;
+	turn_number: number;
+	team_slug: TeamSlug;
+	team_name: string;
+	kind: string;
+	state: 'running' | 'judged';
+	started_at: string;
+	deadline_at: string;
+	server_now: string;
+	total: number;
+	answered: number;
+	items: { kind: 'photo' | 'quote'; value: string }[];
+	/** Alleen na afloop. */
+	correct: number | null;
+	coins: number | null;
+	/** Alleen na afloop: per item goed/fout en het juiste antwoord ("Dit was …"). */
+	per_item: boolean[] | null;
+	reveal: string[] | null;
+};
+
 /** Waarom een actie niets deed. De database en de server gebruiken dezelfde codes. */
 export type FamilieReason =
 	| 'not_found'
@@ -90,6 +116,13 @@ export type FamilieReason =
 	| 'bad_cost'
 	| 'bad_amount'
 	| 'bad_input'
+	| 'challenge_running'
+	| 'no_people'
+	| 'people_locked'
+	| 'no_challenge'
+	| 'already_judged'
+	| 'expired'
+	| 'too_early'
 	| 'db_error';
 
 export const REASON_TEXT: Record<FamilieReason, string> = {
@@ -108,5 +141,12 @@ export const REASON_TEXT: Record<FamilieReason, string> = {
 	bad_cost: 'Ongeldige kosten.',
 	bad_amount: 'Ongeldig bedrag.',
 	bad_input: 'Ongeldige invoer.',
+	challenge_running: 'Maak eerst de challenge af.',
+	no_people: 'Er is nog geen familie ingeladen, dus er is geen challenge te spelen.',
+	people_locked: 'Er zijn al challenges gespeeld; de familie ligt vast.',
+	no_challenge: 'Er loopt geen challenge.',
+	already_judged: 'Deze challenge is al verstuurd.',
+	expired: 'De tijd is om.',
+	too_early: 'De tijd is nog niet om.',
 	db_error: 'Er ging iets mis met de database.'
 };

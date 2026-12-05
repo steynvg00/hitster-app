@@ -2,7 +2,7 @@ import type { PageServerLoad } from './$types';
 import { familieAnon } from '$lib/server/familie/db';
 import { isUuid } from '$lib/server/familie/access';
 import { FAMILIE_CONFIG } from '$lib/familie/config';
-import type { TvState } from '$lib/familie/types';
+import type { TvChallenge, TvState } from '$lib/familie/types';
 
 /**
  * TV: leest als anon en UITSLUITEND via familie_tv_state() — een vaste lijst
@@ -13,10 +13,25 @@ export const load: PageServerLoad = async ({ url, depends }) => {
 	depends('familie:tv');
 	const param = url.searchParams.get('game');
 	const gameId = param && isUuid(param) ? param : null;
-	const { data, error } = await familieAnon().rpc('familie_tv_state', { p_game_id: gameId });
+	const anon = familieAnon();
+	const [{ data, error }, ch] = await Promise.all([
+		anon.rpc('familie_tv_state', { p_game_id: gameId }),
+		// Lopende challenge, zonder antwoorden (vaste veldenlijst in 0084).
+		anon.rpc('familie_tv_challenge', { p_game_id: gameId })
+	]);
+	const tv = (error ? null : (data as TvState | null)) ?? null;
+	const challenge = (ch.error ? null : (ch.data as TvChallenge | null)) ?? null;
 	return {
-		tv: (error ? null : (data as TvState | null)) ?? null,
-		error: error?.message ?? null,
+		tv,
+		// Alleen als hij bij het getoonde spel en de lopende beurt hoort.
+		challenge:
+			tv &&
+			challenge &&
+			challenge.game_id === tv.game_id &&
+			challenge.turn_number === tv.turn_number
+				? challenge
+				: null,
+		error: error?.message ?? ch.error?.message ?? null,
 		hintsTotal: FAMILIE_CONFIG.hintsTotaal
 	};
 };

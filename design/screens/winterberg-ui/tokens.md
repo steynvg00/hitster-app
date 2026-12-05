@@ -113,14 +113,14 @@ Screenshots: `design/screens/winterberg-ui/console/` — `node scripts/shoot-fam
 
 ### Console (iPad 1180×820, `data-team` op de wortel)
 
-| Zone      | Inhoud                                                                      | Tokens / maten                                                                                       |
-| --------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| bovenbalk | `.wbt-bar-top`: team-etiket (schild 40, naam 24, "Captain …" 15) · ronde-etiket · bierviltje "Munten" | etiket = crème + goudrand + binnenlijn `--wbt-mark`; ronde-titel `--wbt-ink`, 30 px; viltje 76 px, ring `--wbt-mark`, label `--wbt-ink` |
-| links     | "Je staat op" + plaats (blackletter 40, `--wbu-red`) + chip Dorp/Top; "Kies je zet"-lijst | rij 64 px hoog, `#FFFAF0`, 2 px `--wbu-gold-dark`, radius 8; icoon 48 px rond: lift `--wbu-green`, bus `--wbu-red`, piste `--wbu-piste-blue` |
-| te duur   | rij grijs + slotje "Te duur · je mist n munt"                                | vlak `#ECE6DA`, rand `#A89D8A`, tekst `#5C5449` (≈6:1); icoon `#8A8174`; knop `disabled`              |
-| melding   | "Je moet bijverdienen" (geen zet betaalbaar) / "al gereisd"                   | blut: `#FBE3DF` + 2 px `--wbu-red`; gereisd: crème-2 + 2 px `--wbu-green-2`                            |
-| rechts    | Bijverdienen (knop `--wbt-action-2`) · Hints x/4 (gevonden = diepgroen) · Skill en Achterkant als lege vakken | blokken = `.wbu-card`, 12–16 px binnenmarge; lege vakken 2 px gestippeld `--wbu-gold-dark`; Achterkant = tabje bovenop |
-| onderbalk | `.wbt-bar-bottom`: status-etiket "Beurt n · …" · "Beurt afronden"             | primaire knop = `--wbt-action` / `--wbt-action-on` (themaregel uit `winterberg-ui.css`), 260×62, 26 px |
+| Zone      | Inhoud                                                                                                        | Tokens / maten                                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| bovenbalk | `.wbt-bar-top`: team-etiket (schild 40, naam 24, "Captain …" 15) · ronde-etiket · bierviltje "Munten"         | etiket = crème + goudrand + binnenlijn `--wbt-mark`; ronde-titel `--wbt-ink`, 30 px; viltje 76 px, ring `--wbt-mark`, label `--wbt-ink`      |
+| links     | "Je staat op" + plaats (blackletter 40, `--wbu-red`) + chip Dorp/Top; "Kies je zet"-lijst                     | rij 64 px hoog, `#FFFAF0`, 2 px `--wbu-gold-dark`, radius 8; icoon 48 px rond: lift `--wbu-green`, bus `--wbu-red`, piste `--wbu-piste-blue` |
+| te duur   | rij grijs + slotje "Te duur · je mist n munt"                                                                 | vlak `#ECE6DA`, rand `#A89D8A`, tekst `#5C5449` (≈6:1); icoon `#8A8174`; knop `disabled`                                                     |
+| melding   | "Je moet bijverdienen" (geen zet betaalbaar) / "al gereisd"                                                   | blut: `#FBE3DF` + 2 px `--wbu-red`; gereisd: crème-2 + 2 px `--wbu-green-2`                                                                  |
+| rechts    | Bijverdienen (knop `--wbt-action-2`) · Hints x/4 (gevonden = diepgroen) · Skill en Achterkant als lege vakken | blokken = `.wbu-card`, 12–16 px binnenmarge; lege vakken 2 px gestippeld `--wbu-gold-dark`; Achterkant = tabje bovenop                       |
+| onderbalk | `.wbt-bar-bottom`: status-etiket "Beurt n · …" · "Beurt afronden"                                             | primaire knop = `--wbt-action` / `--wbt-action-on` (themaregel uit `winterberg-ui.css`), 260×62, 26 px                                       |
 
 Middenvlak max. 1080 px breed (`1fr 340px`, 16 px tussenruimte) zodat de nachtscène links en rechts zichtbaar blijft.
 
@@ -131,3 +131,35 @@ Schermvullend, alleen de randen van het team boven en onder, midden één crème
 ### TV-minimaal (1920×1080)
 
 Blackletter-titel 76 px op de brede nachtscène, Beierse ruitenlijn eronder, "Aan de beurt"-etiket rechtsboven. Stand op het krijtbord (`--wbu-chalk-bg`, lijst 14 px `--wbu-wood`, Kalam 40 px): team · positie · munten · hints als vier stippen + x/4 · rood pilletje "aan de beurt". Geen teamkleuren op de TV (zoals afgesproken: alleen de console krijgt ze).
+
+## Familie-challenges (`feat/familie-challenges`)
+
+"Bijverdienen" start een willekeurige challenge (v1: **Wie is dit?** en **Wie zei dit?**). Zelfde skin B met teamthema; geen nieuwe kleurtokens, alleen nieuwe maten. Componenten: `FamilieChallenge`, `FamilieChallengeResult`, `TvChallenge` in `src/lib/components/familie/`. Engine: `src/lib/familie/challenges/`, server: `src/lib/server/familie/challenges.ts`, migratie `0084_familie_challenges.sql`.
+Aantal vragen = de werkelijke teamgrootte: 4 voor de teams van 4, 3 voor de teams van 3 (een ronde van 4+4+3+3 = 14 van de 15 foto's). Wie los staat (Steyn) telt niet mee voor het aantal, wel voor de onderwerpregel: hij is nooit onderwerp voor de teams van 3.
+Screenshots: `design/screens/winterberg-ui/challenges/` — `node scripts/shoot-familie-challenges.mjs [baseUrl]` (bron: `/familie/voorbeeld?team=…&scherm=foto|zin|resultaat|tv-foto|tv-zin|tv-resultaat`, PLACEHOLDER-seed).
+
+### Console · Bijverdienen-blok
+
+Meta rechtsboven "Challenge" i.p.v. "+n munten"; uitleg "Een challenge van 90 seconden: 1 munt per goed antwoord, +1 als alles goed is, minstens 1 munt. Eén keer per beurt." (getallen uit `FAMILIE_CONFIG.challenge`). Knop ongewijzigd (`--wbt-action-2`).
+
+### Challenge-scherm (iPad 1180×820)
+
+| Zone       | Inhoud                                                                                    | Tokens / maten                                                                                                                                                               |
+| ---------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| bovenbalk  | team-etiket ("Ronde n · beurt m") · titel-etiket "Bijverdienen" + titel · klok            | titel blackletter 34 px `--wbt-ink`; klok 104 px crème schijf, ring 8 px `--wbt-mark` die leegloopt, tijd Nunito 900 32 px; ≤15 s: ring en tijd `--wbu-red`                  |
+| uitleg     | "Kies bij elke foto wie het is. Elke naam mag één keer." pil op de nachtscène             | `rgba(14,10,8,.55)`, crème tekst 18 px/800                                                                                                                                   |
+| kaarten    | N = teamgrootte kaarten naast elkaar (`.wbu-card`), nummer-badge, foto of zin, keuzelijst | max. 1120 px breed, 14 px tussenruimte; badge 38 px `--wbt-action`; foto `object-fit: cover` met 2 px `--wbu-gold-dark`; zin Kalam 29 px op `#FFFAF0`, verticaal gecentreerd |
+| keuzelijst | native `<select>` met alle 15 namen (alfabetisch), al gekozen namen uitgeschakeld         | 56 px hoog, Alegreya SC 21 px; gekozen: rand + binnenlijn `--wbt-mark`                                                                                                       |
+| onderbalk  | status "n van N ingevuld · bij 0:00 gaat hij vanzelf" · "Versturen"                       | knop 260×62, 26 px, `--wbt-action` (zelfde als "Beurt afronden")                                                                                                             |
+
+Elke keuze wordt als concept opgeslagen; bij 0:00 verstuurt de iPad zelf, en anders rondt de server af met het concept.
+
+### Resultaatscherm
+
+Midden één crème kaart (860 px, binnenlijn `--wbt-mark`): schild 56 · type (Alegreya SC 22) · "x van N goed" blackletter 52 px `--wbt-ink` · per item een tegel met foto/zin (vaste hoogte 190 px, zodat 3 én 4 tegels passen), ✓ of ✗ en **"Dit was {naam}"** (label Nunito 800 12 px `--wbu-ink-2`, naam Alegreya SC 20 px); bij een fout daaronder doorgestreept "Jullie kozen X" of "Niets gekozen" (13 px/700) · "Verdiend +n munten" Nunito 900 48 px naast het bierviltje (96 px, nieuw saldo) · knop "Verder" volle breedte 64 px `--wbt-action`.
+Tegels: goed `#E3EFDF` + 2 px `--wbu-green-2`, fout `#FBE3DF` + 2 px `--wbu-red`; ronde markering 28 px `--wbu-green` / `--wbu-red`. Na een automatische afronding: regel "De tijd was om; wat al gekozen was, is verstuurd."
+Het juiste antwoord komt alleen uit de **afgeronde** run (`result.reveal`, gezet door de judge). Zolang de run loopt is `result` leeg (CHECK in 0084) en bestaat het antwoord nergens buiten de server-only sleutel.
+
+### TV tijdens een challenge (1920×1080)
+
+Vervangt het krijtbord zolang de challenge loopt (en tot het team het resultaat wegtikt). Links crème kolom 380 px: "Nu bezig" · schild + team (Alegreya SC 40) · type blackletter 64 px `--wbu-red` · klok 250 px (ring 7 px `--wbu-green`, ≤15 s `--wbu-red`, tijd Nunito 900 80 px) · "n van N ingevuld" 30 px + stippen 26 px. Rechts het krijtbord (`--wbu-chalk-bg`, lijst 14 px `--wbu-wood`) met de items groot: foto's 3:4 met 6 px crème passe-partout, zinnen Kalam 42 px. Na afloop: "x van N goed" en "+n munten" (Nunito 900 56 px `--wbu-green`), en onder elk item ✓/✗ (44 px, `--wbu-green` / `--wbu-red`) met "Dit was {naam}" (Kalam 36 px, label 24 px `--wbu-chalk-2`). `familie_tv_challenge` geeft `per_item` en `reveal` alleen bij `state = 'judged'`; tijdens de challenge zijn ze `null`. Tijdens de challenge nooit de antwoorden en nooit de keuzes van het team, alleen hoeveel er ingevuld zijn; ook na afloop niet wat het team koos. Geen teamkleuren op de TV.

@@ -33,7 +33,7 @@
 
 <svelte:head><title>TV · Familie-editie</title></svelte:head>
 
-<TvStand tv={data.tv} hintsTotal={data.hintsTotal} />
+<TvStand tv={data.tv} challenge={data.challenge} hintsTotal={data.hintsTotal} />
 {#if data.error && import.meta.env.DEV}
 	<p class="dev-err">familie_tv_state: {data.error}</p>
 {/if}

@@ -35,6 +35,12 @@
 			al gedraaid in de Supabase SQL Editor?<br /><small>{data.setupError}</small>
 		</p>
 	{/if}
+	{#if data.challengeError}
+		<p class="wbu-card note note--err">
+			Challenges zijn niet bereikbaar. Is migratie <code>0084_familie_challenges.sql</code> al
+			gedraaid?<br /><small>{data.challengeError}</small>
+		</p>
+	{/if}
 	{#if form?.message}
 		<p class="wbu-card note note--err" role="alert">{form.message}</p>
 	{/if}
@@ -90,6 +96,19 @@
 							</li>
 						{/each}
 					</ol>
+					<div class="people">
+						Familie: <strong>{data.people[g.game.id] ?? 0}</strong> personen
+						{#if !data.people[g.game.id]}
+							· nog geen challenges mogelijk{/if}
+						{#if data.canSeed}
+							<form method="POST" action="?/seedPeople" use:enhance={guard}>
+								<input type="hidden" name="game_id" value={g.game.id} />
+								<button class="wbu-chip wbu-chip--small" type="submit" disabled={busy}
+									>Testfamilie laden (PLACEHOLDER)</button
+								>
+							</form>
+						{/if}
+					</div>
 					<div class="game__actions">
 						{#if g.game.status === 'lobby'}
 							<form method="POST" action="?/start" use:enhance={guard}>
@@ -151,6 +170,15 @@
 		font-size: 18px;
 		font-weight: 800;
 		flex: 1;
+	}
+	.people {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		margin: 8px 0 4px;
+		font-weight: 700;
+		color: var(--wbu-ink-2);
 	}
 	.sl__grid {
 		display: grid;

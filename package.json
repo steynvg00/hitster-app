@@ -55,6 +55,7 @@
 		"bots:verify-host-tools": "tsx tests/bots/verify-host-tools.ts",
 		"bots:verify-top-zone": "tsx tests/bots/verify-top-zone.ts",
 		"bots:verify-familie-beurten": "tsx tests/bots/verify-familie-beurten.ts",
+		"bots:verify-familie-challenges": "tsx tests/bots/verify-familie-challenges.ts",
 		"sim:screenshots": "tsx scripts/sim-spelersflow.ts"
 	},
 	"devDependencies": {

@@ -4,10 +4,22 @@
 	 * beurt is. Krijgt ALLEEN de publieke velden van familie_tv_state().
 	 */
 	import Shield from './Shield.svelte';
+	import TvChallenge from './TvChallenge.svelte';
 	import { nodeLabel } from '$lib/familie/graph';
-	import type { TvState } from '$lib/familie/types';
+	import type { TvChallenge as TvChallengeData, TvState } from '$lib/familie/types';
 
-	let { tv, hintsTotal }: { tv: TvState | null; hintsTotal: number } = $props();
+	let {
+		tv,
+		challenge = null,
+		hintsTotal,
+		previewSecondsLeft = null
+	}: {
+		tv: TvState | null;
+		/** Lopende challenge (familie_tv_challenge): vervangt de stand zolang hij loopt. */
+		challenge?: TvChallengeData | null;
+		hintsTotal: number;
+		previewSecondsLeft?: number | null;
+	} = $props();
 
 	const current = $derived(tv?.teams.find((t) => t.is_current) ?? null);
 	const sub = $derived(
@@ -39,7 +51,9 @@
 	<div class="wbu-divider"></div>
 
 	<main class="tv__main">
-		{#if !tv}
+		{#if tv && challenge}
+			<TvChallenge {challenge} {previewSecondsLeft} />
+		{:else if !tv}
 			<section class="chalk chalk--empty">
 				<p>Nog geen spel. De spelleider maakt er een aan op /familie/spelleider.</p>
 			</section>
