@@ -1,5 +1,6 @@
 import type { PageServerLoad } from './$types';
-import { familieAnon } from '$lib/server/familie/db';
+import { familieAnon, familiePhotoSecret } from '$lib/server/familie/db';
+import { signItems } from '$lib/server/familie/photos';
 import { isUuid } from '$lib/server/familie/access';
 import { FAMILIE_CONFIG } from '$lib/familie/config';
 import type { TvChallenge, TvState } from '$lib/familie/types';
@@ -7,7 +8,8 @@ import type { TvChallenge, TvState } from '$lib/familie/types';
 /**
  * TV: leest als anon en UITSLUITEND via familie_tv_state() — een vaste lijst
  * publieke velden. Geen admin-client hier, zodat de TV nooit meer kan zien dan
- * die functie teruggeeft.
+ * die functie teruggeeft. Formulierfoto's (`store:<naam>`) worden hier
+ * ondertekend (alleen het geheim, geen database-toegang).
  */
 export const load: PageServerLoad = async ({ url, depends }) => {
 	depends('familie:tv');
@@ -20,7 +22,8 @@ export const load: PageServerLoad = async ({ url, depends }) => {
 		anon.rpc('familie_tv_challenge', { p_game_id: gameId })
 	]);
 	const tv = (error ? null : (data as TvState | null)) ?? null;
-	const challenge = (ch.error ? null : (ch.data as TvChallenge | null)) ?? null;
+	const raw = (ch.error ? null : (ch.data as TvChallenge | null)) ?? null;
+	const challenge = raw && { ...raw, items: signItems(raw.items, familiePhotoSecret()) };
 	return {
 		tv,
 		// Alleen als hij bij het getoonde spel en de lopende beurt hoort.

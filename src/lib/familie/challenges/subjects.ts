@@ -36,6 +36,20 @@ export function teamSize(people: Person[], teamId: string): number {
 	return people.filter((p) => p.team_id === teamId).length;
 }
 
+/**
+ * Welke feiten meedoen. Per persoon en per soort (foto, zin): heeft iemand
+ * het formulier ingevuld, dan alleen die antwoorden; anders de PLACEHOLDER-
+ * feiten uit de ontwikkel-seed (als die er zijn). Zo blijft testen werken
+ * terwijl nog niet iedereen heeft ingevuld, en komt een placeholder nooit
+ * naast een echt antwoord in het spel.
+ */
+export function effectiveFacts(facts: PersonFact[]): PersonFact[] {
+	const real = new Set(
+		facts.filter((f) => !f.is_placeholder).map((f) => `${f.person_id}|${f.kind}`)
+	);
+	return facts.filter((f) => !f.is_placeholder || !real.has(`${f.person_id}|${f.kind}`));
+}
+
 /** Wie onderwerp mag zijn voor dit team, voor dit soort feit. */
 export function eligibleSubjects(
 	people: Person[],

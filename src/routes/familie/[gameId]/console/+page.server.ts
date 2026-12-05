@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
-import { familieAdmin } from '$lib/server/familie/db';
+import { familieAdmin, familiePhotoSecret } from '$lib/server/familie/db';
 import { isUuid, requireConsole } from '$lib/server/familie/access';
 import { codeMatches, setConsoleCookie } from '$lib/server/familie/device';
 import {
@@ -16,6 +16,7 @@ import {
 	consoleChallenge,
 	saveDraft,
 	settleExpired,
+	signChallengeView,
 	startChallenge,
 	submitChallenge,
 	type ChallengeActionResult
@@ -57,7 +58,8 @@ export const load: PageServerLoad = async ({ params, url, cookies, locals }) => 
 	let challenge: ChallengeView | null = null;
 	let challengeError: string | null = null;
 	try {
-		challenge = await consoleChallenge(db, params.gameId);
+		// Formulierfoto's alleen als ondertekende, kortlevende URL.
+		challenge = signChallengeView(await consoleChallenge(db, params.gameId), familiePhotoSecret());
 		state = (await loadConsoleState(db, params.gameId)) ?? state;
 	} catch (e) {
 		challengeError = 'Challenges zijn niet bereikbaar (is migratie 0084 gedraaid?).';

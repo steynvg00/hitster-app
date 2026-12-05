@@ -163,3 +163,40 @@ Het juiste antwoord komt alleen uit de **afgeronde** run (`result.reveal`, gezet
 ### TV tijdens een challenge (1920×1080)
 
 Vervangt het krijtbord zolang de challenge loopt (en tot het team het resultaat wegtikt). Links crème kolom 380 px: "Nu bezig" · schild + team (Alegreya SC 40) · type blackletter 64 px `--wbu-red` · klok 250 px (ring 7 px `--wbu-green`, ≤15 s `--wbu-red`, tijd Nunito 900 80 px) · "n van N ingevuld" 30 px + stippen 26 px. Rechts het krijtbord (`--wbu-chalk-bg`, lijst 14 px `--wbu-wood`) met de items groot: foto's 3:4 met 6 px crème passe-partout, zinnen Kalam 42 px. Na afloop: "x van N goed" en "+n munten" (Nunito 900 56 px `--wbu-green`), en onder elk item ✓/✗ (44 px, `--wbu-green` / `--wbu-red`) met "Dit was {naam}" (Kalam 36 px, label 24 px `--wbu-chalk-2`). `familie_tv_challenge` geeft `per_item` en `reveal` alleen bij `state = 'judged'`; tijdens de challenge zijn ze `null`. Tijdens de challenge nooit de antwoorden en nooit de keuzes van het team, alleen hoeveel er ingevuld zijn; ook na afloop niet wat het team koos. Geen teamkleuren op de TV.
+
+## Familie-formulier (`feat/familie-form`)
+
+Elk familielid vult via een **eigen geheime link** (`/familie/formulier/<64 hex>`) een kort formulier in. Geen login: het token is de enige sleutel en geeft alleen de eigen antwoorden. Componenten: `FamilieFormulier` (formulier) en `FormulierenOverzicht` (spelleider) in `src/lib/components/familie/`. Velden als register: `src/lib/familie/form-fields.ts`. Server: `src/lib/server/familie/{forms,photos}.ts`. Migratie `0085_familie_formulier.sql`.
+Screenshots: `design/screens/winterberg-ui/form/` — `node scripts/shoot-familie-form.mjs [baseUrl]` (bron: `/familie/voorbeeld?scherm=formulier|formulier-fout|formulier-ingevuld|formulier-aanpassen|formulier-dicht|spelleider-formulieren`, PLACEHOLDER-data).
+
+### Formulier (telefoon, mobile-first, 390 breed)
+
+Skin B zonder teamthema (het formulier hoort bij geen team): nachtscène `bg-village-night.jpg` (staand) onder `rgba(14,10,8,.55→.7)`, bovenaan de Beierse ruitenlijn (12 px, `--wbu-raute-line`, gouden onderrand). Kolom max. 560 px, 16 px marge.
+
+| Zone        | Inhoud                                                                                  | Tokens / maten                                                                                                                          |
+| ----------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| kop         | "Winterberg · familiespel" · "Hoi {naam}!"                                              | Alegreya SC 17 px `--wbu-cream-2`; blackletter `clamp(44px, 13vw, 60px)` crème met schaduw                                              |
+| geheim-blok | slot · **"Je antwoorden worden in het spel gebruikt."** · niemand ziet ze vooraf        | `rgba(14,10,8,.72)`, 2 px `--wbu-gold`, radius 10; slot-rondje 40 px `--wbu-gold`; kop 18 px `--wbu-window`; tekst 16 px crème          |
+| veldkaart   | `.wbu-card` per veld: nummer-badge, label, uitleg                                       | badge 34 px `--wbu-red`; label Alegreya SC 22 px; uitleg 15 px/600 `--wbu-ink-2`; fout: rand `--wbu-red`                                |
+| foto-veld   | 3:4-vak (leeg: gestippeld met camera; gekozen: de foto) · "Kies een foto"/"Andere foto" | vak `min(240px, 70%)`, leeg 3 px dashed `--wbu-gold` op `--wbu-cream-2`; foto 6 px `#FFFAF0` passe-partout; knop secundair 52 px, 20 px |
+| zin-veld    | aanhalingsteken + tekstveld (max. 120 tekens)                                           | `.wbu-input` 54 px, Kalam 700 21 px                                                                                                     |
+| opslaan     | "Opslaan" volle breedte                                                                 | `.wbu-btn--primary` 62 px, 26 px                                                                                                        |
+| na opslaan  | ✓ "Dank je wel! Dit heb je ingevuld:" · eigen foto en zin · "Aanpassen" (tot de start)  | ✓ 32 px `--wbu-green`; labels Alegreya SC 17 px; foto `min(200px, 60%)`; zin Kalam 24 px; knop secundair 54 px                          |
+| dicht       | "Het spel is begonnen. Dit heb je ingevuld:" · alleen lezen                             | idem, zonder knop                                                                                                                       |
+
+Foutpagina (onbekende link): crème kaart "Oei." blackletter 52 px `--wbu-red` op dezelfde nachtscène. De pagina stuurt `cache-control: private, no-store`, `referrer-policy: no-referrer` en `x-robots-tag: noindex`.
+
+### Foto's: verwerken, bewaren, tonen
+
+- In de browser: verkleind tot max. 1600 px (JPEG 0,85) vóór de upload; mislukt dat, dan het origineel (max. 12 MB).
+- Op de server (`processPhoto`, sharp): rechtop draaien (EXIF-oriëntatie), max. **1200 px** aan de langste kant, JPEG 82 **zonder metadata** (geen EXIF, GPS, XMP, IPTC).
+- Opslag: privé-bucket `familie-fotos` (geen policy; alleen de service role), naam **32 willekeurige hex + `.jpg`**. In de database `store:<naam>`.
+- Tonen: alleen via `/familie/foto/<naam>.<vervaltijd>.<HMAC>` die de server uitgeeft (console, TV, eigen formulier). Geldig 5–10 min, binnen een blok van 5 min dezelfde URL (cachebaar). Zonder geldige ondertekening: 403. Uit naam of URL valt niet af te leiden wie erop staat.
+
+### Spelleider · formulieren
+
+Onder elk spel (lobby): "Formulieren · x van 15 ingevuld", per persoon schild (26 px; los = "–") · naam Alegreya SC 18 px · "✓ Ingevuld" `--wbu-green-2` / "Nog niet" `--wbu-red` (14 px/800) · chip "Kopieer link". Twee kolommen (`minmax(300px, 1fr)`), om en om `rgba(176,138,62,.12)`. **Nooit een antwoord**, ook niet van de spelleider zelf. Knop **"Formulieren sluiten"** (primair) = het spel starten, met bevestiging (en hoeveel er nog niet hebben ingevuld). "Familie en formulierlinks aanmaken" (chip) maakt de 15 personen zonder feiten; "Testfamilie laden (PLACEHOLDER)" alleen in dev.
+
+### Challenges gebruiken het formulier
+
+Per persoon en per soort (foto, zin) gaat het ingevulde antwoord voor de PLACEHOLDER-seed (`effectiveFacts`); wie nog niet heeft ingevuld, valt terug op de seed (als die er is). Na het eerste ingevulde antwoord kan de familie niet meer opnieuw worden ingeladen.

@@ -112,6 +112,17 @@ const RAW: [name: string, team: TeamSlug | null, photo: string, quotes: [string,
 	]
 ];
 
+/**
+ * De familie zonder feiten: namen en (PLACEHOLDER-)teamindeling. Hiermee maakt
+ * de spelleider in productie de 15 personen en hun formulierlinks aan; de
+ * foto's en zinnen komen dan uit het formulier.
+ */
+export const FAMILIE_ROSTER: SeedPerson[] = RAW.map(([name, team_slug]) => ({
+	name,
+	team_slug,
+	facts: []
+}));
+
 export const DEV_SEED_PEOPLE: SeedPerson[] = RAW.map(([name, team_slug, photo, quotes]) => ({
 	name,
 	team_slug,

@@ -56,6 +56,7 @@
 		"bots:verify-top-zone": "tsx tests/bots/verify-top-zone.ts",
 		"bots:verify-familie-beurten": "tsx tests/bots/verify-familie-beurten.ts",
 		"bots:verify-familie-challenges": "tsx tests/bots/verify-familie-challenges.ts",
+		"bots:verify-familie-form": "tsx tests/bots/verify-familie-form.ts",
 		"sim:screenshots": "tsx scripts/sim-spelersflow.ts"
 	},
 	"devDependencies": {
@@ -92,6 +93,7 @@
 		"@supabase/supabase-js": "^2.104.1",
 		"fuse.js": "^7.3.0",
 		"lucide-svelte": "^1.0.1",
+		"sharp": "^0.35.6",
 		"tone": "^15.1.22",
 		"wavesurfer.js": "^7.12.6"
 	}

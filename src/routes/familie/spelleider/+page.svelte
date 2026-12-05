@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Shield from '$lib/components/familie/Shield.svelte';
+	import FormulierenOverzicht from '$lib/components/familie/FormulierenOverzicht.svelte';
 	import { nodeLabel } from '$lib/familie/graph';
 	import { FAMILIE_CONFIG } from '$lib/familie/config';
 	import { TEAM_NAMES, TEAM_SLUGS } from '$lib/familie/types';
@@ -39,6 +40,12 @@
 		<p class="wbu-card note note--err">
 			Challenges zijn niet bereikbaar. Is migratie <code>0084_familie_challenges.sql</code> al
 			gedraaid?<br /><small>{data.challengeError}</small>
+		</p>
+	{/if}
+	{#if data.formsError}
+		<p class="wbu-card note note--err">
+			Formulieren zijn niet bereikbaar. Is migratie <code>0085_familie_formulier.sql</code> al
+			gedraaid?<br /><small>{data.formsError}</small>
 		</p>
 	{/if}
 	{#if form?.message}
@@ -100,6 +107,14 @@
 						Familie: <strong>{data.people[g.game.id] ?? 0}</strong> personen
 						{#if !data.people[g.game.id]}
 							· nog geen challenges mogelijk{/if}
+						{#if !data.people[g.game.id] && g.game.status === 'lobby'}
+							<form method="POST" action="?/setupFamily" use:enhance={guard}>
+								<input type="hidden" name="game_id" value={g.game.id} />
+								<button class="wbu-chip wbu-chip--small" type="submit" disabled={busy}
+									>Familie en formulierlinks aanmaken</button
+								>
+							</form>
+						{/if}
 						{#if data.canSeed}
 							<form method="POST" action="?/seedPeople" use:enhance={guard}>
 								<input type="hidden" name="game_id" value={g.game.id} />
@@ -109,17 +124,37 @@
 							</form>
 						{/if}
 					</div>
+					{#if data.forms[g.game.id]?.length}
+						<FormulierenOverzicht
+							people={data.forms[g.game.id]}
+							origin={data.origin}
+							open={g.game.status === 'lobby'}
+						/>
+					{/if}
 					<div class="game__actions">
 						{#if g.game.status === 'lobby'}
-							<form method="POST" action="?/start" use:enhance={guard}>
+							<form
+								method="POST"
+								action="?/start"
+								use:enhance={({ cancel }) => {
+									const n = data.forms[g.game.id]?.length ?? 0;
+									const open = n - (data.forms[g.game.id]?.filter((p) => p.ingevuld).length ?? 0);
+									const ask =
+										open > 0
+											? `${open} van ${n} hebben nog niet ingevuld. Toch de formulieren sluiten en het spel starten?`
+											: 'Formulieren sluiten en het spel starten? Daarna kan niemand zijn antwoorden nog aanpassen.';
+									if (!confirm(ask)) return cancel();
+									return guard();
+								}}
+							>
 								<input type="hidden" name="game_id" value={g.game.id} />
 								<button class="wbu-btn wbu-btn--primary" type="submit" disabled={busy}>
-									Start
+									Formulieren sluiten
 								</button>
 							</form>
 							<span class="hint">
-								Schudt één keer de beurtvolgorde; iedereen begint in het dorp met
-								{FAMILIE_CONFIG.startCoins} munten.
+								Sluit de formulieren en start het spel: de beurtvolgorde wordt één keer geschud,
+								iedereen begint in het dorp met {FAMILIE_CONFIG.startCoins} munten.
 							</span>
 						{:else}
 							<a class="wbu-btn wbu-btn--secondary" href="/familie/{g.game.id}/console">Console</a>

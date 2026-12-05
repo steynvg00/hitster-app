@@ -4,12 +4,22 @@ import type { Actions, PageServerLoad } from './$types';
 import { requireHost, isUuid } from '$lib/server/familie/access';
 import { familieAdmin } from '$lib/server/familie/db';
 import { createGame, listGames, startGame } from '$lib/server/familie/turns';
-import { peopleCounts, seedDevPeople, settleExpired } from '$lib/server/familie/challenges';
+import {
+	peopleCounts,
+	seedDevPeople,
+	settleExpired,
+	setupFamily
+} from '$lib/server/familie/challenges';
+import { formOverview, type FormStatus } from '$lib/server/familie/forms';
 import { REASON_TEXT, TEAM_SLUGS, type TeamSlug } from '$lib/familie/types';
 
 /**
- * Spelleider: spel aanmaken (vier teams met captain), starten, en de links
- * naar console (met koppelcode) en TV.
+ * Spelleider: spel aanmaken (vier teams met captain), familie en formulier-
+ * links aanmaken, formulieren sluiten = starten, en de links naar console
+ * (met koppelcode) en TV.
+ *
+ * Van de formulieren ziet de spelleider alleen ingevuld ja/nee en de link
+ * (formOverview). Nooit een antwoord, ook niet zijn eigen.
  */
 export const load: PageServerLoad = async ({ locals, url }) => {
 	await requireHost(locals);
@@ -22,6 +32,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		return {
 			games: [],
 			people: {} as Record<string, number>,
+			forms: {} as Record<string, FormStatus[]>,
+			formsError: null as string | null,
 			origin: url.origin,
 			setupError: String((e as Error).message ?? e),
 			challengeError: null as string | null,
@@ -42,7 +54,24 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	} catch (e) {
 		challengeError = String((e as Error).message ?? e);
 	}
-	return { games, people, origin: url.origin, setupError: null, challengeError, canSeed: dev };
+	// Formulieren (0085): alleen ingevuld ja/nee en de link.
+	const forms: Record<string, FormStatus[]> = {};
+	let formsError: string | null = null;
+	try {
+		for (const g of games) forms[g.game.id] = await formOverview(db, g.game.id);
+	} catch (e) {
+		formsError = String((e as Error).message ?? e);
+	}
+	return {
+		games,
+		people,
+		forms,
+		formsError,
+		origin: url.origin,
+		setupError: null,
+		challengeError,
+		canSeed: dev
+	};
 };
 
 export const actions: Actions = {
@@ -58,6 +87,16 @@ export const actions: Actions = {
 		});
 		if (!r.ok) return fail(400, { message: REASON_TEXT[r.reason], detail: r.detail ?? null });
 		return { created: r.gameId ?? null };
+	},
+
+	/** De 15 personen en hun formulierlinks aanmaken (zonder feiten). Eén keer. */
+	setupFamily: async ({ request, locals }) => {
+		await requireHost(locals);
+		const gameId = String((await request.formData()).get('game_id') ?? '');
+		if (!isUuid(gameId)) return fail(400, { message: REASON_TEXT.bad_input, detail: null });
+		const r = await setupFamily(familieAdmin(), gameId);
+		if (!r.ok) return fail(409, { message: REASON_TEXT[r.reason], detail: r.detail ?? null });
+		return { family: gameId };
 	},
 
 	/** Alleen in dev: de 15 namen met PLACEHOLDER-foto's en -zinnen inladen. */

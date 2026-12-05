@@ -2,7 +2,7 @@
 //
 //   npm run bots:verify-familie-challenges
 //
-// Draait migraties 0083 + 0084 (twee keer: herhaalbaarheid) op een
+// Draait migraties 0083 + 0084 + 0085 (twee keer: herhaalbaarheid) op een
 // WEGWERP-Postgres (tests/bots/familie-pg.ts) en daarna de ECHTE servercode
 // (src/lib/server/familie/{turns,challenges}.ts) als service_role; de TV als
 // anon. Er wordt NIETS in Supabase gedraaid.
@@ -72,7 +72,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MIGRATIONS = [
 	join(ROOT, 'supabase', 'migrations', '0083_familie_console.sql'),
 	process.env.FAMILIE_MIGRATION_0084 ??
-		join(ROOT, 'supabase', 'migrations', '0084_familie_challenges.sql')
+		join(ROOT, 'supabase', 'migrations', '0084_familie_challenges.sql'),
+	join(ROOT, 'supabase', 'migrations', '0085_familie_formulier.sql')
 ];
 const CFG = FAMILIE_CONFIG;
 
@@ -367,7 +368,7 @@ async function main() {
 	}
 
 	// ── B · database ─────────────────────────────────────────────────────────
-	section('B · Postgres, migraties 0083 + 0084 (twee keer)');
+	section('B · Postgres, migraties 0083–0085 (twee keer)');
 	const pg = createPg();
 	const boot = pg.boot();
 	check('wegwerp-Postgres gestart', boot.ok, boot.ok ? `poort ${pg.port}` : boot.err);

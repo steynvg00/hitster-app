@@ -19,7 +19,15 @@
 export type FactKind = 'photo' | 'quote';
 
 export type Person = { id: string; name: string; team_id: string | null };
-export type PersonFact = { id: string; person_id: string; kind: FactKind; value: string };
+export type PersonFact = {
+	id: string;
+	person_id: string;
+	kind: FactKind;
+	/** photo: een statisch pad (PLACEHOLDER) of `store:<naam>.jpg` (privé-bucket); quote: de zin. */
+	value: string;
+	/** PLACEHOLDER uit de ontwikkel-seed; ingevulde formulierantwoorden gaan voor. */
+	is_placeholder?: boolean;
+};
 
 /** Wat iedereen mag zien: de foto (URL) of de zin. */
 export type PublicItem = { kind: FactKind; value: string };

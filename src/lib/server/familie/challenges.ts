@@ -18,8 +18,12 @@
  */
 import { FAMILIE_CONFIG, type ChallengeConfig } from '../../familie/config.ts';
 import { challengeType, generateRandom, reward } from '../../familie/challenges/index.ts';
-import { teamMembership, teamSize } from '../../familie/challenges/subjects.ts';
-import { DEV_SEED_PEOPLE, type SeedPerson } from '../../familie/challenges/seed-dev.ts';
+import { effectiveFacts, teamMembership, teamSize } from '../../familie/challenges/subjects.ts';
+import {
+	DEV_SEED_PEOPLE,
+	FAMILIE_ROSTER,
+	type SeedPerson
+} from '../../familie/challenges/seed-dev.ts';
 import {
 	buildPlayView,
 	buildResultView,
@@ -35,6 +39,7 @@ import type {
 } from '../../familie/challenges/types.ts';
 import type { FamilieReason } from '../../familie/types.ts';
 import type { RpcClient, TurnRef } from './turns.ts';
+import { signItems } from './photos.ts';
 
 export type ChallengeActionResult =
 	| { ok: true; runId?: string; run?: ChallengeRun; already?: boolean }
@@ -89,6 +94,18 @@ export async function seedDevPeople(db: RpcClient, gameId: string) {
 	return setPeople(db, gameId, DEV_SEED_PEOPLE);
 }
 
+/**
+ * De echte familie aanmaken (ook in productie): de 15 namen en teams, zonder
+ * feiten, met per persoon een formulierlink. Staat er al een familie, dan
+ * verandert er niets (verstuurde links blijven geldig).
+ */
+export async function setupFamily(db: RpcClient, gameId: string) {
+	const counts = await peopleCounts(db, [gameId]);
+	if ((counts[gameId] ?? 0) > 0) return { ok: true as const, already: true };
+	const r = await setPeople(db, gameId, FAMILIE_ROSTER);
+	return r.ok ? { ok: true as const, already: false } : r;
+}
+
 export async function peopleCounts(
 	db: RpcClient,
 	gameIds: string[]
@@ -108,10 +125,12 @@ export type ChallengeContext = {
 	runs: PastRun[];
 };
 
+/** Context voor generate(): feiten al gefilterd (ingevuld gaat voor PLACEHOLDER). */
 export async function loadContext(db: RpcClient, gameId: string): Promise<ChallengeContext> {
 	const { data, error } = await db.rpc('familie_challenge_context', { p_game_id: gameId });
 	if (error) throw new Error(`familie_challenge_context: ${error.message}`);
-	return data as ChallengeContext;
+	const ctx = data as ChallengeContext;
+	return { ...ctx, facts: effectiveFacts(ctx.facts) };
 }
 
 type RunWithClock = { run: ChallengeRun; server_now: string };
@@ -306,4 +325,21 @@ export async function consoleChallenge(
 	return run.state === 'running'
 		? buildPlayView(run, people, cur.server_now)
 		: buildResultView(run, people);
+}
+
+/**
+ * Foto's in een console-weergave vervangen door kortlevende, ondertekende
+ * URL's (formulierfoto's in de privé-bucket). PLACEHOLDER-paden blijven gelijk.
+ */
+export function signChallengeView(
+	view: ChallengeView | null,
+	secret: string,
+	now = Date.now()
+): ChallengeView | null {
+	if (!view) return view;
+	if (view.phase === 'play') return { ...view, items: signItems(view.items, secret, now) };
+	return {
+		...view,
+		items: view.items.map((it) => ({ ...it, display: signItems([it.display], secret, now)[0] }))
+	};
 }
