@@ -17,19 +17,18 @@
 			rel="stylesheet"
 			href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@400;700&display=swap"
 		/>
-		<!-- Skin-keuze (Winterberg-mockups). ?skin=wb-leisteen|wb-vakwerk|wb-hutte|wb-dorp|wbu-fachwerk|wbu-huette zet
-		     data-skin op <html> en onthoudt hem; ?skin=off haalt hem weg. Alleen
-		     deze waarden; zonder keuze blijft de standaardlook. Inline en vóór
-		     de eerste paint, zodat er geen flits van de basisskin is. -->
+		<!-- Skin-keuze (Winterberg-mockups), alleen op /dev/: ?skin=wb-leisteen|wb-vakwerk|wb-hutte|wb-dorp|wbu-fachwerk|wbu-huette
+		     zet data-skin op <html> voor deze ene pagina. Er wordt niets bewaard, zodat
+		     gewone M!XUP-pagina's nooit een skin erven. Een oude bewaarde keuze
+		     (localStorage 'mixup-skin', van vóór deze regel) wordt opgeruimd. -->
 		<script>
 			(function () {
 				var ok = ['wb-leisteen', 'wb-vakwerk', 'wb-hutte', 'wb-dorp', 'wbu-fachwerk', 'wbu-huette'];
 				try {
+					localStorage.removeItem('mixup-skin');
+					if (location.pathname.indexOf('/dev/') !== 0) return;
 					var q = new URLSearchParams(location.search).get('skin');
-					if (q === 'off') localStorage.removeItem('mixup-skin');
-					else if (ok.indexOf(q) !== -1) localStorage.setItem('mixup-skin', q);
-					var s = localStorage.getItem('mixup-skin');
-					if (ok.indexOf(s) !== -1) document.documentElement.dataset.skin = s;
+					if (ok.indexOf(q) !== -1) document.documentElement.dataset.skin = q;
 				} catch (e) {}
 			})();
 		</script>
