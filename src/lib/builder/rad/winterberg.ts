@@ -1,6 +1,7 @@
 /**
  * De drie raderen van Winterberg 2027 (winterberg/rad/rad-ontwerp.md, v1):
- * gewone tegel (8 vakken), kans groen (12) en kans goud (12). Vakvolgorde en
+ * startrad (8 vakken, 3–6 munten), gewone tegel (8), kans groen (12) en
+ * kans goud (12). Vakvolgorde en
  * kleuren uit de mockup; elk vak even groot, dus elk vak 1/n kans.
  *
  * Effecten (data, de Winterberg-spelregels passen ze toe):
@@ -77,6 +78,10 @@ const O: Record<string, Def> = {
 		effect: { kind: 'swap', what: 'skill', mode: 'blind' }
 	},
 	o4: coins(4, `${I}/pouch.png`),
+	s3: coins(3, `${I}/pouch.png`),
+	s4: coins(4, `${I}/pouch.png`),
+	s5: coins(5, `${I}/piggy.png`),
+	s6: coins(6, `${I}/chest.png`),
 	o6: {
 		label: '+6',
 		icon: `${I}/chest.png`,
@@ -171,7 +176,23 @@ export const RAD_GOUD: RadConfig = {
 	hub: 'M!XUP'
 };
 
+/** Eerste beurt: elk team begint met 0 munten en draait voor 3 tot 6. */
+export const RAD_START: RadConfig = {
+	id: 'start',
+	name: 'Startrad',
+	sub: 'Eerste beurt: 3 tot 6 munten om mee te beginnen.',
+	segments: build(['s3', 's4', 's5', 's6', 's3', 's4', 's5', 's6']),
+	palette: [
+		['#f3e3b5', '#47301c'],
+		['#8a2a1f', '#f3e3b5']
+	],
+	rim: ['#f0cd70', '#8a6118'],
+	peg: '#fff3c8',
+	hub: 'M!XUP'
+};
+
 export const WINTERBERG_RADEREN: Record<string, RadConfig> = {
+	start: RAD_START,
 	gewoon: RAD_GEWOON,
 	groen: RAD_GROEN,
 	goud: RAD_GOUD

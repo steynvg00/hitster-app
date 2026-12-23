@@ -59,6 +59,7 @@
 		"bots:verify-familie-form": "tsx tests/bots/verify-familie-form.ts",
 		"bots:verify-builder-rad": "tsx tests/bots/verify-builder-rad.ts",
 		"bots:verify-builder-intake": "tsx tests/bots/verify-builder-intake.ts",
+		"bots:verify-winterberg": "tsx tests/bots/verify-winterberg.ts",
 		"sim:screenshots": "tsx scripts/sim-spelersflow.ts"
 	},
 	"devDependencies": {
