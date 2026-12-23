@@ -272,12 +272,17 @@ async function main() {
 			game_id: gameId,
 			wheel_id: 'groen',
 			segment_id: 'G!',
-			start_angle: mod(s2.ok ? s2.spin.endAngle : 0),
+			// de rusthoek zoals de database hem kent (stale geeft hem terug)
+			start_angle: (stale.data as { rest?: number })?.rest ?? 0,
 			end_angle: 2000,
 			duration_ms: 4000
 		}
 	});
-	check('rommel in vak-id: bad_input', (bad.data as { reason?: string })?.reason === 'bad_input');
+	check(
+		'rommel in vak-id: bad_input',
+		(bad.data as { reason?: string })?.reason === 'bad_input',
+		JSON.stringify(bad.data ?? bad.error)
+	);
 	const unknownGame = await spinWheel(db, {
 		gameId: '00000000-0000-4000-8000-000000000000',
 		wheel: RAD_GEWOON

@@ -58,6 +58,7 @@
 		"bots:verify-familie-challenges": "tsx tests/bots/verify-familie-challenges.ts",
 		"bots:verify-familie-form": "tsx tests/bots/verify-familie-form.ts",
 		"bots:verify-builder-rad": "tsx tests/bots/verify-builder-rad.ts",
+		"bots:verify-builder-intake": "tsx tests/bots/verify-builder-intake.ts",
 		"sim:screenshots": "tsx scripts/sim-spelersflow.ts"
 	},
 	"devDependencies": {
@@ -70,6 +71,7 @@
 		"@tailwindcss/forms": "^0.5.11",
 		"@tailwindcss/typography": "^0.5.19",
 		"@tailwindcss/vite": "^4.2.2",
+		"@types/leaflet": "^1.9.23",
 		"@types/node": "^24",
 		"eslint": "^10.2.0",
 		"eslint-config-prettier": "^10.1.8",
@@ -93,6 +95,7 @@
 		"@supabase/ssr": "^0.10.2",
 		"@supabase/supabase-js": "^2.104.1",
 		"fuse.js": "^7.3.0",
+		"leaflet": "^1.9.4",
 		"lucide-svelte": "^1.0.1",
 		"sharp": "^0.35.6",
 		"tone": "^15.1.22",
