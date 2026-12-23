@@ -4,6 +4,7 @@ import { signItems } from '$lib/server/familie/photos';
 import { isUuid } from '$lib/server/familie/access';
 import { FAMILIE_CONFIG } from '$lib/familie/config';
 import type { TvChallenge, TvState } from '$lib/familie/types';
+import { toClientSpin, type SpinRowLike } from '$lib/builder/rad/rows';
 
 /**
  * TV: leest als anon en UITSLUITEND via familie_tv_state() — een vaste lijst
@@ -22,6 +23,12 @@ export const load: PageServerLoad = async ({ url, depends }) => {
 		anon.rpc('familie_tv_challenge', { p_game_id: gameId })
 	]);
 	const tv = (error ? null : (data as TvState | null)) ?? null;
+	// Laatste draai aan het rad (0086), voor een TV die midden in een draai laadt.
+	let spin = null;
+	if (tv?.game_id) {
+		const sp = await anon.rpc('builder_spin_latest', { p_game_id: tv.game_id });
+		spin = !sp.error && sp.data ? toClientSpin(sp.data as SpinRowLike) : null;
+	}
 	const raw = (ch.error ? null : (ch.data as TvChallenge | null)) ?? null;
 	const challenge = raw && { ...raw, items: signItems(raw.items, familiePhotoSecret()) };
 	return {
@@ -35,6 +42,7 @@ export const load: PageServerLoad = async ({ url, depends }) => {
 				? challenge
 				: null,
 		error: error?.message ?? ch.error?.message ?? null,
-		hintsTotal: FAMILIE_CONFIG.hintsTotaal
+		hintsTotal: FAMILIE_CONFIG.hintsTotaal,
+		spin
 	};
 };

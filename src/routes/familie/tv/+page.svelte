@@ -9,6 +9,9 @@
 	import { invalidate } from '$app/navigation';
 	import { supabaseBrowser } from '$lib/supabase-browser';
 	import TvStand from '$lib/components/familie/TvStand.svelte';
+	import RadTvOverlay from '$lib/builder/rad/RadTvOverlay.svelte';
+	import { FAMILIE_SETUP } from '$lib/builder/registry';
+	import { THEMES } from '$lib/builder/themes/winterberg';
 
 	let { data } = $props();
 	const gameId = $derived(data.tv?.game_id ?? null);
@@ -34,6 +37,12 @@
 <svelte:head><title>TV · Familie-editie</title></svelte:head>
 
 <TvStand tv={data.tv} challenge={data.challenge} hintsTotal={data.hintsTotal} />
+<RadTvOverlay
+	{gameId}
+	raderen={FAMILIE_SETUP.raderen}
+	theme={THEMES[FAMILIE_SETUP.themeId]}
+	initial={data.spin}
+/>
 {#if data.error && import.meta.env.DEV}
 	<p class="dev-err">familie_tv_state: {data.error}</p>
 {/if}
