@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
 import { createAdminClient } from '$lib/server/supabase';
 import { clearCrownAndPowerups } from '$lib/server/reset';
+import { addToTeamScore } from '$lib/server/team-score';
 
 export const load: PageServerLoad = async () => {
 	const db = createAdminClient();
@@ -36,10 +37,8 @@ export const actions: Actions = {
 		if (!team_id || isNaN(delta)) return fail(400, { error: 'team_id and delta are required' });
 		if (!reason) return fail(400, { error: 'A reason is required for score adjustments' });
 
-		const { data: team } = await db.from('teams').select('score').eq('id', team_id).single();
-		if (!team) return fail(404, { error: 'Team not found' });
-
-		const newScore = Math.max(0, (team.score ?? 0) + delta);
+		const booked = await addToTeamScore(db, team_id, delta);
+		if (!booked.ok) return fail(500, { error: booked.error });
 
 		const { data: teamRow } = await db
 			.from('teams')
@@ -47,16 +46,12 @@ export const actions: Actions = {
 			.eq('id', team_id)
 			.single();
 
-		const [updateRes] = await Promise.all([
-			db.from('teams').update({ score: newScore }).eq('id', team_id),
-			db.from('activity_log').insert({
-				event_type: 'score_adjustment',
-				team_id,
-				payload: { delta, reason, old_score: team.score, new_score: newScore }
-			})
-		]);
+		await db.from('activity_log').insert({
+			event_type: 'score_adjustment',
+			team_id,
+			payload: { delta, reason, old_score: booked.oldScore, new_score: booked.newScore }
+		});
 
-		if (updateRes.error) return fail(500, { error: updateRes.error.message });
 		const sign = delta >= 0 ? '+' : '';
 		const teamName = teamRow?.display_name ?? 'Team';
 		return { success: true, message: `Score updated: ${teamName} ${sign}${delta} pts` };

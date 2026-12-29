@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
 import { createAdminClient } from '$lib/server/supabase';
+import { addToTeamScore } from '$lib/server/team-score';
 
 export const load: PageServerLoad = async () => {
 	const db = createAdminClient();
@@ -104,10 +105,7 @@ export const actions: Actions = {
 
 		// Add points to team
 		if (awardPoints > 0) {
-			const { data: team } = await db.from('teams').select('score').eq('id', sub.team_id).single();
-			await db.from('teams')
-				.update({ score: (team?.score ?? 0) + awardPoints })
-				.eq('id', sub.team_id);
+			await addToTeamScore(db, sub.team_id, awardPoints);
 		}
 
 		// Mark request resolved
