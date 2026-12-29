@@ -204,10 +204,10 @@ void main(){vec3 N=normalize(n),V=normalize(-p),T=normalize(tg);N=normalize(N-V*
  c+=(b*1.9+vec3(.08,.03,.08))*glans*(.4+.7*dr)*.62;
  float r=min(e.x,1.-e.x),rand=smoothstep(fwidth(e.x)*1.6,0.,r);bool vlak=e.y>.5&&e.y<1.5||e.y>3.5&&e.y<4.5;c+=(b*1.3+.12)*rand*(vlak?.0:.5)*df;
  c*=diep;float v=exp(-pow((q.x-veeg)*.6,2.));c+=(b*1.2+.08)*v*.55+b*gloed;gl_FragColor=vec4(c,1.);}`;
-const VSL = `attribute vec3 zij,dik;attribute vec2 ab,nb,uf,e;varying vec2 vE;uniform float groei,golf,zaad,tijd;varying vec3 n,p,w,tg;varying vec2 q;
+const VSL = `attribute vec3 zij,dik;attribute vec2 ab,nb,uf,e;varying vec2 vE;uniform float groei,golf,zaad,tijd,af;varying vec3 n,p,w,tg;varying vec2 q;
 mat2 r2(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){vE=e;q=uf;float a=.62*sin(uf.x*.85+zaad)+.16*sin(uf.x*1.3-tijd*1.1+zaad)+6.28318*smoothstep(-2.6,2.6,golf-uf.x);
- float k=smoothstep(groei,groei-.09,uf.y);vec2 m=r2(a)*ab*k,o=r2(a)*nb;vec3 v=position+zij*m.x+dik*m.y;v.y+=.05*sin(tijd*1.2+position.x*.8);
+ float k=smoothstep(groei,groei-.09,uf.y)*smoothstep(af,af+.09,uf.y);vec2 m=r2(a)*ab*k,o=r2(a)*nb;vec3 v=position+zij*m.x+dik*m.y;v.y+=.05*sin(tijd*1.2+position.x*.8);
  n=normalMatrix*(zij*o.x+dik*o.y);tg=normalMatrix*cross(zij,dik);w=(modelMatrix*vec4(v,1.)).xyz;vec4 z=modelViewMatrix*vec4(v,1.);p=z.xyz;gl_Position=projectionMatrix*z;}`;
 // zuurstok: strepen als lint om een taps lichaam
 const FSS = `uniform float fase,gloed,groei;varying vec3 n,p,w,o;varying vec2 q;${RUIS}${KLEUR}
@@ -226,7 +226,15 @@ export function maakTwist() {
 				g,
 				new THREE.ShaderMaterial({
 					side: THREE.DoubleSide,
-					uniforms: U({ groei: 0, golf: -9, zaad: i * 1.9 + 0.4, tijd: 0, gloed: 0, veeg: -99 }),
+					uniforms: U({
+						groei: 0,
+						golf: -9,
+						zaad: i * 1.9 + 0.4,
+						tijd: 0,
+						gloed: 0,
+						veeg: -99,
+						af: -1
+					}),
 					vertexShader: VSL.replace('varying vec2 vE;', '')
 						.replace('attribute vec2 ab,nb,uf,e;', 'attribute vec2 ab,nb,uf,e;varying vec2 ee;')
 						.replace('vE=e;', 'ee=e;'),
@@ -284,6 +292,11 @@ export function maakTwist() {
 		return g;
 	});
 	function zet(t) {
+		// terug naar heel, voor het geval uit() al eens liep
+		for (const { m } of delen) m.material.uniforms.af.value = -1;
+		stok.visible = true;
+		e.position.x = (778 - W[0]) / 100;
+		stok.material.uniforms.gloed.value = bal.material.uniforms.gloed.value = 0;
 		const g = t - 3.2,
 			p = g < 0 ? -1 : g % PER;
 		let off = 0;
@@ -319,5 +332,38 @@ export function maakTwist() {
 			(x, i) => (x.material.uniforms.kracht.value = 0.15 * ss(0.3 + i * 0.4, 1.4 + i * 0.4, t))
 		);
 	}
-	return { group, zet, klaar: Promise.resolve(), kader: [15.9, 5.6] };
+	// Entree: een volle draai door het woord, dan lopen de linten achter hun eigen staart aan weg en
+	// boort het uitroepteken zich uit tot een lijn, precies waar de pagina opengaat.
+	function uit(a) {
+		for (const [i, { d, m, kop, cu }] of delen.entries()) {
+			const u = m.material.uniforms,
+				q = klem((a - 0.35 - [0.1, 0.35, 0.1, 0.25, 0][i]) / (0.65 + d.duur * 0.25)),
+				k = q * q * (2 - q);
+			u.af.value = k > 0 ? mix(-0.09, 1.05, k) : -1;
+			u.gloed.value += 0.35 * ss(0, 0.5, a);
+			u.golf.value = u.veeg.value = -2.6 + a * 9;
+			m.visible = q < 1;
+			kop.visible = q > 0 && q < 1;
+			if (kop.visible) {
+				cu.getPointAt(klem(k), kop.position);
+				kop.position.z += 0.5;
+				kop.material.uniforms.kracht.value = 1.2 * ss(0, 0.1, q) * ss(1, 0.85, q);
+			}
+		}
+		const w = 26 * a * a * 0.5,
+			l = ss(1.05, 1.75, a),
+			b = ss(0.7, 1.15, a);
+		stok.material.uniforms.fase.value -= w;
+		bal.material.uniforms.fase.value += w;
+		stok.material.uniforms.gloed.value = bal.material.uniforms.gloed.value = 0.5 * b + 1.5 * l;
+		const dun = mix(1 + 0.12 * b, 0.02, l);
+		stok.scale.set(dun, 1 + 26 * l * l, dun);
+		stok.position.y = mix(stok.position.y, 0, l);
+		stok.visible = a < 1.85;
+		bal.scale.setScalar(max(0.001, 1 - ss(0.95, 1.4, a)));
+		bal.position.y += 0.7 * ss(0.95, 1.4, a);
+		e.position.x = mix((778 - W[0]) / 100, 0, ss(0.5, 1.4, a));
+		achter.forEach((g) => (g.material.uniforms.kracht.value *= 1 - ss(0.8, 1.6, a)));
+	}
+	return { group, zet, uit, klaar: Promise.resolve(), kader: [15.9, 5.6] };
 }

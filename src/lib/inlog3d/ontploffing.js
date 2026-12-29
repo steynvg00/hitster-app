@@ -173,7 +173,7 @@ export function maakOntploffing() {
 	const straal = vlak(
 		30,
 		-1,
-		'void main(){vec2 p=(u-.5)*2.;float d=length(p),a=atan(p.y,p.x),r=pow(ns(vec2(cos(a),sin(a))*9.+40.),5.)*3.+pow(ns(vec2(cos(a),sin(a))*22.+90.),7.)*4.;vec3 c=mix(vec3(1.,.05,.42),vec3(.1,.55,1.),smoothstep(-.35,.45,p.x));gl_FragColor=vec4(c*r*smoothstep(0.,.08,d)*exp(-pow((d-s)*3.2,2.))*k,1.);}'
+		'void main(){vec2 p=(u-.5)*2.;float d=length(p),a=atan(p.y,p.x),r=pow(ns(vec2(cos(a),sin(a))*9.+40.),5.)*3.+pow(ns(vec2(cos(a),sin(a))*22.+90.),7.)*4.;vec3 c=mix(vec3(1.,.05,.42),vec3(.1,.55,1.),smoothstep(-.35,.45,p.x));gl_FragColor=vec4(c*r*smoothstep(0.,.08,d)*exp(-pow((d-s)*3.2,2.))*smoothstep(1.,.6,d)*k,1.);}'
 	);
 	const golf = vlak(
 		30,

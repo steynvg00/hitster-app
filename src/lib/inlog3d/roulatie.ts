@@ -1,5 +1,5 @@
 // Welk logo is aan de beurt? Elk bezoek aan het inlogscherm het volgende van de zes, elk met zijn eigen
-// achtergrond. De keuze blijft staan, zodat na terugkomst van Google hetzelfde logo ontploft.
+// achtergrond. De keuze blijft staan, zodat na terugkomst van Google hetzelfde logo zijn entree speelt.
 
 export const SCHERMEN = [
 	{ stijl: 'uitroep', achtergrond: 'eigenUitroep', rust: 0.3 },
@@ -12,7 +12,7 @@ export const SCHERMEN = [
 
 const SLEUTEL = 'mixup_inlogscherm';
 
-/** Cookie die zegt: net ingelogd, laat het logo één keer ontploffen boven het dashboard. */
+/** Cookie die zegt: net ingelogd, speel één keer de entree van het logo boven het dashboard. */
 export const KNAL_COOKIE = 'mixup_knal';
 
 function lees(): number {

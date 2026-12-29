@@ -997,7 +997,7 @@ export function maakLogo() {
 		group,
 		TIJD,
 		zet,
-		delen: { as, letters: R, ringen: [kap, gordel, onder], vegen: V, gloed: [halo, ...lagen] },
+		delen: { as, bal, letters: R, ringen: [kap, gordel, onder], vegen: V, gloed: [halo, ...lagen] },
 		camera,
 		stil: false,
 		hoogte: (h) => {

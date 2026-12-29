@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Speelt één keer na het inloggen: het logo van het inlogscherm ontploft en opent het dashboard
+	// Speelt één keer na het inloggen: het logo van het inlogscherm vertrekt met zijn eigen entree en opent het dashboard
 	// dat er al onder staat. Houdt niemand tegen: lukt laden niet, dan verdwijnt dit vlak vanzelf.
 	import { onMount } from 'svelte';
 	import { huidigScherm } from '$lib/inlog3d/roulatie';
@@ -46,7 +46,7 @@
 			clearTimeout(klok);
 			klok = setTimeout(stop, 10000);
 		})().catch((e) => {
-			console.warn('[inlog] ontploffing overgeslagen:', e);
+			console.warn('[inlog] entree overgeslagen:', e);
 			stop();
 		});
 		return stop;
