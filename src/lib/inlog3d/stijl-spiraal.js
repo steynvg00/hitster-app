@@ -265,5 +265,31 @@ export function maakSpiraal() {
 		achter.forEach((a) => (a.material.uniforms.kracht.value = 0.13 * ss(0.3, 1.6, t)));
 	}
 	const pow2 = (x) => x * x;
-	return { group, zet, klaar: Promise.resolve(), kader: [12, 9.2], ymid: -0.35 };
+	// Entree: de ringen draaien op en schieten een voor een langs je heen, het uitroepteken duikt de diepte in.
+	function uit(a, { ver }) {
+		const span = ss(0, 0.45, a);
+		RING.forEach(({ g: rg, m }, i) => {
+			const z = i % 2 ? -1 : 1,
+				b = max(0, a - 0.55 - (2 - i) * 0.3),
+				q = klem(b / 0.85);
+			rg.rotation.z +=
+				z * (-0.35 * span * (1 - ss(0.4, 0.8, a)) + 7 * pow2(max(0, a - 0.4)) * (1 + 0.25 * i));
+			rg.position.z += -0.8 * span * (1 - q) + ver * 1.08 * q * q * q;
+			rg.visible = q < 1;
+			m.uniforms.gloed.value += 0.25 * span + 0.35 * q;
+		});
+		const w = max(0, a - 0.75),
+			q = klem(w / 0.95);
+		e.rotation.y += 9 * w * w;
+		e.scale.multiplyScalar(max(0.0001, (1 + 0.18 * span) * (1 - q * q * q)));
+		e.position.z += 1.2 * span * (1 - q) - 14 * q * q;
+		e.position.y *= 1 - ss(0, 1, q);
+		e.visible = q < 1;
+		em.uniforms.gloed.value += 1.3 * q * q;
+		const weg = 1 - ss(0.5, 1.5, a);
+		veeg.material.uniforms.k.value *= 1 + 2 * span * weg;
+		if (a > 1.3) veeg.material.uniforms.k.value *= 1 - ss(1.3, 1.9, a);
+		achter.forEach((g) => (g.material.uniforms.kracht.value *= weg));
+	}
+	return { group, zet, uit, klaar: Promise.resolve(), kader: [12, 9.2], ymid: -0.35 };
 }

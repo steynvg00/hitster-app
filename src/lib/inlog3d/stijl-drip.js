@@ -33,12 +33,13 @@ const [BW, BH] = DMAAT,
 	VLOER = uy(287),
 	N = DRUP.length,
 	STAP = 2;
-const vs = `attribute vec3 tip;attribute vec3 streng;attribute vec3 plas;uniform float t,front,open,spiegel,rek[${N}];varying vec2 u;varying vec3 n,p,w;varying float weg;
+const vs = `attribute vec3 tip;attribute vec3 streng;attribute vec3 plas;uniform float t,front,open,spiegel,leeg,smelt,rek[${N}];varying vec2 u;varying vec3 n,p,w;varying float weg;
 float h(float x){return fract(sin(x*91.7)*43758.5);}float g(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
 void main(){u=uv;vec3 v=position;if(tip.z>0.){int i=int(tip.x+.5);v.y-=rek[i]*tip.z*tip.z;v.x=mix(v.x,tip.y+(v.x-tip.y)*(1.-.35*min(rek[i],1.)),tip.z*(1.-tip.z)*2.);}
  if(streng.y>0.){float q=1.+.7*exp(-pow((v.y-(1.2-mod(t*1.1+streng.z*5.,5.)))*5.,2.))*streng.y;v.x=streng.x+(v.x-streng.x)*q;v.z*=q;}
  if(plas.z>0.){float o=open*(1.+.05*sin(t*1.7+plas.x*3.));v.x=mix(v.x,plas.x+(v.x-plas.x)*max(o,.12),plas.z);}
  float f=front+.75*(g(v.x*1.7+3.)-.5)+.5*(g(v.x*4.3)-.5)-.5*tip.z;weg=f-v.y;if(v.y<f){float d=f-v.y;v.y=f-.2*(1.-exp(-d/.3));v.z+=.12*exp(-d*3.);}
+ if(leeg<50.){float hg=smoothstep(${VLOER.toFixed(3)},${uy(20).toFixed(3)},v.y);v.y-=smelt*hg*(.25+1.2*g(v.x*2.1+5.));float l=leeg+.9*(g(v.x*1.3+8.)-.5)+.6*(g(v.x*3.9+2.)-.5),b=v.y-l;if(b>0.){v.y=l+.18*(1.-exp(-b/.3));v.z+=.12*exp(-b*3.);}weg=max(weg,b);}
  v.x+=.012*sin(v.y*3.+t*1.3);n=normalMatrix*normal;if(spiegel>.5)v.y=2.*${VLOER.toFixed(3)}-v.y;w=(modelMatrix*vec4(v,1.)).xyz;vec4 m=modelViewMatrix*vec4(v,1.);p=m.xyz;gl_Position=projectionMatrix*m;}`;
 const GLANS = `vec3 glans(vec3 N,vec3 V,float t){vec3 R=reflect(-V,N);float a=pow(max(0.,dot(R,normalize(vec3(-.5+.5*sin(t*.5),.75,.55)))),38.),b=pow(max(0.,dot(R,normalize(vec3(.7,.3+.3*cos(t*.4),.6)))),26.)*.5;return vec3(1.,.9,1.)*(a+b);}`;
 const fs = `uniform sampler2D kleur,vorm;uniform float t,spiegel,gloed;varying vec2 u;varying vec3 n,p,w;varying float weg;${RUIS}${GLANS}
@@ -55,7 +56,7 @@ export function maakDrip() {
 		kleur = tex('drip.webp'),
 		vorm = tex('drip-vorm.png', false),
 		un = {
-			...U({ kleur: kleur.t, vorm: vorm.t, t: 0, front: 9, open: 0, gloed: 0 }),
+			...U({ kleur: kleur.t, vorm: vorm.t, t: 0, front: 9, open: 0, gloed: 0, leeg: 99, smelt: 0 }),
 			rek: { value: new Array(N).fill(0) }
 		};
 	let mesh;
@@ -234,6 +235,9 @@ export function maakDrip() {
 	const BEGIN = 2.7;
 	function zet(t) {
 		un.t.value = t;
+		un.smelt.value = 0;
+		un.leeg.value = 99;
+		group.visible = true;
 		const k = klem((t - 0.1) / 2.5);
 		un.front.value = k >= 1 ? -9 : mix(uy(20) + 0.6, VLOER - 1, Math.pow(k, 1.25));
 		un.open.value = uitk((t - 2.15) / 0.9);
@@ -276,6 +280,18 @@ export function maakDrip() {
 		});
 		achter.forEach((g, i) => (g.material.uniforms.kracht.value = 0.16 * ss(0.2, 2, t)));
 	}
-	return { group, zet, klaar, kader: [13.6, 5.2], ymid: -0.05 };
+	// Entree: het logo smelt van boven naar beneden weg en loopt de plas in.
+	function uit(a) {
+		group.visible = a < 1.6;
+		un.smelt.value = 1.5 * ss(0.1, 1.5, a);
+		un.leeg.value = mix(uy(20) + 1.1, VLOER - 1.6, Math.pow(klem((a - 0.1) / 1.45), 1.35));
+		un.gloed.value += 0.2 * ss(0, 0.5, a);
+		DRUP.forEach((_, i) => {
+			un.rek.value[i] += ss(0.05 + 0.05 * (i % 5), 1 + 0.05 * (i % 5), a) * 1.1;
+			val[i].m.visible = val[i].r.visible = false;
+		});
+		achter.forEach((g) => (g.material.uniforms.kracht.value *= 1 - ss(0.4, 1.4, a)));
+	}
+	return { group, zet, uit, klaar, kader: [13.6, 5.2], ymid: -0.05 };
 }
 const floor = Math.floor;

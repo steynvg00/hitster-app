@@ -5,11 +5,12 @@
 // Twee gebruikers, zelfde toneel:
 //   Inlogscherm.svelte  start('intro'): intro > rust > wacht (doorsturen naar Google) [> rust als het misgaat]
 //   InlogKnal.svelte    start('knal'):  begin > knal > klaar, bovenop het dashboard na terugkomst
+// De knal is de entree van het logo zelf (entree.js en uit() in de stijlen); alleen Shatter ontploft.
 import { THREE, maakLogo, TIJD } from './logo.js';
-import { maakOntploffing, KNAL } from './ontploffing.js';
 import { Beeld } from './beeld.js';
 import { maakStijl } from './stijlen.js';
 import * as ACHTER from './achtergronden.js';
+import { ENTREE, maakOpening } from './entree.js';
 
 const { PI, min, max, pow, exp, sin, cos } = Math;
 const ss = (a, b, x) => {
@@ -47,9 +48,13 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 	const RA = new THREE.WebGLRenderer({
 		canvas: achter,
 		antialias: true,
+		alpha: true,
 		powerPreference: 'high-performance'
 	});
 	RA.outputColorSpace = THREE.LinearSRGBColorSpace;
+	RA.setClearColor(0x07061a, 1);
+	let E = null; // tijden van de entree
+	let G = null; // de opening in de achtergrond
 	let A = null;
 
 	// --- logo ---
@@ -63,12 +68,13 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 	const sc = new THREE.Scene();
 	const cam = new THREE.PerspectiveCamera(26, 1, 0.5, 200);
 	const L = maakLogo();
-	const O = maakOntploffing();
+	let O = null; // ontploffing, alleen bij Shatter
+	let KNAL = null;
 	const B = new Beeld(R);
-	sc.add(L.group, O.group);
+	sc.add(L.group);
 	L.stil = stil;
 	// licht telt op bij de kleur, maar niet bij de dekking: zo blijft de pagina eronder zichtbaar
-	sc.traverse((o) => {
+	const licht = (o) => {
 		const m = o.material;
 		if (m?.blending === THREE.AdditiveBlending)
 			Object.assign(m, {
@@ -78,7 +84,8 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 				blendSrcAlpha: THREE.ZeroFactor,
 				blendDstAlpha: THREE.OneFactor
 			});
-	});
+	};
+	sc.traverse(licht);
 	// het logo staat hier voor de achtergrond: eigen donkere grond van de nabewerking uit
 	B.fin.fragmentShader = B.fin.fragmentShader
 		.replace('dicht=gat<0.?1.:smoothstep(gat-.045,gat+.005,ho)', 'dicht=0.')
@@ -123,7 +130,7 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 		}
 		const h = R.domElement.height;
 		L.hoogte(h);
-		O.hoogte(h);
+		O?.hoogte(h);
 		St?.hoogte?.(h);
 		B.maat(R.domElement.width, h);
 		meet();
@@ -203,66 +210,93 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 		if (fase === 'rust') zetFase('wacht');
 	}
 
-	// tl = tijd van het logo, tk = tijd in de ontploffing (0 = nog niet)
-	function logo(tl, tk, spin) {
-		const eigen = !!St;
-		const heel = !eigen && tk < KNAL.barst;
+	const punt = new THREE.Vector3();
+	// tl = tijd van het logo, a = seconden in de entree (0 = nog niet)
+	function logo(tl, a, spin) {
 		const g = L.group;
-		g.visible = heel;
-		doos.visible = eigen && tk < KNAL.knal;
-		g.scale.setScalar(1);
-		g.position.set(0, 0, 0);
-		if (heel) {
-			L.zet(tl);
+		const tk = O && a > 0 ? KNAL.laad + a : 0; // tijd in de ontploffing
+		g.visible = !St;
+		doos.visible = !!St && (!O || tk < KNAL.knal);
+		doos.scale.setScalar(1);
+		doos.position.set(0, 0, 0);
+		if (St) {
+			St.zet(stil ? 6 : tl);
+			St.camera(cam, stil ? 0 : tl, dx * 0.1 * m, -dy * 0.07 * m);
+			if (O) {
+				const k = ss(KNAL.laad, KNAL.knal, tk);
+				doos.scale.setScalar(1 - 0.12 * k + 0.012 * k * sin(tk * 70));
+				doos.position.set(k * k * 0.06 * sin(tk * 97), k * k * 0.06 * cos(tk * 83), 0);
+				O.zet(tk);
+				if (tk < KNAL.knal) O.group.visible = false;
+				else {
+					L.camera(cam, KNAL.knal, dx * 0.1 * m, -dy * 0.07 * m);
+					const e = 0.2 * exp(-6 * (tk - KNAL.knal));
+					cam.position.x += e * sin((tk - KNAL.knal) * 88);
+					cam.position.y += e * cos((tk - KNAL.knal) * 71);
+				}
+			} else if (a > 0) St.uit(a, { ver: cam.position.length() });
+		} else {
+			// Uitroepteken: de opening loopt terug. De letters schieten het uitroepteken weer in, dat zakt in de
+			// bal, en de bal zwelt op tot hij openspringt.
+			const terug = a > 0 ? terugtijd(a, tl) : tl;
+			L.zet(terug);
 			uitroep.rotation.y += spin;
-			const k = ss(KNAL.laad, KNAL.barst, tk);
-			if (k > 0) {
-				g.scale.setScalar(1 - 0.055 * k + 0.012 * k * sin(tk * 70));
-				g.position.set(k * k * 0.05 * sin(tk * 97), k * k * 0.05 * cos(tk * 83), 0);
+			L.camera(cam, terug, dx * 0.1 * m, -dy * 0.07 * m);
+			if (a > 0) {
+				const { bal } = L.delen;
+				const z = ss(1.45, 1.95, a);
+				bal.scale.multiplyScalar(
+					1 - 0.18 * ss(1.4, 1.58, a) * (1 - ss(1.58, 1.7, a)) + 0.75 * z * z
+				);
+				bal.position.x = z * 0.05 * sin(a * 95);
 				g.traverse((o) => {
 					const u = o.material?.uniforms?.gloed;
-					if (u) u.value += k * k * 0.55;
+					if (u) u.value += z * 0.9;
 				});
+				g.visible = a < E.open[0] + 0.05;
 			}
 		}
-		if (doos.visible) {
-			St.zet(stil ? 6 : tl);
-			const k = ss(KNAL.laad, KNAL.knal, tk);
-			doos.scale.setScalar(1 - 0.12 * k + 0.012 * k * sin(tk * 70));
-			doos.position.set(k * k * 0.06 * sin(tk * 97), k * k * 0.06 * cos(tk * 83), 0);
-		}
-		O.zet(tk);
-		if (eigen && tk < KNAL.knal) {
-			O.group.visible = false;
-			St.camera(cam, stil ? 0 : tl, dx * 0.1 * m, -dy * 0.07 * m);
-		} else L.camera(cam, min(eigen ? KNAL.knal : tl, KNAL.knal), dx * 0.1 * m, -dy * 0.07 * m);
-		const a = tk - KNAL.knal;
-		if (a > 0) {
-			const e = 0.2 * exp(-6 * a);
-			cam.position.x += e * sin(a * 88);
-			cam.position.y += e * cos(a * 71);
-		}
 		kader(m);
-		const u = B.fin.uniforms;
-		const o = (tk - KNAL.weg) / (KNAL.eind - KNAL.weg);
-		const gat = o <= 0 ? -1 : pow(o, 1.35) * (0.62 * max(1, W / H) + 0.75);
-		u.gat.value = gat;
-		u.rand.value = o <= 0 ? 0 : min(1, o * 8) * (1 - ss(0.45, 0.95, o));
+		B.fin.uniforms.gat.value = -1;
+		B.fin.uniforms.rand.value = 0;
 		B.teken(sc, cam, tijd);
-		if (gat > 0) {
-			const p = gat * H;
-			const b = `radial-gradient(circle at 50% 50%,transparent ${max(0, p - H * 0.045)}px,#000 ${p + H * 0.005}px)`;
-			wereld.style.maskImage = b;
-			wereld.style.webkitMaskImage = b;
+	}
+	// van het hele logo terug naar alleen de bal, met een aanloopje
+	const terugtijd = (a, tl) => {
+		const van = min(tl, TIJD.klaar + 0.4);
+		const q = min(1, a / 1.5);
+		return mix(tl, van + (0.78 - van) * (q * q * (1.9 - 0.9 * q)), ss(0, 0.25, a));
+	};
+
+	// De opening in de achtergrond; o = 0 dicht, 1 helemaal open.
+	function opening(a) {
+		const o = min(1, max(0, (a - E.open[0]) / (E.open[1] - E.open[0])));
+		G.groep.visible = o > 0;
+		if (!o) return;
+		wereld.style.background = 'none';
+		const u = G.u;
+		u.o.value = o;
+		u.t.value = tijd;
+		u.as.value = W / H;
+		u.ver.value = 0.5 * Math.hypot(W / H, 1) + 0.05;
+		if (!St) {
+			const { bal } = L.delen;
+			cam.updateMatrixWorld();
+			bal.getWorldPosition(punt);
+			const d = punt.distanceTo(cam.position);
+			punt.project(cam);
+			u.mid.value.set((punt.x * W) / H / 2, punt.y / 2);
+			u.straal.value = (0.545 * 1.75) / d / Math.tan((cam.fov * PI) / 360) / 2;
 		}
 	}
 
+	const haast = (a) => (a > 0 ? E.haast * pow(a / E.duur, 2.2) : 0);
 	function beeld(dt) {
 		tijd += dt;
 		ft += dt;
 		dx += (mx - dx) * (1 - exp(-3 * dt));
 		dy += (my - dy) * (1 - exp(-3 * dt));
-		let tk = 0;
+		let a = 0;
 		let spin = 0;
 		let laad = 0;
 		let k = 0;
@@ -298,25 +332,26 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 			if (ft >= BEGIN) zetFase('knal');
 		}
 		if (fase === 'knal') {
-			t += ft ? dt : 0;
+			t += dt;
 			m = 0;
-			tk = KNAL.laad + ft;
-			laad = tk < KNAL.knal ? max(0.35, ss(KNAL.laad, KNAL.knal, tk)) : 0;
-			k = max(0, tk - KNAL.knal);
-			if (tk >= KNAL.vrij && !vrij) {
+			a = max(ft, 1e-4);
+			laad = a < E.knal ? max(0.35, ss(0, E.knal, a)) : max(0, 1 - (a - E.knal) * 3);
+			k = max(0, a - E.knal);
+			if (a >= E.vrij && !vrij) {
 				vrij = true;
 				bij('vrij');
 			}
-			if (tk >= KNAL.eind) return zetFase('klaar');
+			if (a >= E.duur) return zetFase('klaar');
 		}
 		zicht = min(1, zicht + dt * 3);
 		voor.style.opacity = zicht;
 		if (A) {
 			const bodem = plek ? 1 - plek.parentElement.getBoundingClientRect().bottom / H : 0;
-			A.zet({ bodem, t: stil ? 20 : tijd + 20, laad, k, as: W / H, mx: dx, my: dy });
+			A.zet({ bodem, t: stil ? 20 : tijd + 20 + haast(a), laad, k, as: W / H, mx: dx, my: dy });
+			logo(t, a, spin);
+			opening(a);
 			RA.render(A.scene, A.cam);
 		}
-		logo(t, tk, spin);
 	}
 
 	let raf = 0;
@@ -363,14 +398,23 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 		R.setRenderTarget(B.rt.m);
 		await Promise.all([R.compileAsync(sc, cam), RA.compileAsync(A.scene, A.cam)]);
 		m = 0;
-		const tijden =
-			soort === 'knal'
-				? [0, KNAL.laad + 0.3, KNAL.barst + 0.05, KNAL.knal + 0.1, KNAL.knal + 0.6, KNAL.weg - 0.1]
-				: [0, 0, 0, 0, 0, 0, 0];
-		for (const [i, tk] of tijden.entries()) {
+		const stappen = [];
+		if (soort === 'intro') for (let i = 0; i < 7; i++) stappen.push([0.3 + i * 1.1, 0]);
+		if (soort === 'knal')
+			for (let i = 0; i <= 6; i++) stappen.push([RUST, 0.01 + (i / 6) * (E.duur - 0.1)]);
+		for (const [tl, a] of stappen) {
 			if (fase === 'klaar') return;
-			logo(soort === 'knal' ? RUST : 0.3 + i * 1.1, tk, 0);
+			logo(tl, a, 0);
 			await kort();
+		}
+		// er is nog niets te zien, dus de opening mag hier een keer echt getekend worden
+		if (soort === 'knal') {
+			const bg = wereld.style.background;
+			opening(E.duur * 0.7);
+			RA.render(A.scene, A.cam);
+			wereld.style.background = bg;
+			G.groep.visible = false;
+			RA.render(A.scene, A.cam);
 		}
 	}
 	const wijs = (e) => {
@@ -388,14 +432,25 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 	return {
 		/** Laadt logo en achtergrond, tekent alles een keer (shaders warm) en begint. */
 		async speel(stijl, achtergrond, soort) {
-			const [S] = await Promise.all([
+			const [S, o] = await Promise.all([
 				stijl === 'uitroep' ? null : maakStijl(stijl),
-				L.klaar,
-				O.klaar
+				stijl === 'shatter' ? import('./ontploffing.js') : null,
+				L.klaar
 			]);
 			St = S;
 			if (S) doos.add(S.group);
+			if (o) {
+				KNAL = o.KNAL;
+				O = o.maakOntploffing();
+				await O.klaar;
+				O.group.traverse(licht);
+				sc.add(O.group);
+			}
+			E = ENTREE[stijl];
+			G = maakOpening(stijl);
+			G.groep.visible = false;
 			A = ACHTER[achtergrond]();
+			A.scene.add(G.groep);
 			maat();
 			await warmdraaien(soort);
 			if (fase === 'klaar') return; // intussen gestopt
