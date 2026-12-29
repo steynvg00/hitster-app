@@ -11,6 +11,7 @@
 	let gestart = $state(false); // JavaScript draait
 	let open = $state(false); // formulier in beeld
 	let weg = $state(false); // op weg naar Google
+	let zichtbaar = $state(false); // het 3D-beeld is klaar om te tonen
 	let plat = $state(false); // geen 3D mogelijk
 	let hoog = $state(false);
 	let rust = $state(0.4);
@@ -40,6 +41,7 @@
 				plek,
 				stil: matchMedia('(prefers-reduced-motion: reduce)').matches,
 				bij: (f: string) => {
+					zichtbaar = true;
 					if (f === 'formulier') {
 						open = true;
 						weg = false;
@@ -53,6 +55,7 @@
 			toneel?.stop();
 			toneel = undefined;
 			plat = true;
+			zichtbaar = false;
 			open = true;
 		});
 
@@ -83,7 +86,7 @@
 	}
 </script>
 
-<div class="inlog" class:hoog class:weg style:--r={rust}>
+<div class="inlog" class:zichtbaar class:hoog class:weg style:--r={rust}>
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<div
 		class="wereld"
@@ -137,6 +140,17 @@
 	}
 	.voor {
 		pointer-events: none;
+	}
+	/* pas tonen als het eerste beeld er echt staat */
+	.wereld canvas {
+		opacity: 0;
+		transition: opacity 0.6s;
+	}
+	.voor {
+		opacity: 0;
+	}
+	.zichtbaar .wereld canvas {
+		opacity: 1;
 	}
 	/* rustige plek achter logo en knoppen; sterkte per achtergrond */
 	.rust {

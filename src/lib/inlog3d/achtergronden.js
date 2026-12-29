@@ -178,9 +178,9 @@ export function eigenShatter() {
 	at('q0', Q, 3);
 	const m = mat(
 		`attribute vec4 c0;attribute vec3 q0;varying vec3 w,vv;varying float e,zij,r,hs;mat3 dr(vec3 a,float g){float s=sin(g),c=cos(g),o=1.-c;return mat3(o*a.x*a.x+c,o*a.x*a.y+a.z*s,o*a.x*a.z-a.y*s,o*a.x*a.y-a.z*s,o*a.y*a.y+c,o*a.y*a.z+a.x*s,o*a.x*a.z+a.y*s,o*a.y*a.z-a.x*s,o*a.z*a.z+c);}
-    void main(){e=c0.z;zij=c0.w;hs=q0.x;r=length(c0.xy);float gf=mod(t*3.4,34.),st=exp(-pow((r-gf)*.55,2.)),u1=1.-exp(-2.2*k);vec3 as_=normalize(q0-.5+vec3(.001,0.,0.));float g=(.10+.02*r)*sin(t*(.35+.5*q0.y)+q0.z*30.)+.16*(q0.x-.5)*min(r*.25,1.5)+st*.14*(q0.y-.3)+laad*.12*sin(t*45.+q0.z*50.)+u1*(3.+8.*q0.y);
+    void main(){e=c0.z;zij=c0.w;hs=q0.x;r=length(c0.xy);float gf=mod(t*3.4,34.)-6.,st=exp(-pow((r-gf)*.55,2.)),u1=1.-exp(-2.2*k);vec3 as_=normalize(q0-.5+vec3(.001,0.,0.));float g=(.10+.02*r)*sin(t*(.35+.5*q0.y)+q0.z*30.)+.16*(q0.x-.5)*min(r*.25,1.5)+st*.14*(q0.y-.3)+laad*.12*sin(t*45.+q0.z*50.)+u1*(3.+8.*q0.y);
      vec3 p=dr(as_,g)*position;p+=vec3(c0.xy,-3.+sin(t*.4+q0.y*20.)*.22*min(r*.4,2.)-r*.10+st*.45+laad*(1.-u1)*.4*q0.x);p.xy*=1.+.012*sin(t*.5);p.xy+=normalize(c0.xy)*u1*(6.+14.*q0.y);p.z+=u1*13.*(q0.z-.2);w=p;vec4 q=modelViewMatrix*vec4(p,1.);vv=q.xyz;gl_Position=projectionMatrix*q;}`,
-		`varying vec3 w,vv;varying float e,zij,r,hs;void main(){vec3 N=normalize(cross(dFdx(vv),dFdy(vv))),V=normalize(-vv);if(dot(N,V)<0.)N=-N;vec3 R=reflect(-V,N),c=kl(w.x/(as*6.2)*.5+.5);float gf=mod(t*3.4,34.),pu=exp(-pow((r-gf)*.5,2.))*exp(-r*.05),b=fwidth(e),lijn=1.-smoothstep(b*.7,b*2.1,e);
+		`varying vec3 w,vv;varying float e,zij,r,hs;void main(){vec3 N=normalize(cross(dFdx(vv),dFdy(vv))),V=normalize(-vv);if(dot(N,V)<0.)N=-N;vec3 R=reflect(-V,N),c=kl(w.x/(as*6.2)*.5+.5);float gf=mod(t*3.4,34.)-6.,pu=exp(-pow((r-gf)*.5,2.))*exp(-r*.05),b=fwidth(e),lijn=1.-smoothstep(b*.7,b*2.1,e);
      vec3 o=c*c*.10+c*(.10+.10*hs)+c*.5*pow(max(0.,dot(N,normalize(vec3(-.45,.6,.65)))),10.);o+=vec3(1.,.9,1.)*bak(R,vec3(-.3,.42,.85),.965,.995)*.55+kl(w.x/(as*6.2)*.5+.75)*bak(R,vec3(.32,-.12,.93),.95,.99)*.5;
      o+=c*exp(-e*7.)*(.22+pu*.9+laad*.6);o+=mix(c,vec3(1.),.5)*lijn*(.5+pu*1.2+laad*.8);if(zij>.5)o=c*(.25+.9*(1.-e))*(.6+pu+laad);o*=mix(.30,1.,smoothstep(1.,7.5,r));gl_FragColor=vec4(o,1.);}`,
 		{},
@@ -260,7 +260,7 @@ export const eigenSpin = () =>
  vec3 schijf(vec2 p,vec2 mid,float hoek,float plat,float dicht,float zaad,float ri){p-=mid;p=mat2(cos(hoek),-sin(hoek),sin(hoek),cos(hoek))*p;p.y/=plat;float r=length(p),a=atan(p.y,p.x),u1=1.-exp(-2.8*k);r/=1.+u1*1.8;r*=1.+laad*.18;float q=r*dicht,i=floor(q),f=fract(q);vec3 c=vec3(0.);
   float T=mod(t,6.5)-r*1.1,go=T>0.?1.-pow(max(0.,1.-T/2.2),3.):0.,gl=T>0.?exp(-T*1.5):0.;
   float h=h1(i+zaad),h_=h1(i*1.7+zaad+3.),z=(.16+.34*h)*ri*(1.+.25/(r+.2)),ph=a-ri*go*6.28318-t*z+h_*40.+ri*laad*1.5-ri*u1*5.;
-  float s=pow(.5+.5*sin(ph),2.5+5.*h_)+.55*pow(.5+.5*sin(ph*2.+h*9.),7.),pr=smoothstep(.0,.35,f)*smoothstep(1.,.55,f),fijn=.55+.45*ns(vec2(q*7.,ph*1.2));s*=pr*fijn*step(.24,h);
+  float s=pow(.5+.5*sin(ph),2.5+5.*h_)+.55*pow(.5+.5*sin(ph*2.+h*9.),7.),pr=smoothstep(.0,.35,f)*smoothstep(1.,.55,f),fijn=.55+.45*ns(vec2(q*7.+1.7*cos(ph),1.7*sin(ph)+9.));s*=pr*fijn*step(.24,h);
   vec3 kk=kl(v.x);c+=kk*s*(.55+gl*1.3+laad*.6)+mix(kk,vec3(1.),.7)*pow(s,3.)*(.35+gl);return c*smoothstep(.20,.42,r)*exp(-r*.55);}
  void main(){vec2 p=(v-.5)*vec2(as,1.);p+=vec2(mx,-my)*.012;p*=mix(1.9,1.,smoothstep(.45,1.3,as));vec3 c=mix(vec3(.034,.022,.11),vec3(.010,.009,.04),smoothstep(0.,.8,length(p)));c+=kl(v.x)*.05;
   c+=schijf(p,vec2(0.,.08),.16,.40,20.,3.,1.)*1.0;c+=schijf(p,vec2(0.,.08),-.34,.62,13.,41.,-1.)*.38;

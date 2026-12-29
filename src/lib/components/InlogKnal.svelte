@@ -83,8 +83,10 @@
 	.wereld {
 		background: #07061a;
 	}
-	.wereld canvas {
+	canvas {
 		opacity: 0;
+	}
+	.wereld canvas {
 		transition: opacity 0.3s;
 	}
 	.speelt .wereld canvas {

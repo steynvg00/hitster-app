@@ -36,7 +36,8 @@ export function maakSpin() {
 			const m = r.material.uniforms,
 				k = ss(0.35 + i * 0.12, 1 + i * 0.12, t);
 			m.kracht.value *= k * (1 + draait * 1.1);
-			m.tijd.value += t * 0.5 + (p >= 0 ? 7 * inuit((p - 2.2) / 1.7) : 0);
+			// telt door over de beurten heen, anders verspringen de ringen bij elke nieuwe draaigolf
+			m.tijd.value += t * 0.5 + (p >= 0 ? 7 * (Math.floor(g / PER) + inuit((p - 2.2) / 1.7)) : 0);
 			r.scale.multiplyScalar(mix(0.3, 1, uitk((t - 0.35) / 0.9)) * (1 + draait * 0.09));
 		});
 		vegen.forEach((v) => {
