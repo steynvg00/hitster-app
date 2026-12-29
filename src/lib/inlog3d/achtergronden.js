@@ -271,12 +271,13 @@ export const eigenSpin = () =>
 export const eigenDrip = () =>
 	vlak(`
  float smin(float a,float b,float q){float h=clamp(.5+.5*(b-a)/q,0.,1.);return mix(b,a,h)-q*h*(1.-h);}
- // afstand tot de verf (negatief = verf); y loopt vanaf de bovenrand naar beneden
+ // afstand tot de verf (negatief = verf); y loopt vanaf de bovenrand naar beneden. Een losse druppel valt
+ // vanaf het laagste punt van zijn sliert door tot onder de plas, zodat hij nooit in de lucht verdwijnt
  float verf(vec2 p,float B,float zaad,float lang){float e=p.y-(.055+.022*sin(p.x*7.+zaad)+.014*sin(p.x*17.-t*.25+zaad)+laad*.03),d=e;float ci=floor(p.x/B);
   for(int o=-1;o<=1;o++){float i=ci+float(o),h=h1(i*1.31+zaad),g=h1(i*2.17+zaad+5.);if(g<.16)continue;float x=(i+.5+(h-.5)*.55)*B,rs=smoothstep(.12,.95,abs(x)/(as*.5)),f=fract(t*(.045+.04*h)+g*7.),w=B*(.13+.17*h);
    float L=(.10+.62*g*g+.12*h)*lang*mix(.38,1.,rs)*mix(.55,1.,smoothstep(.5,1.1,as)),l=L*(f<.86?mix(.62,1.,smoothstep(0.,.86,f)):mix(1.,.62,smoothstep(.86,1.,f)))*(1.+laad*.25)+k*(1.5+3.*h);
    vec2 q=vec2(p.x-x+.004*sin(p.y*22.+h*30.),p.y);float y=clamp(q.y,0.,l),taps=w*mix(1.25,.72,smoothstep(0.,.75,y/l)),s=length(q-vec2(0.,y))-taps;s=smin(s,length((q-vec2(0.,l))*vec2(1.,.8))-w*1.28,.018);d=smin(d,s,.034);
-   if(f>.86){float v1=(f-.86)/(.045+.04*h),yy=l+.02+v1*v1*.16;d=min(d,length((q-vec2(0.,yy))*vec2(1.,.72))-w*.85);}}
+   if(f>.86){float v1=(f-.86)/(.045+.04*h),yy=L*(1.+laad*.25)+k*(1.5+3.*h)+.02+v1*v1*.48;d=min(d,length((q-vec2(0.,yy))*vec2(1.,.72))-w*.85);}}
   return d;}
  vec3 glans(vec3 kk,vec3 N,float dn){vec3 R=reflect(vec3(0.,0.,-1.),N);float di=max(0.,dot(N,normalize(vec3(-.4,.55,.7))));vec3 o=kk*kk*.22+kk*(.16+.85*di*di);o+=kl(v.x+.3)*pow(max(0.,dot(N,normalize(vec3(.8,-.45,.25)))),2.)*.5;o+=vec3(1.,.95,1.)*(bak(R,vec3(-.55,.62,.55),.93,.985)*1.1+bak(R,vec3(.75,.2,.6),.95,.99)*.4);return o*dn;}
  vec4 laag(vec2 p,float B,float zaad,float lang,float dn,float dik){float d=verf(p,B,zaad,lang);if(d>.004)return vec4(0.);float e=.0025,gx=verf(p+vec2(e,0.),B,zaad,lang)-d,gy=verf(p+vec2(0.,e),B,zaad,lang)-d;vec2 g=vec2(gx,-gy)/e;float q=clamp(-d/dik,0.,1.),rn=1.-q;
