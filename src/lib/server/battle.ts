@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '$lib/types/database';
 import { getTeamsInSet } from '$lib/server/randomize';
+import { addToTeamScore } from '$lib/server/team-score';
 import {
 	computeBattleRanking,
 	deriveLadder,
@@ -91,18 +92,11 @@ export async function resolveBattle(
 	// 5. Rangschikken + de bonus per plek bepalen.
 	const ranking = computeBattleRanking(entries, ladder);
 
-	// 6. De ladderbonus bijschrijven (read-then-write, net als de rest van de
-	// score-pijplijn — resolutie draait als alle attempts op deze challenge klaar
-	// zijn, een rustig moment, dus een gelijktijdige score-write is onwaarschijnlijk).
+	// 6. De ladderbonus bijschrijven.
 	// Per team gelogd als battle_award, zodat /admin/live de bonus kan tonen.
-	const { data: curTeams } = await admin.from('teams').select('id, score').in('id', teamIds);
-	const scoreById = new Map((curTeams ?? []).map((t) => [t.id, t.score]));
 	for (const r of ranking) {
 		if (r.awarded <= 0) continue;
-		await admin
-			.from('teams')
-			.update({ score: (scoreById.get(r.team_id) ?? 0) + r.awarded })
-			.eq('id', r.team_id);
+		await addToTeamScore(admin, r.team_id, r.awarded);
 		await admin.from('activity_log').insert({
 			team_id: r.team_id,
 			event_type: 'battle_award',

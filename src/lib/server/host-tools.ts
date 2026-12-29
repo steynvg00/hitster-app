@@ -36,6 +36,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '$lib/types/database';
 import { activatePowerup, type PowerupType } from '$lib/server/powerups';
+import { addToTeamScore, SCORE_ONDERGRENS } from '$lib/server/team-score';
 
 type AdminClient = SupabaseClient<Database>;
 
@@ -44,20 +45,7 @@ export type HostActor = { id: string | null; email: string | null };
 
 export type Uitkomst<T = Record<string, never>> = ({ ok: true } & T) | { ok: false; error: string };
 
-/**
- * De ondergrens van een teamscore.
- *
- * NIET hier bedacht. `?/adjustScore` op /admin/teams klemt al op 0
- * (`Math.max(0, ...)`) en `?/resetTeamAttempt` deed dat ook. Deze constante
- * benoemt die bestaande regel op één plek, zodat de vier ingrepen hieronder hem
- * niet ieder apart kunnen laten verlopen. Een score kan in dit spel nergens
- * onder nul komen; een aftrek die daaronder zou uitkomen stopt op nul.
- */
-export const SCORE_ONDERGRENS = 0;
-
-function klem(score: number): number {
-	return Math.max(SCORE_ONDERGRENS, score);
-}
+export { SCORE_ONDERGRENS };
 
 function schoneReden(raw: unknown): string | null {
 	const reden = typeof raw === 'string' ? raw.trim() : '';
@@ -65,13 +53,33 @@ function schoneReden(raw: unknown): string | null {
 }
 
 /** De vaste kop van elke activity_log-payload van een host-ingreep. */
-function logKop(reason: string, actor: HostActor) {
+function logKop(reason: string, actor: HostActor, requestId?: string | null) {
 	return {
 		reason,
+		...(requestId ? { request_id: requestId } : {}),
 		source: 'host_console' as const,
 		actor: actor.email ?? actor.id ?? 'unknown'
 	};
 }
+
+/**
+ * Is dit verzoek al eens uitgevoerd?
+ *
+ * Valt de verbinding weg nadat de server klaar is, dan ziet de host een fout en
+ * tikt hij opnieuw. Zonder deze controle krijgt het team de punten dan twee keer.
+ */
+async function alVerwerkt(db: AdminClient, teamId: string, requestId?: string | null) {
+	if (!requestId) return false;
+	const { data } = await db
+		.from('activity_log')
+		.select('id')
+		.eq('team_id', teamId)
+		.eq('payload->>request_id', requestId)
+		.limit(1);
+	return Array.isArray(data) && data.length > 0;
+}
+
+const AL_VERWERKT = 'Deze ingreep was al doorgevoerd en is niet nog een keer gedaan.';
 
 /**
  * DE KROON NA EEN HOST-INGREEP: opnieuw bepalen wie er leidt, zonder bonus.
@@ -154,6 +162,7 @@ export async function adjustTeamScore(
 		delta: number;
 		reason: string;
 		actor: HostActor;
+		requestId?: string | null;
 	}
 ): Promise<Uitkomst<{ oldScore: number; newScore: number; clamped: boolean }>> {
 	const reden = schoneReden(input.reason);
@@ -162,40 +171,31 @@ export async function adjustTeamScore(
 		return { ok: false, error: 'Vul een heel aantal punten in, niet 0.' };
 	}
 
-	const { data: team } = await db
-		.from('teams')
-		.select('score, display_name')
-		.eq('id', input.teamId)
-		.maybeSingle();
-	if (!team) return { ok: false, error: 'Team niet gevonden.' };
+	if (await alVerwerkt(db, input.teamId, input.requestId)) {
+		return { ok: false, error: AL_VERWERKT };
+	}
 
-	const oldScore = team.score ?? 0;
-	const ongeklemd = oldScore + input.delta;
-	const newScore = klem(ongeklemd);
-
-	const { error: updErr } = await db
-		.from('teams')
-		.update({ score: newScore })
-		.eq('id', input.teamId);
-	if (updErr) return { ok: false, error: updErr.message };
+	const geboekt = await addToTeamScore(db, input.teamId, input.delta);
+	if (!geboekt.ok) return geboekt;
+	const { oldScore, newScore, clamped } = geboekt;
 
 	await db.from('activity_log').insert({
 		event_type: 'score_adjustment',
 		team_id: input.teamId,
 		payload: {
-			...logKop(reden, input.actor),
+			...logKop(reden, input.actor, input.requestId),
 			delta: input.delta,
 			old_score: oldScore,
 			new_score: newScore,
 			// Alleen waar als de ondergrens daadwerkelijk heeft ingegrepen — dan is er
 			// minder afgetrokken dan de host intikte, en dat hoort in het log te staan.
-			clamped: ongeklemd < SCORE_ONDERGRENS
+			clamped
 		}
 	} as never);
 
 	if (input.setId) await recomputeCrownHolder(db, input.setId);
 
-	return { ok: true, oldScore, newScore, clamped: ongeklemd < SCORE_ONDERGRENS };
+	return { ok: true, oldScore, newScore, clamped };
 }
 
 // ─── 2. Powerup toekennen ────────────────────────────────────────────────────
@@ -262,10 +262,15 @@ export async function grantPowerup(
 		typeId: string;
 		reason: string;
 		actor: HostActor;
+		requestId?: string | null;
 	}
 ): Promise<Uitkomst<{ teamPowerupId: string; gedrag: ToekenningsGedrag; activated: boolean }>> {
 	const reden = schoneReden(input.reason);
 	if (!reden) return { ok: false, error: 'Een reden is verplicht.' };
+
+	if (await alVerwerkt(db, input.teamId, input.requestId)) {
+		return { ok: false, error: AL_VERWERKT };
+	}
 
 	const { data: type } = await db
 		.from('powerup_types')
@@ -309,7 +314,7 @@ export async function grantPowerup(
 		event_type: 'host_powerup_granted',
 		team_id: input.teamId,
 		payload: {
-			...logKop(reden, input.actor),
+			...logKop(reden, input.actor, input.requestId),
 			powerup_type_id: t.id,
 			powerup_name: t.name,
 			immediate_use: t.immediate_use,
@@ -336,12 +341,11 @@ export const EXTRA_TIJD_MAX_SECONDEN = 600;
  * `{ added_seconds, challenge_id }`. Dat is met opzet, want die vorm heeft al
  * twee lezers die het allebei moeten weten:
  *
- *   de telefoon    de challengepagina luistert op team_effects INSERT en telt
- *                  added_seconds bij `timerBoostMs` op. De speler ziet de nieuwe
- *                  tijd meteen, zonder te herladen.
- *   de server      /api/auto-submit telt dezelfde rijen op bij de deadline
- *                  waarop hij een beurt afsluit. Zonder die kant zou de speler
- *                  meer tijd op zijn scherm zien dan hij werkelijk heeft.
+ *   de telefoon    hoort de INSERT live en vraagt daarna de eindtijd na bij
+ *                  /api/beurt. Dat laatste doet hij ook bij het laden, bij het
+ *                  wakker worden en vlak voor hij automatisch inlevert.
+ *   de server      /api/auto-submit bepaalt met dezelfde functie
+ *                  (attempt-deadline.ts) wanneer hij een beurt afsluit.
  *
  * Een eigen kolom of een eigen effect-type zou één van die twee lezers missen —
  * precies de fout die de oorspronkelijke time_boost ooit cosmetisch maakte.
@@ -360,6 +364,7 @@ export async function grantExtraTime(
 		seconds: number;
 		reason: string;
 		actor: HostActor;
+		requestId?: string | null;
 	}
 ): Promise<Uitkomst<{ seconds: number }>> {
 	const reden = schoneReden(input.reason);
@@ -375,6 +380,10 @@ export async function grantExtraTime(
 		};
 	}
 
+	if (await alVerwerkt(db, input.teamId, input.requestId)) {
+		return { ok: false, error: AL_VERWERKT };
+	}
+
 	const { data: attempt } = await db
 		.from('challenge_attempts')
 		.select('id')
@@ -383,7 +392,11 @@ export async function grantExtraTime(
 		.is('ended_at', null)
 		.maybeSingle();
 	if (!attempt) {
-		return { ok: false, error: 'Dit team heeft geen lopende beurt op deze challenge.' };
+		return {
+			ok: false,
+			error:
+				'Dit team heeft geen lopende beurt meer op deze challenge. Zet de challenge terug als ze opnieuw mogen.'
+		};
 	}
 
 	const { error: effErr } = await db.from('team_effects').insert({
@@ -406,7 +419,7 @@ export async function grantExtraTime(
 		event_type: 'host_time_granted',
 		team_id: input.teamId,
 		challenge_id: input.challengeId,
-		payload: { ...logKop(reden, input.actor), seconds: input.seconds }
+		payload: { ...logKop(reden, input.actor, input.requestId), seconds: input.seconds }
 	} as never);
 
 	return { ok: true, seconds: input.seconds };
@@ -444,6 +457,13 @@ export type ResetUitkomst = {
  *                         'held' gaan naar 'lost'. Anders verdient het team bij
  *                         het opnieuw spelen een tweede set bovenop de eerste.
  *   de kroon              opnieuw bepaald, zonder steelbonus.
+ *   slot en tweede kans   een onverbroken Tap to Break op deze challenge en een
+ *                         openstaande Resurrection. Die laatste MOET dicht: de
+ *                         volgende inlevering zou anders een rij bijwerken die
+ *                         hieronder verwijderd wordt, en mislukken.
+ *
+ * Extra tijd van de oude beurt hoeft niet weg: attempt-deadline.ts telt alleen
+ * wat er na de start van een beurt bij kwam.
  *
  * ── WAT NIET WORDT TERUGGEDRAAID, en waarom ────────────────────────────────
  *
@@ -503,11 +523,35 @@ export async function resetTeamChallenge(
 		}
 	}
 
-	const { data: subs } = await db
-		.from('submissions')
-		.select('id, score, answers')
+	const fout = (e: { message: string }): { ok: false; error: string } => ({
+		ok: false,
+		error: `Terugzetten is niet afgemaakt (${e.message}). Probeer het opnieuw.`
+	});
+
+	// De beurt gaat als EERSTE weg. Vanaf dat moment weigert de submit-action een
+	// telefoon die nog op de oude poging staat, dus er kan tussen de stappen
+	// hieronder geen nieuwe inlevering bij komen.
+	const { data: beurten, error: beurtErr } = await db
+		.from('challenge_attempts')
+		.delete()
 		.eq('challenge_id', input.challengeId)
-		.eq('team_id', input.teamId);
+		.eq('team_id', input.teamId)
+		.select('id');
+	if (beurtErr) return fout(beurtErr);
+
+	// De punten komen uit de rijen die ECHT verwijderd zijn. Twee keer tikken, of
+	// twee hosts tegelijk, trekt ze daardoor maar één keer af.
+	const { data: subs, error: subErr } = await db
+		.from('submissions')
+		.delete()
+		.eq('challenge_id', input.challengeId)
+		.eq('team_id', input.teamId)
+		.select('id, score, answers');
+	if (subErr) return fout(subErr);
+
+	if ((beurten ?? []).length === 0 && (subs ?? []).length === 0) {
+		return { ok: false, error: 'Deze challenge staat al open voor dit team.' };
+	}
 
 	// breakdown.final vóór submissions.score: dat is de waarde die bij het
 	// inleveren daadwerkelijk bij de teamscore is opgeteld (na multipliers,
@@ -522,14 +566,14 @@ export async function resetTeamChallenge(
 		pointsDeducted += typeof final === 'number' ? final : (s.score ?? 0);
 	}
 
-	const { data: team } = await db
-		.from('teams')
-		.select('score')
-		.eq('id', input.teamId)
-		.maybeSingle();
-	if (!team) return { ok: false, error: 'Team niet gevonden.' };
-	const oldScore = team.score ?? 0;
-	const newScore = klem(oldScore - pointsDeducted);
+	const geboekt = await addToTeamScore(db, input.teamId, -pointsDeducted);
+	if (!geboekt.ok) {
+		return {
+			ok: false,
+			error: `De challenge staat open, maar ${pointsDeducted} punten zijn niet afgetrokken (${geboekt.error}). Doe dat met Punten.`
+		};
+	}
+	const { oldScore, newScore } = geboekt;
 
 	// Powerups van DEZE challenge die het team nog niet heeft ingezet. 'pending'
 	// (nooit een keuze over gemaakt) en 'held' (bewaard maar ongebruikt) zijn de
@@ -542,22 +586,23 @@ export async function resetTeamChallenge(
 		.in('status', ['pending', 'held'])
 		.select('id');
 
-	await db
-		.from('submissions')
-		.delete()
-		.eq('challenge_id', input.challengeId)
-		.eq('team_id', input.teamId);
-	await db
-		.from('challenge_attempts')
-		.delete()
-		.eq('challenge_id', input.challengeId)
-		.eq('team_id', input.teamId);
-
-	const { error: scoreErr } = await db
-		.from('teams')
-		.update({ score: newScore })
-		.eq('id', input.teamId);
-	if (scoreErr) return { ok: false, error: scoreErr.message };
+	const { data: gesloten } = await db
+		.from('team_effects')
+		.update({ consumed_at: new Date().toISOString() } as never)
+		.eq('team_id', input.teamId)
+		.in('effect_type', ['resurrection', 'tap_to_break'])
+		.eq('payload->>challenge_id', input.challengeId)
+		.is('consumed_at', null)
+		.select('source_team_powerup_id, effect_type');
+	for (const e of Array.isArray(gesloten) ? gesloten : []) {
+		// Alleen de eigen Resurrection; het slot komt van een ander team.
+		if (e.effect_type !== 'resurrection' || !e.source_team_powerup_id) continue;
+		await db
+			.from('team_powerups')
+			.update({ status: 'consumed' } as never)
+			.eq('id', e.source_team_powerup_id)
+			.eq('team_id', input.teamId);
+	}
 
 	await db.from('activity_log').insert({
 		event_type: 'attempt_reset',

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '$lib/types/database';
+import { addToTeamScore } from '$lib/server/team-score';
 
 type AdminClient = SupabaseClient<Database>;
 
@@ -47,10 +48,7 @@ export async function maybeTransferCrown(
 			.from('game_sets')
 			.update({ crown_holder_team_id: teamId } as never)
 			.eq('id', setId),
-		admin
-			.from('teams')
-			.update({ score: newScore + 1 })
-			.eq('id', teamId),
+		addToTeamScore(admin, teamId, 1),
 		admin.from('activity_log').insert({
 			team_id: teamId,
 			event_type: 'crown_stolen',
@@ -75,14 +73,8 @@ export async function awardCrownPayout(admin: AdminClient, setId: string): Promi
 
 	const teamId = gs.crown_holder_team_id;
 
-	const { data: team } = await admin.from('teams').select('score').eq('id', teamId).maybeSingle();
-	if (!team) return;
-
 	await Promise.all([
-		admin
-			.from('teams')
-			.update({ score: team.score + 2 })
-			.eq('id', teamId),
+		addToTeamScore(admin, teamId, 2),
 		admin
 			.from('game_sets')
 			.update({ crown_payout_applied: true } as never)

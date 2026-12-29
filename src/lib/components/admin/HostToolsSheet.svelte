@@ -120,7 +120,19 @@
 	 * staan (de host kan hem corrigeren zonder alles opnieuw in te tikken), een
 	 * succes sluit de sheet en geeft het bericht aan de pagina door.
 	 */
-	function verstuur() {
+	/**
+	 * Eén nummer per geopend venster, samen met de inhoud van het formulier. Valt
+	 * de verbinding weg en tikt de host nog eens, dan herkent de server dat en geeft
+	 * hij de punten geen tweede keer. Een ander aantal is wél een nieuwe ingreep.
+	 */
+	const vensterId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+
+	function verstuur({ formData, action }: { formData: FormData; action: URL }) {
+		const inhoud = [...formData]
+			.filter(([k]) => k !== 'reason')
+			.map(([, v]) => String(v))
+			.join(':');
+		formData.set('request_id', `${vensterId}:${action.search}:${inhoud}`);
 		bezig = true;
 		foutmelding = '';
 		return async ({
@@ -138,6 +150,13 @@
 			if (result.type === 'success') {
 				await update();
 				ondone(result.data?.message ?? 'Klaar.');
+				return;
+			}
+			if (result.type === 'error') {
+				// Niet doorgeven aan SvelteKit: dat vervangt de hele console door een
+				// foutpagina, midden in het spel.
+				foutmelding =
+					'Geen antwoord van de server. Tik gerust nog een keer: dezelfde ingreep telt nooit dubbel.';
 				return;
 			}
 			await update();

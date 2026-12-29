@@ -28,6 +28,7 @@ import {
 	type TrackData
 } from '$lib/server/scoring';
 import { maybeTransferCrown } from '$lib/server/crown';
+import { addToTeamScore } from '$lib/server/team-score';
 import {
 	freeAnswerRevealKey,
 	FREE_TAB_MAX_REVEALS,
@@ -2846,20 +2847,9 @@ export async function activatePowerup(
 			);
 			const roll = rollDice(min, max, options?.rand);
 
-			const { data: team } = await supabase
-				.from('teams')
-				.select('score')
-				.eq('id', tpu.team_id)
-				.maybeSingle();
-			if (!team) return { success: false, error: 'Team not found' };
-			const oldScore = team.score ?? 0;
-			const newScore = oldScore + roll;
-
-			const { error: scoreErr } = await supabase
-				.from('teams')
-				.update({ score: newScore })
-				.eq('id', tpu.team_id);
-			if (scoreErr) return { success: false, error: scoreErr.message };
+			const booked = await addToTeamScore(supabase, tpu.team_id, roll);
+			if (!booked.ok) return { success: false, error: booked.error };
+			const { oldScore, newScore } = booked;
 
 			await supabase.from('activity_log').insert({
 				team_id: tpu.team_id,

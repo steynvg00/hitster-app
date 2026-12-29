@@ -4,6 +4,7 @@ import { createAdminClient } from '$lib/server/supabase';
 import { scoreAndPersistSubmission } from '$lib/server/submit';
 import { loadResurrectionTicket } from '$lib/server/powerups';
 import { resolveBattlesForRecap } from '$lib/server/battle';
+import { attemptEndsAt, loadTimeBonuses } from '$lib/server/attempt-deadline';
 
 export const POST: RequestHandler = async ({ locals }) => {
 	if (!locals.isAdmin) error(403, 'Forbidden');
@@ -39,20 +40,10 @@ export const POST: RequestHandler = async ({ locals }) => {
 		// purely cosmetic (the original time_boost/auto-submit bug this reuses the
 		// exact same path to avoid reintroducing). Negative sums (drain) shorten the
 		// deadline correctly; stacked drains/boosts just sum further.
-		const boostMap = new Map<string, number>(); // `${team_id}|${challenge_id}` → net added seconds
-		if (openAttempts?.length) {
-			const { data: boostEffects } = await db
-				.from('team_effects')
-				.select('team_id, payload')
-				.in('effect_type', ['time_boost', 'freeze', 'time_drain'])
-				.in('team_id', [...new Set(openAttempts.map((a) => a.team_id))]);
-			for (const e of boostEffects ?? []) {
-				const p = (e.payload ?? {}) as { added_seconds?: number; challenge_id?: string };
-				if (!p.challenge_id) continue;
-				const key = `${e.team_id}|${p.challenge_id}`;
-				boostMap.set(key, (boostMap.get(key) ?? 0) + (p.added_seconds ?? 0));
-			}
-		}
+		//
+		// Uitgerekend in $lib/server/attempt-deadline, dezelfde functie die de telefoon
+		// en het host-scherm gebruiken.
+		const bonuses = await loadTimeBonuses(db, openAttempts ?? []);
 
 		// Grace window: only claim attempts expired MORE than GRACE_MS past their
 		// (boost-adjusted) deadline. This gives a throttled/backgrounded phone (whose
@@ -68,10 +59,8 @@ export const POST: RequestHandler = async ({ locals }) => {
 			// and must be closed on THAT deadline, not the full one. The challenge
 			// page computes timerEndsAt from the same pair, so the countdown the team
 			// sees and the deadline enforced here cannot drift apart.
-			const seconds = a.timer_override_seconds ?? timerMap.get(a.challenge_id) ?? 0;
-			if (seconds <= 0) return false;
-			const boost = boostMap.get(`${a.team_id}|${a.challenge_id}`) ?? 0;
-			return new Date(a.started_at).getTime() + (seconds + boost) * 1000 + GRACE_MS < now;
+			const endsAt = attemptEndsAt(a, timerMap.get(a.challenge_id), bonuses.get(a.id) ?? 0);
+			return endsAt !== null && endsAt + GRACE_MS < now;
 		});
 
 		if (expired.length > 0) {
