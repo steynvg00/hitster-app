@@ -18,6 +18,23 @@ const ss = (a, b, x) => {
 };
 const mix = (a, b, k) => a + (b - a) * k;
 const RUST = TIJD.klaar + 1.5;
+// Onthouden binnen dit tabblad, zodat het dashboard na Google meteen op de juiste kwaliteit begint.
+const SLEUTEL = 'mixup_inlog_kwaliteit';
+const leesKwaliteit = () => {
+	try {
+		const k = parseFloat(sessionStorage.getItem(SLEUTEL));
+		return k > 0.5 && k <= 1 ? k : 1;
+	} catch {
+		return 1;
+	}
+};
+const bewaarKwaliteit = (k) => {
+	try {
+		sessionStorage.setItem(SLEUTEL, String(k));
+	} catch {
+		// geen opslag: dan opnieuw meten
+	}
+};
 const BEGIN = 0.7; // zo lang staat het hele logo er voordat het oplaadt
 
 /**
@@ -74,8 +91,7 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 
 	let W = 1;
 	let H = 1;
-	let res = min(devicePixelRatio || 1, 2);
-	let resA = min(devicePixelRatio || 1, 1.5);
+	let kwaliteit = leesKwaliteit();
 	let doel = { x: 0, y: 0, z: 1 };
 
 	function meet() {
@@ -88,12 +104,17 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 			: r.width / 15 / min(W / 15.8, H / 7);
 		doel = { x: r.left + r.width / 2, y: r.top + r.height / 2, z };
 	}
+	// Zet de canvassen op maat. Dat wist ze ook: teken er altijd in hetzelfde beeld overheen,
+	// anders flitst het scherm een beeld lang zwart.
 	function maat() {
-		W = innerWidth;
-		H = innerHeight;
-		RA.setPixelRatio(resA);
+		W = achter.clientWidth || innerWidth;
+		H = achter.clientHeight || innerHeight;
+		// plafond op het aantal pixels: een groot retina-scherm is anders te zwaar
+		const dpr = devicePixelRatio || 1;
+		const past = (pixels) => Math.sqrt(pixels / (W * H));
+		RA.setPixelRatio(min(dpr, 1.5, past(1.8e6)) * kwaliteit);
 		RA.setSize(W, H, false);
-		R.setPixelRatio(res);
+		R.setPixelRatio(min(dpr, 2, past(3.2e6)) * kwaliteit);
 		R.setSize(W, H, false);
 		cam.aspect = W / H;
 		if (A?.cam.isPerspectiveCamera) {
@@ -161,6 +182,7 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 		} else {
 			t = 0;
 			m = 0;
+			zicht = 0;
 			zetFase('intro');
 		}
 	}
@@ -299,20 +321,56 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 
 	let raf = 0;
 	let vorig = 0;
-	let traag = 0.016;
+	let stap = 1 / 60; // gladgestreken tijd per beeld
+	let vuil = false;
+	let metingen = [];
+	let vorigeMediaan = 0;
 	function lus(n) {
 		if (fase === 'klaar') return;
 		raf = requestAnimationFrame(lus);
-		const ruw = vorig ? (n - vorig) / 1000 : 0;
+		const ruw = vorig ? (n - vorig) / 1000 : stap;
 		vorig = n;
-		beeld(min(0.05, ruw));
-		// te traag apparaat: stap voor stap minder pixels
-		if (ruw < 0.5) traag = traag * 0.95 + ruw * 0.05;
-		if (traag > 0.027 && resA > 0.6) {
-			resA *= 0.82;
-			if (res > 0.9) res *= 0.88;
-			traag = 0.016;
+		// De animatie volgt de echte tijd, ook op een trager apparaat. Een losse hapering (of een tabblad
+		// dat op de achtergrond stond) telt niet mee, zodat het logo niet vooruitspringt.
+		if (ruw < 0.25) {
+			stap += (ruw - stap) * 0.25;
+			metingen.push(ruw);
+		}
+		pasAan();
+		if (vuil) {
+			vuil = false;
 			maat();
+		}
+		beeld(min(0.1, stap));
+	}
+	// Te traag apparaat: hooguit twee keer minder pixels, op basis van de mediaan over 45 beelden. Helpt het
+	// niet (bijvoorbeeld omdat de browser zelf op 30 beelden per seconde staat), dan blijft het zo.
+	function pasAan() {
+		if (metingen.length < 45) return;
+		const med = metingen.sort((a, b) => a - b)[22];
+		metingen = [];
+		if (fase === 'knal' || med < 0.026 || kwaliteit < 0.6) return;
+		if (vorigeMediaan && med > vorigeMediaan * 0.9) return;
+		vorigeMediaan = med;
+		kwaliteit *= 0.75;
+		bewaarKwaliteit(kwaliteit);
+		vuil = true;
+	}
+	// Alles een keer tekenen terwijl het nog onzichtbaar is: shaders en texturen staan dan klaar en de
+	// animatie hapert niet op het moment dat een onderdeel voor het eerst in beeld komt.
+	async function warmdraaien(soort) {
+		const kort = () => new Promise((ok) => setTimeout(ok));
+		R.setRenderTarget(B.rt.m);
+		await Promise.all([R.compileAsync(sc, cam), RA.compileAsync(A.scene, A.cam)]);
+		m = 0;
+		const tijden =
+			soort === 'knal'
+				? [0, KNAL.laad + 0.3, KNAL.barst + 0.05, KNAL.knal + 0.1, KNAL.knal + 0.6, KNAL.weg - 0.1]
+				: [0, 0, 0, 0, 0, 0, 0];
+		for (const [i, tk] of tijden.entries()) {
+			if (fase === 'klaar') return;
+			logo(soort === 'knal' ? RUST : 0.3 + i * 1.1, tk, 0);
+			await kort();
 		}
 	}
 	const wijs = (e) => {
@@ -320,7 +378,11 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 		mx = (e.clientX / W) * 2 - 1;
 		my = (e.clientY / H) * 2 - 1;
 	};
-	addEventListener('resize', maat);
+	const anders = () => {
+		if (achter.clientWidth !== W || achter.clientHeight !== H) vuil = true;
+		else meet();
+	};
+	addEventListener('resize', anders);
 	addEventListener('pointermove', wijs);
 
 	return {
@@ -335,8 +397,8 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 			if (S) doos.add(S.group);
 			A = ACHTER[achtergrond]();
 			maat();
-			m = 0;
-			if (soort === 'knal') logo(5, KNAL.knal + 0.1, 0);
+			await warmdraaien(soort);
+			if (fase === 'klaar') return; // intussen gestopt
 			start(soort);
 			beeld(0);
 			raf = requestAnimationFrame(lus);
@@ -350,7 +412,7 @@ export function maakToneel({ achter, voor, wereld, plek = null, stil = false, bi
 		stop() {
 			cancelAnimationFrame(raf);
 			fase = 'klaar';
-			removeEventListener('resize', maat);
+			removeEventListener('resize', anders);
 			removeEventListener('pointermove', wijs);
 			for (const r of [RA, R]) {
 				r.dispose();
