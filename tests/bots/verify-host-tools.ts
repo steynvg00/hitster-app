@@ -79,7 +79,10 @@ function fakeVoor(w: Wereld) {
 		if (op.table === 'set_challenges') {
 			return { battle_resolved_at: w.battleResolved ? '2026-08-28T20:00:00Z' : null };
 		}
-		if (op.table === 'submissions' && op.kind === 'select') return w.submissions;
+		// De reset telt de punten van de rijen die hij verwijdert, dus de DELETE
+		// geeft ze terug.
+		if (op.table === 'submissions' && op.kind === 'delete') return w.submissions;
+		if (op.table === 'challenge_attempts' && op.kind === 'delete') return [{ id: 'att-1' }];
 		if (op.table === 'challenge_attempts' && op.kind === 'select') {
 			return w.attemptOpen ? { id: 'att-1' } : null;
 		}

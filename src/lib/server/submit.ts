@@ -30,6 +30,7 @@ import type { ResurrectionScoreMode } from '$lib/types';
 import { maybeTransferCrown } from '$lib/server/crown';
 import { maybeResolveBattle } from '$lib/server/battle';
 import { getSetStandings } from '$lib/server/randomize';
+import { addToTeamScore } from '$lib/server/team-score';
 
 type AdminClient = SupabaseClient<Database>;
 
@@ -443,9 +444,11 @@ export async function scoreAndPersistSubmission(
 	// powerup the retry earns — then reads the corrected total and re-derives
 	// itself from it, which is why none of them needs unwinding either.
 	const scoreDelta = resurrectionDeltaPoints ?? finalScore;
-	const newTeamScore = (teamRow?.score ?? 0) + scoreDelta;
 
-	await Promise.all([
+	// Via addToTeamScore en niet als los getal uit `teamRow`: dat is hierboven
+	// gelezen, en een host-correctie die sindsdien binnenkwam zou anders verdwijnen.
+	const [scoreRes] = await Promise.all([
+		addToTeamScore(admin, teamId, scoreDelta, { current_streak: newStreak }),
 		admin
 			.from('submissions')
 			.update({ status: scoredResult.status } as never)
@@ -454,9 +457,10 @@ export async function scoreAndPersistSubmission(
 			.from('challenge_attempts')
 			.update({ ended_at: new Date().toISOString() })
 			.eq('challenge_id', challengeId)
-			.eq('team_id', teamId),
-		admin.from('teams').update({ score: newTeamScore, current_streak: newStreak }).eq('id', teamId)
+			.eq('team_id', teamId)
 	]);
+	if (!scoreRes.ok) console.error('[submit] teamscore niet bijgewerkt:', scoreRes.error);
+	const newTeamScore = scoreRes.ok ? scoreRes.newScore : (teamRow?.score ?? 0) + scoreDelta;
 
 	// The Resurrection powerup is spent only now, when the retry has actually
 	// settled — not at activation, where it went 'active'. consumeEffects does the

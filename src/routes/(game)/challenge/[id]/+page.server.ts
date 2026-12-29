@@ -36,6 +36,7 @@ import {
 } from '$lib/server/scoring.js';
 import { thresholdOfFields } from '$lib/threshold';
 import { freeAnswerRevealKey, type EyeTeam } from '$lib/powerups-meta';
+import { attemptEndsAt, loadTimeBonuses } from '$lib/server/attempt-deadline';
 
 /**
  * The (tab, slot) a free_answer activation is addressed to, as posted by the
@@ -322,10 +323,20 @@ export const load: PageServerLoad = async ({ params, cookies, locals, url }) => 
 	// a third of the original by a Resurrection retry, NULL on every ordinary
 	// attempt. /api/auto-submit resolves the deadline the same way, so the number
 	// the team is counting down and the one the backstop enforces are the same.
-	const attemptTimerSeconds = attempt?.timer_override_seconds ?? challenge.timer_seconds ?? 0;
+	//
+	// Inclusief extra tijd, Freeze en Time Drain. Die telde de telefoon eerst alleen
+	// op uit het live-bericht, dus na herladen was gegeven tijd weer weg.
+	const timeBonus =
+		attempt && !attempt.ended_at
+			? ((
+					await loadTimeBonuses(createAdminClient(), [attempt]).catch(
+						() => new Map<string, number>()
+					)
+				).get(attempt.id) ?? 0)
+			: 0;
 	const timerEndsAt =
-		attempt && !attempt.ended_at && attemptTimerSeconds > 0
-			? new Date(attempt.started_at).getTime() + attemptTimerSeconds * 1000
+		attempt && !attempt.ended_at
+			? attemptEndsAt(attempt, challenge.timer_seconds, timeBonus)
 			: null;
 
 	// ── Combobox pools ────────────────────────────────────────────────────────
@@ -915,11 +926,22 @@ export const actions: Actions = {
 
 		const { data: attemptRow } = await admin
 			.from('challenge_attempts')
-			.select('started_at')
+			.select('id, started_at')
 			.eq('challenge_id', params.id)
 			.eq('team_id', teamId)
 			.maybeSingle();
-		const elapsedSeconds = attemptRow?.started_at
+
+		// Alleen de lopende poging mag inleveren. Heeft de host de challenge
+		// teruggezet, dan bestaat de beurt van deze telefoon niet meer; zonder deze
+		// controle maakte een telefoon die nog openstond de reset meteen ongedaan.
+		const attemptId = formData.get('attempt_id') as string | null;
+		if (!attemptRow || (attemptId && attemptRow.id !== attemptId)) {
+			return fail(409, {
+				formError: 'De host heeft deze challenge teruggezet. Je kunt hem opnieuw starten.'
+			});
+		}
+
+		const elapsedSeconds = attemptRow.started_at
 			? Math.floor((Date.now() - new Date(attemptRow.started_at).getTime()) / 1000)
 			: null;
 

@@ -440,6 +440,15 @@ Regels die vastliggen: reden verplicht (afgedwongen in host-tools, niet in de ac
 
 `recomputeCrownHolder()` vervangt `maybeTransferCrown` na een host-ingreep: geen +1 steelbonus, en hij volgt ook een DALING (na een aftrek kan de houder gezakt zijn zonder dat iemand overneemt).
 
+Wat de avond van augustus 2026 leerde (fix/bijsturen-tijdens-spel):
+
+- **Tijd** heeft één rekenplek: `src/lib/server/attempt-deadline.ts`. De challenge-load, `/api/beurt/[challenge_id]`, `/admin/live` en `/api/auto-submit` gebruiken die alle vier. Alleen effecten van ná de start van de beurt tellen.
+- **De telefoon vraagt na** bij `/api/beurt` (laden, wakker worden, elke 15 s, vlak voor automatisch inleveren). Realtime is de snelle weg, niet de enige: een slapend toestel krijgt gemiste berichten nooit alsnog.
+- **Inleveren hoort bij een poging**: het formulier stuurt `attempt_id` mee en de server weigert een poging die de host heeft teruggezet.
+- **Teamscore verplaatsen gaat via `addToTeamScore`** (`src/lib/server/team-score.ts`), nooit via lezen en een vast getal terugschrijven.
+- **Realtime DELETE** levert alleen het `id` (replica identity default) en kent geen filter. Vergelijk op `id`.
+- `npm run bots:verify-bijsturen` speelt dit na met twee telefoons en twee host-schermen, alleen tegen een lokale Supabase.
+
 ### Strafshot zichtbaar maken (migratie 0082)
 
 `penalty_shot` is `immediate_use`: bij het toekennen meteen geactiveerd, status `consumed`. De resultaatflow leunde op status `pending` en zag hem daarom nooit — niet na een auto-submit (geen scherm, geen terugkeerwaarde) en niet na een gewone inlevering waarbij de kaart gemist werd.

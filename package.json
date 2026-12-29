@@ -53,6 +53,7 @@
 		"bots:verify-result-flow": "tsx tests/bots/verify-result-flow.ts",
 		"bots:verify-keyboard-inset": "tsx tests/bots/verify-keyboard-inset.ts",
 		"bots:verify-host-tools": "tsx tests/bots/verify-host-tools.ts",
+		"bots:verify-bijsturen": "tsx tests/bots/verify-bijsturen.ts",
 		"bots:verify-top-zone": "tsx tests/bots/verify-top-zone.ts",
 		"bots:verify-builder-kern": "tsx tests/bots/verify-builder-kern.ts",
 		"bots:verify-builder-rad": "tsx tests/bots/verify-builder-rad.ts",
@@ -97,6 +98,7 @@
 		"leaflet": "^1.9.4",
 		"lucide-svelte": "^1.0.1",
 		"sharp": "^0.35.6",
+		"three": "0.170.0",
 		"tone": "^15.1.22",
 		"wavesurfer.js": "^7.12.6"
 	}

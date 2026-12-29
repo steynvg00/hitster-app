@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { invalidate } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import { Crown } from 'lucide-svelte';
 	import { supabaseBrowser } from '$lib/supabase-browser';
@@ -206,8 +207,10 @@
 			return { label: 'Done', color: 'text-green-400', hasAttempt: true, phase: 'done' };
 
 		const challenge = data.challenges.find((c) => c.id === challengeId);
-		if (challenge?.timer_seconds && challenge.timer_seconds > 0) {
-			const endsAt = new Date(attempt.started_at).getTime() + challenge.timer_seconds * 1000;
+		const seconden = attempt.timer_override_seconds ?? challenge?.timer_seconds ?? 0;
+		if (seconden > 0) {
+			const extra = data.timeBonuses[attempt.id] ?? 0;
+			const endsAt = new Date(attempt.started_at).getTime() + (seconden + extra) * 1000;
 			const remaining = endsAt - nowMs;
 			if (remaining <= 0)
 				return { label: 'Expired', color: 'text-amber-400', hasAttempt: true, phase: 'expired' };
@@ -324,35 +327,41 @@
 		return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
 	}
 
-	// ── Effect: sync data + manage channels reactively on set change ──────────
-	// Tracks data.selectedSetId; uses untrack() for other data props so the effect
-	// only re-runs when the selected set changes (tab switch), not on every load refresh.
+	// ── De stand van de server overnemen, bij elke verse load ─────────────────
+	// Live-berichten houden het scherm tussendoor bij, maar een iPad die in slaap
+	// viel heeft ze gemist. ververs() haalt daarom regelmatig de hele stand op, en
+	// die vervangt hier wat er stond. Open vensters blijven open.
 	$effect(() => {
-		const setId = data.selectedSetId; // tracked dependency
+		teams = [...data.teams];
+		players = [...data.players];
+		attempts = [...data.attempts];
+		submissions = [...data.submissions];
+		activity = [...data.activity];
+		teamPowerups = [...data.teamPowerups];
+		scoresHidden = data.selectedSet?.scores_hidden ?? false;
+		crownHolderTeamId = data.selectedSet?.crown_holder_team_id ?? null;
+	});
 
-		// Sync all panel data from the latest server load
-		const t = untrack(() => data.teams);
-		const p = untrack(() => data.players);
-		const a = untrack(() => data.attempts);
-		const s = untrack(() => data.submissions);
-		const ac = untrack(() => data.activity);
-		const tp = untrack(() => data.teamPowerups);
+	let verversTimer: ReturnType<typeof setTimeout> | undefined;
+	/** De stand opnieuw ophalen; berichten die vlak na elkaar komen tellen als één. */
+	function ververs() {
+		if (verversTimer) clearTimeout(verversTimer);
+		verversTimer = setTimeout(() => void invalidate('live:spel'), 250);
+	}
 
-		teams = [...t];
-		players = [...p];
-		attempts = [...a];
-		submissions = [...s];
-		activity = [...ac];
-		teamPowerups = [...tp];
-		scoresHidden = untrack(() => data.selectedSet)?.scores_hidden ?? false;
-		crownHolderTeamId = untrack(() => data.selectedSet)?.crown_holder_team_id ?? null;
+	// ── Live-kanalen, alleen opnieuw bij een andere set ───────────────────────
+	// Via een $derived, want `data` is na elke load een nieuw object: zonder deze
+	// stap werden alle kanalen na elke ingreep afgebroken en opnieuw opgezet, en
+	// viel alles wat in dat gat gebeurde weg.
+	const gekozenSetId = $derived(data.selectedSetId);
+	$effect(() => {
+		const setId = gekozenSetId;
+		const teamIds = untrack(() => data.teams).map((tm) => tm.id);
 
 		openPopover = null;
 		selectedTeamId = null;
 
 		if (!setId) return;
-
-		const teamIds = t.map((tm) => tm.id);
 
 		const teamSub = supabaseBrowser
 			.channel(`live-teams-${setId}`)
@@ -403,10 +412,9 @@
 			.channel(`live-subs-${setId}`)
 			.on('postgres_changes', { event: '*', schema: 'public', table: 'submissions' }, (payload) => {
 				if (payload.eventType === 'DELETE') {
-					const old = payload.old as SubmissionRow;
-					submissions = submissions.filter(
-						(sub) => !(sub.challenge_id === old.challenge_id && sub.team_id === old.team_id)
-					);
+					// Bij een DELETE stuurt Supabase alleen het id mee.
+					const old = payload.old as { id: string };
+					submissions = submissions.filter((sub) => sub.id !== old.id);
 				} else {
 					const sub = payload.new as SubmissionRow;
 					const idx = submissions.findIndex(
@@ -500,7 +508,20 @@
 			)
 			.subscribe();
 
+		// Extra tijd, Freeze en Time Drain verschuiven een klok op dit scherm.
+		const effectSub = supabaseBrowser
+			.channel(`live-effects-${setId}`)
+			.on(
+				'postgres_changes',
+				{ event: 'INSERT', schema: 'public', table: 'team_effects' },
+				(payload) => {
+					if (teamIds.includes((payload.new as { team_id: string }).team_id)) ververs();
+				}
+			)
+			.subscribe();
+
 		return () => {
+			supabaseBrowser.removeChannel(effectSub);
 			supabaseBrowser.removeChannel(teamSub);
 			supabaseBrowser.removeChannel(playerSub);
 			supabaseBrowser.removeChannel(attemptSub);
@@ -524,14 +545,26 @@
 					fetch('/api/auto-submit', { method: 'POST' }),
 					fetch('/api/player/sweep', { method: 'POST' })
 				]);
+				lastPolledAt = new Date();
+				ververs();
 			} catch {
-				/* swallow network errors */
+				/* geen verbinding: de volgende ronde probeert het opnieuw */
 			}
 			pollingActive = false;
-			lastPolledAt = new Date();
 		}, 10_000);
 
+		const bijWakker = () => {
+			if (document.visibilityState === 'visible') ververs();
+		};
+		document.addEventListener('visibilitychange', bijWakker);
+		window.addEventListener('online', bijWakker);
+		window.addEventListener('pageshow', bijWakker);
+
 		return () => {
+			document.removeEventListener('visibilitychange', bijWakker);
+			window.removeEventListener('online', bijWakker);
+			window.removeEventListener('pageshow', bijWakker);
+			if (verversTimer) clearTimeout(verversTimer);
 			clearInterval(clockIv);
 			clearInterval(pollIv);
 		};

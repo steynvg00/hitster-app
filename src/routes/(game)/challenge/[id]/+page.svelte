@@ -590,7 +590,9 @@
 	});
 
 	// ── Powerup state ─────────────────────────────────────────────────────────
-	let timerBoostMs = $state(0);
+	// Tot wanneer deze beurt loopt, op de klok van DEZE telefoon. Komt uit de load en
+	// wordt bijgesteld door vraagBeurtNa() (zie Form + auto-submit).
+	let deadline = $state<number | null>(data.timerEndsAt);
 	let freeAnswerReveals = $state<Record<string, string>>({ ...data.freeAnswerReveal });
 
 	// ── Lifeline hints ────────────────────────────────────────────────────────
@@ -630,7 +632,7 @@
 
 	// ── Incoming timer attacks (stuk 2: freeze + time_drain) ───────────────────
 	// Both are payload-driven marker rows on the SAME realtime channel/convention
-	// as time_boost — timerBoostMs += added_seconds*1000 moves the deadline this
+	// as time_boost — verschuifKlok(added_seconds) moves the deadline this
 	// page reads from (line ~287); the server-side deadline is moved identically
 	// by /api/auto-submit's summation over the same effect rows. freeze ALSO gets
 	// a blocking visual overlay (no server round-trip — it just times out client-side).
@@ -918,18 +920,75 @@
 		e.preventDefault();
 	}
 
+	/**
+	 * Vraag de server hoe deze beurt ervoor staat.
+	 *
+	 * Live-berichten zijn sneller, maar een telefoon die vergrendeld was of even
+	 * geen wifi had heeft ze gemist en krijgt ze niet alsnog. Dan stond er een
+	 * verkeerde klok, of bleef een teruggezette challenge gewoon openstaan.
+	 */
+	let navraag: Promise<void> | null = null;
+	function vraagBeurtNa(): Promise<void> {
+		navraag ??= haalBeurt().finally(() => (navraag = null));
+		return navraag;
+	}
+	async function haalBeurt() {
+		if (!data.attempt) return;
+		try {
+			const res = await fetch(`/api/beurt/${data.challenge.id}`, {
+				signal: AbortSignal.timeout(3000)
+			});
+			if (!res.ok) return;
+			const beurt = (await res.json()) as {
+				attemptId: string | null;
+				ended: boolean;
+				remainingMs: number | null;
+			};
+			if (submitting) return;
+			if (beurt.attemptId !== data.attempt.id || (beurt.ended && !result)) {
+				window.location.reload();
+				return;
+			}
+			if (!beurt.ended && beurt.remainingMs !== null) deadline = Date.now() + beurt.remainingMs;
+		} catch {
+			// Geen verbinding: de klok loopt door op wat we al wisten.
+		}
+	}
+
+	/** Meteen verschuiven voor het oog, en daarna de echte eindtijd ophalen. */
+	function verschuifKlok(seconds: number) {
+		if (deadline !== null) deadline += seconds * 1000;
+		void vraagBeurtNa();
+	}
+
 	onMount(() => {
 		let iv: ReturnType<typeof setInterval> | undefined;
 
 		if (data.timerEndsAt) {
-			const update = () => {
-				const remaining = Math.max(0, data.timerEndsAt! + timerBoostMs - Date.now());
-				timerMs = remaining;
-				if (remaining === 0 && !result && !submitting) triggerSubmit();
+			let laatsteCheck = false;
+			const update = async () => {
+				const rest = () => Math.max(0, (deadline ?? 0) - Date.now());
+				timerMs = rest();
+				if (timerMs > 0 || result || submitting || laatsteCheck) return;
+				// Voor het automatisch inleveren eerst navragen: misschien is er tijd
+				// bijgekomen die deze telefoon gemist heeft. Inleveren is definitief.
+				laatsteCheck = true;
+				await vraagBeurtNa();
+				laatsteCheck = false;
+				if (rest() === 0) triggerSubmit();
 			};
-			update();
-			iv = setInterval(update, 500);
+			void update();
+			iv = setInterval(() => void update(), 500);
 		}
+
+		const bijWakker = () => {
+			if (document.visibilityState === 'visible') void vraagBeurtNa();
+		};
+		document.addEventListener('visibilitychange', bijWakker);
+		window.addEventListener('online', bijWakker);
+		window.addEventListener('pageshow', bijWakker);
+		const navraagIv = setInterval(bijWakker, 15_000);
+		void vraagBeurtNa();
 
 		// Time-boost realtime: team_effects INSERT fires when a held powerup is activated
 		const effectsBoostChannel = supabaseBrowser
@@ -955,7 +1014,7 @@
 							source?: string;
 						};
 						if (p.challenge_id === data.challenge.id) {
-							timerBoostMs += (p.added_seconds ?? 30) * 1000;
+							verschuifKlok(p.added_seconds ?? 30);
 							// Tijd die de HOST bijgeeft heeft geen kaart en geen animatie voor
 							// zich uit: zonder melding springt de klok gewoon vooruit, en dat
 							// is even verwarrend als tijd die verdwijnt (waar time_drain wél
@@ -974,7 +1033,7 @@
 							source_team_name?: string;
 						};
 						if (p.challenge_id === data.challenge.id) {
-							timerBoostMs += (p.added_seconds ?? 30) * 1000;
+							verschuifKlok(p.added_seconds ?? 30);
 							freezeSourceName = p.source_team_name || 'Another team';
 							freezeUntil = Date.now() + 30_000;
 						}
@@ -985,7 +1044,7 @@
 							source_team_name?: string;
 						};
 						if (p.challenge_id === data.challenge.id) {
-							timerBoostMs += (p.added_seconds ?? -15) * 1000;
+							verschuifKlok(p.added_seconds ?? -15);
 							drainToast = { sourceName: p.source_team_name || 'Another team' };
 							if (drainToastTimer) clearTimeout(drainToastTimer);
 							drainToastTimer = setTimeout(() => (drainToast = null), 4000);
@@ -996,7 +1055,7 @@
 						const p = row.payload as { reveals_remaining?: number };
 						if (typeof p.reveals_remaining === 'number') xrayRemaining = p.reveals_remaining;
 					} else if (row.effect_type === 'tap_to_break') {
-						// Unlike freeze/time_drain this doesn't touch timerBoostMs — it mounts
+						// Unlike freeze/time_drain this doesn't move the clock — it mounts
 						// the lock, it doesn't move the deadline.
 						const p = row.payload as {
 							challenge_id?: string;
@@ -1057,6 +1116,16 @@
 						window.location.reload();
 				}
 			)
+			// De host heeft de challenge teruggezet. Bij een DELETE stuurt Supabase
+			// alleen het id mee en werkt een filter niet, dus vergelijken we zelf.
+			.on(
+				'postgres_changes',
+				{ event: 'DELETE', schema: 'public', table: 'challenge_attempts' },
+				(payload) => {
+					if ((payload.old as { id?: string }).id === data.attempt?.id && !submitting)
+						window.location.reload();
+				}
+			)
 			.subscribe();
 
 		const submissionInsertChannel = supabaseBrowser
@@ -1101,6 +1170,10 @@
 
 		return () => {
 			if (iv) clearInterval(iv);
+			clearInterval(navraagIv);
+			document.removeEventListener('visibilitychange', bijWakker);
+			window.removeEventListener('online', bijWakker);
+			window.removeEventListener('pageshow', bijWakker);
 			if (drainToastTimer) clearTimeout(drainToastTimer);
 			if (boostToastTimer) clearTimeout(boostToastTimer);
 			supabaseBrowser.removeChannel(effectsBoostChannel);
@@ -2832,6 +2905,9 @@
 						} finally {
 							submitting = false;
 						}
+						// Geweigerd, bijvoorbeeld omdat de host net heeft teruggezet: haal
+						// meteen de echte stand op in plaats van te blijven staan.
+						if (!result) void vraagBeurtNa();
 					};
 				}}
 				class="mx-4 flex flex-col gap-3 rounded-mixup-hero p-4 mixup-glass-strong squircle {isFrozen
@@ -2840,6 +2916,7 @@
 				style="background: linear-gradient(135deg, rgba(229,242,255,0.10), rgba(229,242,255,0.03));"
 			>
 				<input type="hidden" name="team_id" value={data.team.id} />
+				<input type="hidden" name="attempt_id" value={data.attempt?.id ?? ''} />
 
 				<!-- Eyebrow: welke TAB je nu invult (bij mashup/fragments een beurt, zie
 			     tabUnit), plus de variant-uitleg eronder. Welke TRACK je invult staat

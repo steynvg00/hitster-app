@@ -4,6 +4,7 @@ import { createAdminClient } from '$lib/server/supabase';
 import { TEAM_COLOR_ORDER } from '$lib/server/randomize';
 import { parseBattleConfig } from '$lib/battle-ranking';
 import { resolveBattle } from '$lib/server/battle';
+import { loadTimeBonuses } from '$lib/server/attempt-deadline';
 import {
 	adjustTeamScore,
 	grantExtraTime,
@@ -42,7 +43,10 @@ type PowerupTypeOption = {
 	holdable: boolean;
 };
 
-export const load: PageServerLoad = async ({ url }) => {
+export const load: PageServerLoad = async ({ url, depends }) => {
+	// Het scherm haalt zijn stand hiermee opnieuw op: elke tien seconden, na het
+	// wakker worden, en na een live-bericht dat zelf te weinig vertelt.
+	depends('live:spel');
 	const db = createAdminClient();
 
 	// Find active sets that have at least one player joined
@@ -94,6 +98,7 @@ export const load: PageServerLoad = async ({ url }) => {
 			players: [],
 			challenges: [],
 			attempts: [],
+			timeBonuses: {} as Record<string, number>,
 			submissions: [],
 			activity: [],
 			teamPowerups: [],
@@ -144,7 +149,7 @@ export const load: PageServerLoad = async ({ url }) => {
 			challengeIds.length
 				? db
 						.from('submissions')
-						.select('team_id, challenge_id, score, status, is_final, answers')
+						.select('id, team_id, challenge_id, score, status, is_final, answers')
 						.in('challenge_id', challengeIds)
 				: { data: [] as never[] },
 			teams.length
@@ -174,6 +179,15 @@ export const load: PageServerLoad = async ({ url }) => {
 						.in('status', ['held', 'active'] as unknown as ('pending' | 'held' | 'used' | 'lost')[])
 				: { data: [] as never[] }
 		]);
+
+	// Extra tijd, Freeze en Time Drain per lopende beurt, zodat de klok hier gelijk
+	// loopt met die op de telefoon.
+	const timeBonuses = Object.fromEntries(
+		await loadTimeBonuses(
+			db,
+			(attemptsResult.data ?? []).filter((a) => !a.ended_at)
+		).catch(() => new Map<string, number>())
+	);
 
 	// Powerup catalog for the host-tools sheet. coming_soon types are excluded:
 	// granting one would write a row that no activation branch can act on.
@@ -246,6 +260,7 @@ export const load: PageServerLoad = async ({ url }) => {
 		players: playerRows ?? [],
 		challenges,
 		attempts: attemptsResult.data ?? [],
+		timeBonuses,
 		submissions: subsResult.data ?? [],
 		activity: activityResult.data ?? [],
 		teamPowerups,
@@ -263,6 +278,12 @@ export const load: PageServerLoad = async ({ url }) => {
  */
 function actorOf(locals: App.Locals): HostActor {
 	return { id: locals.user?.id ?? null, email: locals.user?.email ?? null };
+}
+
+/** Het nummer waarmee een herhaald verzoek te herkennen is; zie HostToolsSheet. */
+function verzoekId(fd: FormData): string | null {
+	const id = fd.get('request_id');
+	return typeof id === 'string' && id ? id.slice(0, 200) : null;
 }
 
 export const actions: Actions = {
@@ -305,7 +326,14 @@ export const actions: Actions = {
 		const reason = (fd.get('reason') as string) ?? '';
 		if (!teamId) return fail(400, { error: 'Missing team_id' });
 
-		const res = await adjustTeamScore(db, { teamId, setId, delta, reason, actor: actorOf(locals) });
+		const res = await adjustTeamScore(db, {
+			teamId,
+			setId,
+			delta,
+			reason,
+			actor: actorOf(locals),
+			requestId: verzoekId(fd)
+		});
 		if (!res.ok) return fail(400, { error: res.error });
 		const teken = res.newScore - res.oldScore >= 0 ? '+' : '';
 		return {
@@ -327,7 +355,14 @@ export const actions: Actions = {
 			return fail(400, { error: 'Missing team_id, set_id or powerup_type_id' });
 		}
 
-		const res = await grantPowerup(db, { teamId, setId, typeId, reason, actor: actorOf(locals) });
+		const res = await grantPowerup(db, {
+			teamId,
+			setId,
+			typeId,
+			reason,
+			actor: actorOf(locals),
+			requestId: verzoekId(fd)
+		});
 		if (!res.ok) return fail(400, { error: res.error });
 		return {
 			success: true,
@@ -356,10 +391,11 @@ export const actions: Actions = {
 			challengeId,
 			seconds,
 			reason,
-			actor: actorOf(locals)
+			actor: actorOf(locals),
+			requestId: verzoekId(fd)
 		});
 		if (!res.ok) return fail(400, { error: res.error });
-		return { success: true, message: `+${res.seconds}s — staat al op de telefoon van het team.` };
+		return { success: true, message: `+${res.seconds}s erbij op de telefoons van het team.` };
 	},
 
 	resetTeamAttempt: async ({ request, locals }) => {
