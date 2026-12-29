@@ -5,6 +5,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { supabaseBrowser } from '$lib/supabase-browser';
 	import { Bewaar } from '$lib/console/bewaar.svelte';
+	import { ververs } from '$lib/console/ververs';
 	import type { IcoonNaam } from '$lib/console/iconen';
 	import { soortVan } from '$lib/console/set-soorten';
 	import type { SetData } from './types';
@@ -55,7 +56,7 @@
 					const nieuw = p.new as { play_state?: string; status?: string };
 					const anders = nieuw.play_state !== fase || nieuw.status !== gs.status;
 					if (nieuw.play_state) fase = nieuw.play_state;
-					if (anders) invalidateAll();
+					if (anders) ververs();
 				}
 			)
 			.subscribe();

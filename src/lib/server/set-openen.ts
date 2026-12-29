@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '$lib/types/database';
 import { generateAssignmentSlots, TEAM_COLOR_ORDER } from '$lib/server/randomize';
-import type { LastResultEntry } from '$lib/server/reset';
+import { standOmTeBewaren } from '$lib/server/uitslagen';
 
 type AdminClient = SupabaseClient<Database>;
 
@@ -23,42 +23,16 @@ export async function openSet(
 
 	const { data: set } = await db
 		.from('game_sets')
-		.select('team_count, expected_player_count, started_at, recap_ranking')
+		.select('team_count, expected_player_count')
 		.eq('id', id)
 		.maybeSingle();
 	if (!set) return 'Deze set bestaat niet meer.';
 
-	const [{ data: rijen }, { data: teams }, { data: nieuwste }] = await Promise.all([
+	const [{ data: rijen }, vorige] = await Promise.all([
 		db.from('set_challenges').select('challenge_id').eq('set_id', id),
-		db.from('teams').select('id, display_name, score'),
-		db
-			.from('game_sets')
-			.select('id')
-			.not('started_at', 'is', null)
-			.order('started_at', { ascending: false })
-			.limit(1)
+		verder ? [] : standOmTeBewaren(db, id)
 	]);
 	const challengeIds = (rijen ?? []).map((r) => r.challenge_id);
-
-	// teams.score is van het laatst gestarte spel, dus alleen dan horen die punten bij deze set
-	const stand = ((set.recap_ranking as string[] | null) ?? []).toReversed();
-	const vorige: LastResultEntry[] =
-		nieuwste?.[0]?.id === id
-			? stand.flatMap((teamId, i) => {
-					const t = teams?.find((x) => x.id === teamId);
-					return t
-						? [
-								{
-									rank: i + 1,
-									team_id: t.id,
-									team_name: t.display_name,
-									score: t.score,
-									photo_url: null
-								}
-							]
-						: [];
-				})
-			: [];
 
 	const slots = set.expected_player_count
 		? await generateAssignmentSlots(db, set.expected_player_count, set.team_count)

@@ -34,14 +34,14 @@ export const actions: Actions = {
 		const pool = (data.get('pool') as PoolName) ?? 'artists';
 		const name = (data.get('name') as string)?.trim();
 
-		if (!name) return fail(400, { error: 'Name is required' });
+		if (!name) return fail(400, { error: 'Vul een naam in.' });
 
 		const table = POOL_TABLES[pool];
-		if (!table) return fail(400, { error: 'Invalid pool' });
+		if (!table) return fail(400, { error: 'Deze lijst bestaat niet.' });
 
 		const { error } = await db.from(table as never).insert({ name } as never);
 		if (error) {
-			if (error.code === '23505') return fail(409, { error: `"${name}" already exists` });
+			if (error.code === '23505') return fail(409, { error: `${name} staat er al in.` });
 			return fail(500, { error: error.message });
 		}
 		return { success: true };
@@ -54,17 +54,17 @@ export const actions: Actions = {
 		const id = data.get('id') as string;
 		const name = (data.get('name') as string)?.trim();
 
-		if (!id || !name) return fail(400, { error: 'Missing id or name' });
+		if (!id || !name) return fail(400, { error: 'Vul een naam in.' });
 
 		const table = POOL_TABLES[pool];
-		if (!table) return fail(400, { error: 'Invalid pool' });
+		if (!table) return fail(400, { error: 'Deze lijst bestaat niet.' });
 
 		const { error } = await db
 			.from(table as never)
 			.update({ name } as never)
 			.eq('id', id);
 		if (error) {
-			if (error.code === '23505') return fail(409, { error: `"${name}" already exists` });
+			if (error.code === '23505') return fail(409, { error: `${name} staat er al in.` });
 			return fail(500, { error: error.message });
 		}
 		return { success: true };
@@ -76,10 +76,10 @@ export const actions: Actions = {
 		const pool = data.get('pool') as PoolName;
 		const id = data.get('id') as string;
 
-		if (!id) return fail(400, { error: 'Missing id' });
+		if (!id) return fail(400, { error: 'Deze regel bestaat niet meer.' });
 
 		const table = POOL_TABLES[pool];
-		if (!table) return fail(400, { error: 'Invalid pool' });
+		if (!table) return fail(400, { error: 'Deze lijst bestaat niet.' });
 
 		const { error } = await db
 			.from(table as never)

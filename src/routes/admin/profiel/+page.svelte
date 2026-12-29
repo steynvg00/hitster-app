@@ -1,49 +1,62 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import type { ActionData, PageData } from './$types';
+	import { tick } from 'svelte';
+	import type { PageData } from './$types';
 	import { AVATARS, NAAM_MAX } from '$lib/console/avatars';
+	import { Bewaar } from '$lib/console/bewaar.svelte';
+	import Icoon from '$lib/components/console/Icoon.svelte';
+	import Paneel from '$lib/components/console/Paneel.svelte';
 	import Avatar from '$lib/components/console/Avatar.svelte';
 
-	let { data, form }: { data: PageData; form: ActionData } = $props();
+	let { data }: { data: PageData } = $props();
 
 	let naam = $derived(data.profiel!.naam);
 	let avatar = $derived(data.profiel!.avatar);
-	let bezig = $state(false);
-	const anders = $derived(naam.trim() !== data.profiel!.naam || avatar !== data.profiel!.avatar);
+	const bewaar = new Bewaar();
+	let kiezen = $state(false);
+	let formulier: HTMLFormElement;
+	async function kies(sleutel: string) {
+		avatar = sleutel;
+		await tick();
+		formulier.requestSubmit();
+	}
 </script>
 
 <svelte:head><title>Profiel | M!XUP</title></svelte:head>
 
-<form
-	class="con-pg"
-	method="POST"
-	action="?/bewaar"
-	use:enhance={() => {
-		bezig = true;
-		return async ({ update }) => {
-			await update({ reset: false });
-			bezig = false;
-		};
-	}}
->
+<div class="con-pg">
 	<h1 class="sr-only">Profiel</h1>
-	{#if form?.error}<p class="con-fout" role="alert">{form.error}</p>{/if}
+	{#if bewaar.fout}<p class="con-fout" role="alert">{bewaar.fout}</p>{/if}
 
-	<div class="kop">
-		<span class="ring"><Avatar sleutel={avatar} maat={160} /></span>
+	<form
+		class="kop"
+		method="POST"
+		action="?/bewaar"
+		bind:this={formulier}
+		use:enhance={bewaar.stuur()}
+	>
+		<input type="hidden" name="avatar" value={avatar} />
+		<button
+			type="button"
+			class="ring"
+			aria-label="Kies een andere avatar"
+			onclick={() => (kiezen = true)}><Avatar sleutel={avatar} maat={168} /></button
+		>
 		<div class="velden">
 			<label class="con-sub" for="naam">Naam</label>
 			<input
+				class="con-in"
 				id="naam"
 				name="naam"
 				bind:value={naam}
 				maxlength={NAAM_MAX}
 				autocomplete="off"
 				required
+				onchange={() => formulier.requestSubmit()}
 			/>
 			<div class="knoppen">
-				<button class="con-btn" disabled={bezig || !anders}>
-					{!anders && form?.bewaard ? 'Bewaard' : 'Bewaar'}
+				<button type="button" class="con-btn" onclick={() => (kiezen = true)}>
+					<Icoon naam="users" maat={19} />Kies een avatar
 				</button>
 				<!-- geen vooraf laden: dat zou de host al uitloggen als de muis eroverheen gaat -->
 				<a
@@ -53,22 +66,31 @@
 					data-sveltekit-reload>Uitloggen</a
 				>
 			</div>
+			<p class="con-sub" role="status">
+				{bewaar.bezig ? 'Bewaren…' : bewaar.gelukt ? 'Bewaard' : ''}&nbsp;
+			</p>
 		</div>
-	</div>
+	</form>
 
-	{#each Object.entries(AVATARS) as [groep, lijst] (groep)}
-		<h2>{groep}</h2>
-		<div class="avs" role="radiogroup" aria-label={groep}>
-			{#each lijst as a (a[0])}
-				<label title={a[1]}>
-					<input class="sr-only" type="radio" name="avatar" value={a[0]} bind:group={avatar} />
-					<Avatar sleutel={a[0]} maat={76} />
-					<span class="sr-only">{a[1]}</span>
-				</label>
+	{#if kiezen}
+		<Paneel titel="Avatar" sluit={() => (kiezen = false)} breed {bewaar}>
+			{#each Object.entries(AVATARS) as [groep, lijst] (groep)}
+				<h3>{groep}</h3>
+				<div class="avs" role="group" aria-label={groep}>
+					{#each lijst as a (a[0])}
+						<button
+							type="button"
+							aria-pressed={avatar === a[0]}
+							title={a[1]}
+							aria-label={a[1]}
+							onclick={() => kies(a[0])}><Avatar sleutel={a[0]} maat={76} /></button
+						>
+					{/each}
+				</div>
 			{/each}
-		</div>
-	{/each}
-</form>
+		</Paneel>
+	{/if}
+</div>
 
 <style>
 	.kop {
@@ -79,6 +101,7 @@
 		margin-bottom: 36px;
 	}
 	.ring {
+		cursor: pointer;
 		border-radius: 50%;
 		box-shadow:
 			0 0 0 4px var(--acc),
@@ -89,13 +112,9 @@
 	}
 	#naam {
 		display: block;
-		width: 100%;
 		max-width: 340px;
 		height: 54px;
 		margin: 6px 0 16px;
-		border: 1px solid var(--color-con-line);
-		border-radius: var(--radius-con-sm);
-		background: var(--color-con-sunk);
 		font-size: 20px;
 	}
 	.knoppen {
@@ -104,30 +123,27 @@
 		gap: 10px;
 	}
 	.avs {
+		padding: 6px;
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(76px, max-content));
 		gap: 16px;
 	}
-	.avs label {
+	.avs button {
 		position: relative;
 		border-radius: 50%;
 		cursor: pointer;
 		transition: transform 0.26s var(--ease-con);
 	}
-	.avs label:active {
+	.avs button:active {
 		transform: scale(0.95);
 	}
-	.avs label:has(:checked) {
+	.avs button[aria-pressed='true'] {
 		box-shadow:
 			0 0 0 3px var(--color-con-ground),
 			0 0 0 6px var(--acc);
 	}
-	.avs label:has(:focus-visible) {
-		outline: 2px solid #fff;
-		outline-offset: 7px;
-	}
 	@media (hover: hover) and (pointer: fine) {
-		.avs label:hover {
+		.avs button:hover {
 			transform: translateY(-4px);
 		}
 	}

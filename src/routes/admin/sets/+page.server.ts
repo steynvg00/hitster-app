@@ -1,32 +1,16 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { createAdminClient } from '$lib/server/supabase';
+import { laadSets } from '$lib/server/sets-lijst';
 import { setPresets } from '$lib/presets/setPresets';
+import { LAATST_COOKIE, laatstUit } from '$lib/console/spellen';
 
-export const load: PageServerLoad = async () => {
-	const db = createAdminClient();
-	const [{ data: sets }, { data: challenges }, { data: spelers }] = await Promise.all([
-		db
-			.from('game_sets')
-			.select('id, name, description, status, play_state, team_count, preset_slug, created_at')
-			.order('created_at', { ascending: false }),
-		db.from('set_challenges').select('set_id'),
-		db.from('players').select('set_id').not('set_id', 'is', null)
-	]);
-	const tel = (rijen: { set_id: string | null }[] | null) => {
-		const n: Record<string, number> = {};
-		for (const r of rijen ?? []) if (r.set_id) n[r.set_id] = (n[r.set_id] ?? 0) + 1;
-		return n;
-	};
-	const nChallenges = tel(challenges);
-	const nSpelers = tel(spelers);
-	return {
-		sets: (sets ?? []).map((s) => ({
-			...s,
-			challenge_count: nChallenges[s.id] ?? 0,
-			player_count: nSpelers[s.id] ?? 0
-		}))
-	};
+export const load: PageServerLoad = async ({ cookies }) => {
+	const sets = await laadSets(createAdminClient());
+	const laatst = laatstUit(cookies.get(LAATST_COOKIE))
+		.flatMap((id) => sets.find((s) => s.id === id) ?? [])
+		.slice(0, 3);
+	return { laatst, nieuwste: sets.slice(0, 3) };
 };
 
 export const actions: Actions = {

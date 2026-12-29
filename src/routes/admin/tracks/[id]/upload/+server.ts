@@ -23,7 +23,8 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 	const order_index_num = order_index_raw ? parseInt(order_index_raw, 10) : null;
 	const position = order_index_num != null && !isNaN(order_index_num) ? order_index_num : null;
 	const duration_num = duration_raw ? parseFloat(duration_raw) : null;
-	const duration = duration_num != null && !isNaN(duration_num) && duration_num > 0 ? duration_num : null;
+	const duration =
+		duration_num != null && !isNaN(duration_num) && duration_num > 0 ? duration_num : null;
 
 	const db = createAdminClient();
 
@@ -48,7 +49,9 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 
 	if (uploadError) error(500, `Storage upload failed: ${uploadError.message}`);
 
-	const { data: { publicUrl } } = db.storage.from(BUCKET).getPublicUrl(objectPath);
+	const {
+		data: { publicUrl }
+	} = db.storage.from(BUCKET).getPublicUrl(objectPath);
 
 	const { error: insertError } = await db.from('clips').insert({
 		track_id,

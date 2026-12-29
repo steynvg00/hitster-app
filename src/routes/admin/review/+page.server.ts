@@ -50,9 +50,7 @@ export const load: PageServerLoad = async () => {
 		if (Array.isArray(answers)) {
 			const trackId = rr.track_id;
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			const entry: any = trackId
-				? answers.find((e: any) => e.track_id === trackId)
-				: answers[0];
+			const entry: any = trackId ? answers.find((e: any) => e.track_id === trackId) : answers[0];
 			submitted = entry?.field_values?.[rr.field_name] ?? '—';
 		} else if (answers && typeof answers === 'object') {
 			submitted = (answers as Record<string, string>)[rr.field_name] ?? '—';
@@ -98,10 +96,13 @@ export const actions: Actions = {
 		const newScore = (sub.score ?? 0) + awardPoints;
 
 		// Update submission
-		await db.from('submissions').update({
-			score: newScore,
-			status: 'review_approved'
-		}).eq('id', submissionId);
+		await db
+			.from('submissions')
+			.update({
+				score: newScore,
+				status: 'review_approved'
+			})
+			.eq('id', submissionId);
 
 		// Add points to team
 		if (awardPoints > 0) {

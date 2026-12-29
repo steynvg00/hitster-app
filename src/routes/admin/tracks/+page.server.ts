@@ -178,7 +178,7 @@ export const actions: Actions = {
 		const subgenre = (data.get('subgenre') as string)?.trim() || null;
 
 		if (!artists || artists.length === 0 || !title || isNaN(year)) {
-			return fail(400, { error: 'Artist, title, and year are required' });
+			return fail(400, { error: 'Vul een artiest, titel en jaar in.' });
 		}
 
 		const artist = artists.join(' & ');
@@ -226,7 +226,7 @@ export const actions: Actions = {
 		const subgenre = (data.get('subgenre') as string)?.trim() || null;
 
 		if (!id || !title || isNaN(year)) {
-			return fail(400, { error: 'Title and year are required' });
+			return fail(400, { error: 'Vul een titel en jaar in.' });
 		}
 
 		const { error } = await db
@@ -259,14 +259,14 @@ export const actions: Actions = {
 		const data = await request.formData();
 		const id = data.get('id') as string;
 
-		if (!id) return fail(400, { error: 'Missing track id' });
+		if (!id) return fail(400, { error: 'Deze regel bestaat niet meer.' });
 
 		// Field missing entirely -> treat as an empty list (pre-T2 behavior),
 		// not a malformed payload — the edit form's hidden input is always
 		// present in real usage, so this only guards a hand-crafted request.
 		const artists = parseArtistsJson((data.get('artists_json') as string | null) ?? '[]');
-		if (artists === null) return fail(400, { error: 'Invalid artists payload' });
-		if (artists.length === 0) return fail(400, { error: 'At least one artist is required' });
+		if (artists === null) return fail(400, { error: 'De artiesten kloppen niet.' });
+		if (artists.length === 0) return fail(400, { error: 'Er moet minstens een artiest zijn.' });
 
 		const artist = artists.join(' & ');
 
@@ -282,13 +282,14 @@ export const actions: Actions = {
 		const id = data.get('id') as string;
 		const raw = (data.get('accepted_titles') as string) ?? '';
 
-		if (!id) return fail(400, { error: 'Missing track id' });
+		if (!id) return fail(400, { error: 'Deze regel bestaat niet meer.' });
 
 		const accepted_titles = raw
 			.split('\n')
 			.map((s) => s.trim())
 			.filter(Boolean);
-		if (accepted_titles.length === 0) return fail(400, { error: 'At least one title is required' });
+		if (accepted_titles.length === 0)
+			return fail(400, { error: 'Er moet minstens een titel zijn.' });
 
 		const { error } = await db.from('tracks').update({ accepted_titles }).eq('id', id);
 		if (error) return fail(500, { error: error.message });
@@ -300,7 +301,7 @@ export const actions: Actions = {
 		const data = await request.formData();
 		const id = data.get('id') as string;
 		const confirmed = data.get('confirmed') === '1';
-		if (!id) return fail(400, { error: 'Missing track id' });
+		if (!id) return fail(400, { error: 'Deze regel bestaat niet meer.' });
 
 		if (!confirmed) {
 			const usedInChallenges = await getChallengesUsingTrack(db, id);
@@ -332,7 +333,7 @@ export const actions: Actions = {
 		const position = positionRaw ? parseInt(positionRaw, 10) : null;
 
 		if (!track_id || !type || !storage_path) {
-			return fail(400, { error: 'track_id, type, and URL are required' });
+			return fail(400, { error: 'Kies een nummer, soort en bestand.' });
 		}
 
 		const { error } = await db.from('clips').insert({
@@ -355,8 +356,8 @@ export const actions: Actions = {
 		const name = (data.get('name') as string)?.trim();
 		const source_track_ids_raw = data.get('source_track_ids') as string;
 
-		if (!id) return fail(400, { error: 'Missing id' });
-		if (!name) return fail(400, { error: 'Name is required' });
+		if (!id) return fail(400, { error: 'Deze regel bestaat niet meer.' });
+		if (!name) return fail(400, { error: 'Vul een naam in.' });
 
 		let source_track_ids: string[] = [];
 		try {
@@ -389,7 +390,7 @@ export const actions: Actions = {
 		const data = await request.formData();
 		const mashup_id = (data.get('mashup_id') as string)?.trim();
 		const track_id = (data.get('track_id') as string)?.trim();
-		if (!mashup_id || !track_id) return fail(400, { error: 'Missing mashup_id or track_id' });
+		if (!mashup_id || !track_id) return fail(400, { error: 'Deze regel bestaat niet meer.' });
 		const { data: existing } = await db
 			.from('mashup_sources')
 			.select('sort_order')
@@ -409,7 +410,7 @@ export const actions: Actions = {
 		const db = createAdminClient();
 		const data = await request.formData();
 		const id = (data.get('id') as string)?.trim();
-		if (!id) return fail(400, { error: 'Missing id' });
+		if (!id) return fail(400, { error: 'Deze regel bestaat niet meer.' });
 		const { error } = await db.from('mashup_sources').delete().eq('id', id);
 		if (error) return fail(500, { error: error.message });
 		return { success: true, action: 'removeMashupSource' };
@@ -419,7 +420,7 @@ export const actions: Actions = {
 		const db = createAdminClient();
 		const data = await request.formData();
 		const id = (data.get('id') as string)?.trim();
-		if (!id) return fail(400, { error: 'Missing id' });
+		if (!id) return fail(400, { error: 'Deze regel bestaat niet meer.' });
 		// Fetch audio path before deleting row so we can clean up storage
 		const { data: mashup } = await db
 			.from('mashups')
@@ -438,7 +439,7 @@ export const actions: Actions = {
 		const db = createAdminClient();
 		const data = await request.formData();
 		const id = data.get('id') as string;
-		if (!id) return fail(400, { error: 'Missing clip id' });
+		if (!id) return fail(400, { error: 'Deze regel bestaat niet meer.' });
 
 		const { data: clip } = await db
 			.from('clips')

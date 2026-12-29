@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '$lib/types/database';
 import { TEAM_COLOR_ORDER } from '$lib/server/randomize';
 import { bumpSessionEpoch } from '$lib/server/session-epoch';
+import { standOmTeBewaren } from '$lib/server/uitslagen';
 
 type AdminClient = SupabaseClient<Database>;
 
@@ -58,14 +59,6 @@ async function clearTeamPhotos(
 
 	return errors;
 }
-
-export type LastResultEntry = {
-	rank: number;
-	team_id: string;
-	team_name: string;
-	score: number;
-	photo_url: null;
-};
 
 export type ResetResult = {
 	notFound: boolean;
@@ -146,10 +139,7 @@ export async function resetGameState(
 	if (!gs) return { notFound: true, errors: ['Set not found'] };
 
 	const scopedColors = TEAM_COLOR_ORDER.slice(0, gs.team_count);
-	const { data: teams } = await db
-		.from('teams')
-		.select('id, display_name, score, color')
-		.in('color', scopedColors);
+	const { data: teams } = await db.from('teams').select('id').in('color', scopedColors);
 	const teamIds = (teams ?? []).map((t) => t.id);
 
 	const { data: setChallenges } = await db
@@ -158,15 +148,8 @@ export async function resetGameState(
 		.eq('set_id', setId);
 	const challengeIds = (setChallenges ?? []).map((sc) => sc.challenge_id);
 
-	// Capture rankings BEFORE clearing
-	const sortedTeams = (teams ?? []).sort((a, b) => b.score - a.score);
-	const lastResults: LastResultEntry[] = sortedTeams.map((t, i) => ({
-		rank: i + 1,
-		team_id: t.id,
-		team_name: t.display_name,
-		score: t.score,
-		photo_url: null
-	}));
+	// De stand vastleggen voordat alles leeg gaat. Is er niets gespeeld, dan blijft de vorige staan.
+	const lastResults = await standOmTeBewaren(db, setId);
 
 	// Awaited, error-checked deletes (no fire-and-forget)
 	const run = async (label: string, p: PromiseLike<{ error: { message: string } | null }>) => {
@@ -267,7 +250,7 @@ export async function resetGameState(
 				recap_state: 'pending',
 				assignment_slots: [] as never,
 				assignment_index: 0,
-				last_results: lastResults as never
+				...(lastResults.length ? { last_results: lastResults as never } : {})
 			})
 			.eq('id', setId)
 	);

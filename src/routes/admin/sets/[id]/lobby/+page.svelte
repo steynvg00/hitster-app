@@ -91,14 +91,10 @@
 				{gs.status}
 			</span>
 
-			<form
-				method="POST"
-				action="?/reset"
-				use:enhance
-			>
+			<form method="POST" action="?/reset" use:enhance>
 				<button
 					onclick={(e) => {
-					if (!confirm('Clear all player assignments for this set?')) e.preventDefault();
+						if (!confirm('Clear all player assignments for this set?')) e.preventDefault();
 					}}
 					class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm font-medium text-zinc-400 transition-colors hover:border-zinc-500 hover:text-white"
 				>
