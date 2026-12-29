@@ -88,15 +88,6 @@ export const actions: Actions = {
 		const db = createAdminClient();
 		const setId = (await request.formData()).get('set_id');
 
-		// Er kan er maar één tegelijk open staan: spelers en scores horen bij de actieve set.
-		const { data: alActief } = await db
-			.from('game_sets')
-			.select('name')
-			.eq('status', 'active')
-			.limit(1);
-		if (alActief?.[0])
-			return fail(409, { error: `${alActief[0].name} staat nog open. Sluit die set eerst.` });
-
 		let id = typeof setId === 'string' ? setId : '';
 		if (!id) {
 			const { data: sets } = await db
@@ -110,7 +101,7 @@ export const actions: Actions = {
 		if (!id) return fail(404, { error: 'Er is nog geen set om te openen.' });
 
 		const fout = await openSet(db, id);
-		if (fout) return fail(500, { error: `De set openen lukte niet: ${fout}` });
+		if (fout) return fail(409, { error: fout });
 		return { activated: true };
 	},
 

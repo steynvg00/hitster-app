@@ -1,110 +1,46 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { createAdminClient } from '$lib/server/supabase';
-import { openSet } from '$lib/server/set-openen';
 import { setPresets } from '$lib/presets/setPresets';
 
-export const load: PageServerLoad = async ({ url }) => {
+export const load: PageServerLoad = async () => {
 	const db = createAdminClient();
-
-	const presetFilter = url.searchParams.get('preset') || null;
-	const statusFilter = url.searchParams.get('status') || null;
-	const sort = url.searchParams.get('sort') || 'newest';
-
-	let setsQuery = db.from('game_sets').select('*');
-
-	if (presetFilter === 'custom') {
-		setsQuery = setsQuery.or('preset_slug.is.null,preset_slug.eq.custom');
-	} else if (presetFilter) {
-		setsQuery = setsQuery.eq('preset_slug', presetFilter);
-	}
-
-	if (statusFilter === 'active' || statusFilter === 'inactive') {
-		setsQuery = setsQuery.eq('status', statusFilter);
-	}
-
-	if (sort === 'oldest') {
-		setsQuery = setsQuery.order('created_at', { ascending: true });
-	} else if (sort === 'name_asc') {
-		setsQuery = setsQuery.order('name', { ascending: true });
-	} else if (sort === 'name_desc') {
-		setsQuery = setsQuery.order('name', { ascending: false });
-	} else {
-		setsQuery = setsQuery.order('created_at', { ascending: false });
-	}
-
-	const [{ data: sets }, { data: scRows }, { data: playerRows }] =
-		await Promise.all([
-			setsQuery,
-			db.from('set_challenges').select('set_id'),
-			db.from('players').select('set_id').not('set_id', 'is', null)
-		]);
-
-	const challengeCount: Record<string, number> = {};
-	const playerCount: Record<string, number> = {};
-
-	for (const r of scRows ?? []) challengeCount[r.set_id] = (challengeCount[r.set_id] ?? 0) + 1;
-	for (const r of playerRows ?? []) {
-		if (r.set_id) playerCount[r.set_id] = (playerCount[r.set_id] ?? 0) + 1;
-	}
-
+	const [{ data: sets }, { data: challenges }, { data: spelers }] = await Promise.all([
+		db
+			.from('game_sets')
+			.select('id, name, description, status, play_state, team_count, preset_slug, created_at')
+			.order('created_at', { ascending: false }),
+		db.from('set_challenges').select('set_id'),
+		db.from('players').select('set_id').not('set_id', 'is', null)
+	]);
+	const tel = (rijen: { set_id: string | null }[] | null) => {
+		const n: Record<string, number> = {};
+		for (const r of rijen ?? []) if (r.set_id) n[r.set_id] = (n[r.set_id] ?? 0) + 1;
+		return n;
+	};
+	const nChallenges = tel(challenges);
+	const nSpelers = tel(spelers);
 	return {
 		sets: (sets ?? []).map((s) => ({
 			...s,
-			challenge_count: challengeCount[s.id] ?? 0,
-			player_count: playerCount[s.id] ?? 0
-		})),
-		presetFilter,
-		statusFilter,
-		sort
+			challenge_count: nChallenges[s.id] ?? 0,
+			player_count: nSpelers[s.id] ?? 0
+		}))
 	};
 };
 
 export const actions: Actions = {
-	create: async ({ request, locals }) => {
-		const db = createAdminClient();
-		const formData = await request.formData();
-		const name = (formData.get('name') as string | null)?.trim() ?? '';
-		const description = (formData.get('description') as string | null)?.trim() || null;
-		const team_count = parseInt(formData.get('team_count') as string) || 6;
-		const timer_raw = (formData.get('total_timer_minutes') as string | null)?.trim();
-		const total_timer_seconds = timer_raw ? (parseInt(timer_raw) || 0) * 60 || null : null;
-		const epc_raw = (formData.get('expected_player_count') as string | null)?.trim();
-		const expected_player_count = epc_raw ? parseInt(epc_raw) || null : null;
-
-		if (!name) return fail(400, { error: 'Name is required' });
-		if (team_count < 2 || team_count > 6) return fail(400, { error: 'Team count must be 2–6' });
-
-		const { data, error } = await db
-			.from('game_sets')
-			.insert({
-				name,
-				description,
-				team_count,
-				total_timer_seconds,
-				expected_player_count,
-				status: 'inactive',
-				created_by: locals.user?.id ?? null
-			})
-			.select('id')
-			.single();
-
-		if (error || !data) return fail(500, { error: 'Could not create set' });
-
-		redirect(303, `/admin/sets/${data.id}`);
-	},
-
 	createFromPreset: async ({ request, locals }) => {
 		const db = createAdminClient();
 		const formData = await request.formData();
 		const slug = formData.get('slug') as string;
 		const preset = setPresets.find((p) => p.slug === slug);
 		if (!preset || preset.status !== 'ready') {
-			return fail(400, { error: 'Invalid preset' });
+			return fail(400, { error: 'Deze soort kun je nog niet kiezen.' });
 		}
 
 		const insertData = {
-			name: `New ${preset.name} Game`,
+			name: preset.naam ? `Nieuwe set (${preset.naam})` : 'Nieuwe set',
 			status: 'inactive' as const,
 			play_state: 'joining' as const,
 			team_count: preset.defaults?.team_count ?? 6,
@@ -120,36 +56,8 @@ export const actions: Actions = {
 
 		const { data, error } = await db.from('game_sets').insert(insertData).select('id').single();
 
-		if (error || !data) return fail(500, { error: error?.message ?? 'Could not create set' });
+		if (error || !data) return fail(500, { error: error?.message ?? 'De set maken lukte niet.' });
 
 		redirect(303, `/admin/sets/${data.id}`);
-	},
-
-	toggle: async ({ request }) => {
-		const db = createAdminClient();
-		const formData = await request.formData();
-		const id = formData.get('id') as string;
-		if (!id) return fail(400, { error: 'Missing set id' });
-
-		const { data: gameSet } = await db
-			.from('game_sets')
-			.select('id, status')
-			.eq('id', id)
-			.maybeSingle();
-
-		if (!gameSet) return fail(404, { error: 'Set not found' });
-
-		if (gameSet.status === 'active') {
-			const { error } = await db
-				.from('game_sets')
-				.update({ status: 'inactive', play_state: 'joining' })
-				.eq('id', id);
-			if (error) return fail(500, { error: error.message });
-		} else {
-			const fout = await openSet(db, id);
-			if (fout) return fail(500, { error: fout });
-		}
-
-		return { toggled: id };
 	}
 };

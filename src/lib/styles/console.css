@@ -187,6 +187,107 @@
 	font-weight: 600;
 }
 
+/* invoer */
+.con-in {
+	width: 100%;
+	height: 48px;
+	padding: 0 14px;
+	border: 1px solid var(--color-con-line);
+	border-radius: var(--radius-con-sm);
+	background: #120e30;
+	color: var(--color-con-text);
+	font: inherit;
+	font-size: 16px;
+}
+.con-in::placeholder {
+	color: var(--color-con-muted);
+	opacity: 0.8;
+}
+.con-in:focus {
+	outline: none;
+	border-color: var(--acc);
+}
+.con-in.kort {
+	width: 92px;
+	text-align: center;
+}
+select.con-in {
+	appearance: none;
+	padding-right: 36px;
+	background: #120e30
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23b6bfe2' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")
+		no-repeat right 12px center;
+	cursor: pointer;
+}
+select.con-in.kort {
+	padding: 0 28px 0 12px;
+	background-position: right 8px center;
+}
+/* keuze uit een paar */
+.con-keuze {
+	display: inline-flex;
+	padding: 4px;
+	border-radius: var(--radius-con-btn);
+	background: #120e30;
+}
+.con-keuze button {
+	min-height: 42px;
+	padding: 0 17px;
+	border-radius: calc(var(--radius-con-btn) - 4px);
+	color: var(--color-con-muted);
+	font-size: 14.5px;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background 0.2s;
+}
+.con-keuze button[aria-pressed='true'] {
+	background: var(--color-con-raised);
+	color: var(--color-con-text);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+/* aan of uit */
+.con-schuif {
+	flex: none;
+	position: relative;
+	width: 58px;
+	height: 34px;
+	border-radius: 17px;
+	background: #120e30;
+	box-shadow: inset 0 0 0 1px var(--color-con-line);
+	cursor: pointer;
+	transition: background 0.24s;
+}
+.con-schuif::before {
+	content: '';
+	position: absolute;
+	inset: -6px;
+}
+.con-schuif::after {
+	content: '';
+	position: absolute;
+	top: 4px;
+	left: 4px;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	background: var(--color-con-muted);
+	transition:
+		transform 0.26s var(--ease-con),
+		background 0.24s;
+}
+.con-schuif[aria-checked='true'] {
+	background: var(--acc);
+}
+.con-schuif[aria-checked='true']::after {
+	background: #fff;
+	transform: translateX(24px);
+}
+.con-schuif:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
 @media (max-width: 1000px) {
 	.con {
 		--mb: 92px;

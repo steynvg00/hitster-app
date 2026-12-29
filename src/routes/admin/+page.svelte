@@ -6,6 +6,7 @@
 	import type { ActivityLogRow } from '$lib/types/database';
 	import type { IcoonNaam } from '$lib/console/iconen';
 	import ActivityFeed from '$lib/components/admin/ActivityFeed.svelte';
+	import Banner from '$lib/components/console/Banner.svelte';
 	import Cijfer from '$lib/components/console/Cijfer.svelte';
 	import CodeAchtergrond from '$lib/components/console/CodeAchtergrond.svelte';
 	import Icoon from '$lib/components/console/Icoon.svelte';
@@ -141,99 +142,96 @@
 
 <svelte:head><title>Start | M!XUP</title></svelte:head>
 
-{#snippet code()}<CodeAchtergrond breed />{/snippet}
 {#snippet codeSmal()}<CodeAchtergrond />{/snippet}
 
 <div class="con-pg">
 	<h1 class="sr-only">Start</h1>
 	{#if form?.error}<p class="con-fout" role="alert">{form.error}</p>{/if}
 
-	<section class="banner" style:--acc="#ff5bbd" aria-label="Laatste spel">
-		<Tegel achter={code}>
-			{#if data.activeSet && fase}
-				<span class="con-pil {fase === 'playing' ? 'aan' : 'let-op'}">
-					{fase === 'playing'
-						? 'Spel loopt'
-						: fase === 'joining'
-							? 'Spelers kunnen meedoen'
-							: 'Recap'}
-				</span>
-				<b class="titel">{data.activeSet.name}</b>
-				<span class="uitleg">
-					{aantal(data.activeSet.team_count, 'team', 'teams')}, {aantal(
-						spelers,
-						'speler',
-						'spelers'
-					)}{#if rest !== null}, nog <strong class:krap={rest <= 60}>{tijd(rest)}</strong>{/if}
-				</span>
-				<span class="knoppen">
-					{#if fase === 'joining'}
-						<form method="POST" action="?/startGame" use:enhance={stuur}>
-							<button class="con-btn" disabled={bezig}
-								><Icoon naam="play" maat={19} />Start het spel</button
-							>
-						</form>
-						<a class="con-btn2" href="/admin/sets/{data.activeSet.id}/lobby">Wachtkamer</a>
-						<a class="con-btn2" href="/admin/sets/{data.activeSet.id}">Instellen</a>
-					{:else if fase === 'playing'}
-						<a class="con-btn" href="/admin/live"><Icoon naam="play" maat={19} />Naar het spel</a>
-						<a class="con-btn2" href="/admin/sets/{data.activeSet.id}">Instellen</a>
-						<form bind:this={eindeForm} method="POST" action="?/endGame" use:enhance={stuur}>
-							<button
-								class="con-btn2 gevaar"
-								disabled={bezig}
-								onclick={(e) => {
-									if (!confirm('Het spel nu stoppen? Teams kunnen dan niets meer inleveren.'))
-										e.preventDefault();
-								}}>Stop het spel</button
-							>
-						</form>
-					{:else}
-						<a class="con-btn" href="/admin/sets/{data.activeSet.id}/recap">Open de recap</a>
-					{/if}
-				</span>
-			{:else if laatst || eersteKeer}
-				{@const set = laatst ?? eersteKeer!}
-				<b class="titel">{set.name}</b>
-				<span class="uitleg">
-					{#if laatst}
-						{laatst.gespeeld_op
-							? `Laatst gespeeld op ${dag(laatst.gespeeld_op)}`
-							: 'Laatst gespeeld'}{#if laatst.top[0]}. {laatst.top[0].naam} won{/if}
-					{:else}
-						Nog niet gespeeld
-					{/if}
-				</span>
-				<span class="knoppen">
-					<form method="POST" action="?/runLastSet" use:enhance={stuur}>
-						<input type="hidden" name="set_id" value={set.id} />
+	<Banner label="Laatste spel">
+		{#if data.activeSet && fase}
+			<span class="con-pil {fase === 'playing' ? 'aan' : 'let-op'}">
+				{fase === 'playing'
+					? 'Spel loopt'
+					: fase === 'joining'
+						? 'Spelers kunnen meedoen'
+						: 'Recap'}
+			</span>
+			<b class="titel">{data.activeSet.name}</b>
+			<span class="uitleg">
+				{aantal(data.activeSet.team_count, 'team', 'teams')}, {aantal(
+					spelers,
+					'speler',
+					'spelers'
+				)}{#if rest !== null}, nog <strong class:krap={rest <= 60}>{tijd(rest)}</strong>{/if}
+			</span>
+			<span class="knoppen">
+				{#if fase === 'joining'}
+					<form method="POST" action="?/startGame" use:enhance={stuur}>
+						<button class="con-btn" disabled={bezig}
+							><Icoon naam="play" maat={19} />Start het spel</button
+						>
+					</form>
+					<a class="con-btn2" href="/admin/sets/{data.activeSet.id}/lobby">Wachtkamer</a>
+					<a class="con-btn2" href="/admin/sets/{data.activeSet.id}">Instellen</a>
+				{:else if fase === 'playing'}
+					<a class="con-btn" href="/admin/live"><Icoon naam="play" maat={19} />Naar het spel</a>
+					<a class="con-btn2" href="/admin/sets/{data.activeSet.id}">Instellen</a>
+					<form bind:this={eindeForm} method="POST" action="?/endGame" use:enhance={stuur}>
 						<button
-							class="con-btn"
+							class="con-btn2 gevaar"
 							disabled={bezig}
 							onclick={(e) => {
-								if (
-									laatst &&
-									!confirm(
-										`${laatst.name} opnieuw openen? Alle scores en antwoorden van de vorige keer worden gewist.`
-									)
-								)
+								if (!confirm('Het spel nu stoppen? Teams kunnen dan niets meer inleveren.'))
 									e.preventDefault();
-							}}
+							}}>Stop het spel</button
 						>
-							<Icoon naam="play" maat={19} />{laatst ? 'Speel opnieuw' : 'Speel dit spel'}
-						</button>
 					</form>
-					<a class="con-btn2" href="/admin/sets/{set.id}">Bekijk de set</a>
-				</span>
-			{:else}
-				<b class="titel">Nog geen spel</b>
-				<span class="uitleg">Maak je eerste set, dan staat die hier.</span>
-				<span class="knoppen">
-					<a class="con-btn" href="/admin/sets"><Icoon naam="maak" maat={19} />Maak een set</a>
-				</span>
-			{/if}
-		</Tegel>
-	</section>
+				{:else}
+					<a class="con-btn" href="/admin/sets/{data.activeSet.id}/recap">Open de recap</a>
+				{/if}
+			</span>
+		{:else if laatst || eersteKeer}
+			{@const set = laatst ?? eersteKeer!}
+			<b class="titel">{set.name}</b>
+			<span class="uitleg">
+				{#if laatst}
+					{laatst.gespeeld_op
+						? `Laatst gespeeld op ${dag(laatst.gespeeld_op)}`
+						: 'Laatst gespeeld'}{#if laatst.top[0]}. {laatst.top[0].naam} won{/if}
+				{:else}
+					Nog niet gespeeld
+				{/if}
+			</span>
+			<span class="knoppen">
+				<form method="POST" action="?/runLastSet" use:enhance={stuur}>
+					<input type="hidden" name="set_id" value={set.id} />
+					<button
+						class="con-btn"
+						disabled={bezig}
+						onclick={(e) => {
+							if (
+								laatst &&
+								!confirm(
+									`${laatst.name} opnieuw openen? Alle scores en antwoorden van de vorige keer worden gewist.`
+								)
+							)
+								e.preventDefault();
+						}}
+					>
+						<Icoon naam="play" maat={19} />{laatst ? 'Speel opnieuw' : 'Speel dit spel'}
+					</button>
+				</form>
+				<a class="con-btn2" href="/admin/sets/{set.id}">Bekijk de set</a>
+			</span>
+		{:else}
+			<b class="titel">Nog geen spel</b>
+			<span class="uitleg">Maak je eerste set, dan staat die hier.</span>
+			<span class="knoppen">
+				<a class="con-btn" href="/admin/sets"><Icoon naam="maak" maat={19} />Maak een set</a>
+			</span>
+		{/if}
+	</Banner>
 
 	<div class="con-rij drie">
 		{#each KNOPPEN as k, i (k.href)}
@@ -287,46 +285,11 @@
 </div>
 
 <style>
-	.banner {
-		--pad: 28px;
-		display: grid;
-		margin-bottom: 18px;
-	}
-	.banner :global(.vlak) {
-		min-height: 300px;
-		justify-content: flex-end;
-		align-items: flex-start;
-	}
-	.banner .con-pil {
-		position: absolute;
-		top: 18px;
-		left: 18px;
-	}
-	.titel {
-		max-width: 100%;
-		font: 800 46px/1 var(--font-display);
-		overflow-wrap: anywhere;
-	}
 	.uitleg {
 		display: block;
 		margin-top: 5px;
 		color: #dfe8ff;
 		font-size: 15px;
-	}
-	.uitleg strong {
-		font-variant-numeric: tabular-nums;
-		color: #fff;
-	}
-	.uitleg .krap {
-		color: var(--color-con-danger);
-	}
-	.knoppen {
-		position: relative;
-		z-index: 4;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 10px;
-		margin-top: 18px;
 	}
 	.drie {
 		--c: 3;
@@ -431,15 +394,6 @@
 		}
 	}
 	@media (max-width: 640px) {
-		.banner {
-			--pad: 20px;
-		}
-		.banner :global(.vlak) {
-			min-height: 390px;
-		}
-		.titel {
-			font-size: 36px;
-		}
 		.drie {
 			--c: 1;
 			gap: 12px;
