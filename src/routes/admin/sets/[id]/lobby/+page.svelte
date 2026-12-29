@@ -95,11 +95,11 @@
 				method="POST"
 				action="?/reset"
 				use:enhance
-				onsubmit={(e) => {
-					if (!confirm('Clear all player assignments for this set?')) e.preventDefault();
-				}}
 			>
 				<button
+					onclick={(e) => {
+					if (!confirm('Clear all player assignments for this set?')) e.preventDefault();
+					}}
 					class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm font-medium text-zinc-400 transition-colors hover:border-zinc-500 hover:text-white"
 				>
 					Reset All

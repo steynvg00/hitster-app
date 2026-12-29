@@ -4,6 +4,8 @@
 		/** Met een adres is de hele tegel een link; zonder is het een vlak waar knoppen in kunnen. */
 		href?: string;
 		kantel?: boolean;
+		/** Een vlak dat helemaal uit een knop bestaat, beweegt mee als een link. */
+		knop?: boolean;
 		/** Volgorde bij het binnenkomen. */
 		i?: number;
 		class?: string;
@@ -11,14 +13,22 @@
 		achter?: Snippet;
 		children: Snippet;
 	}
-	let { href, kantel = false, i = 0, class: klas = '', achter, children }: Props = $props();
+	let {
+		href,
+		kantel = false,
+		knop = false,
+		i = 0,
+		class: klas = '',
+		achter,
+		children
+	}: Props = $props();
 </script>
 
 <svelte:element
 	this={href ? 'a' : 'div'}
 	{href}
 	class="tegel {klas}"
-	class:kan={href}
+	class:kan={href || knop}
 	style:--i={i}
 	data-kantel={kantel ? '' : undefined}
 >
@@ -120,7 +130,8 @@
 			opacity: 1;
 		}
 	}
-	.kan:focus-visible {
+	.kan:focus-visible,
+	.kan:has(:focus-visible) {
 		--ly: -7px;
 	}
 	.kan:active {

@@ -1,384 +1,315 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { goto } from '$app/navigation';
-	import type { PageData, ActionData } from './$types';
+	import type { PageData, Snapshot } from './$types';
 	import { setPresets } from '$lib/presets/setPresets';
-	import Modal from '$lib/components/ui/Modal.svelte';
-	import {
-		Sparkles,
-		PartyPopper,
-		Coins,
-		Zap,
-		Mountain,
-		Swords,
-		Trophy,
-		Medal,
-		Dices,
-		FilePlus2
-	} from 'lucide-svelte';
-	import { PackageOpen } from 'lucide-svelte';
+	import { Bewaar } from '$lib/console/bewaar.svelte';
+	import { soortIcoon, soortVan } from '$lib/console/set-soorten';
+	import CodeAchtergrond from '$lib/components/console/CodeAchtergrond.svelte';
+	import Icoon from '$lib/components/console/Icoon.svelte';
+	import Paneel from '$lib/components/console/Paneel.svelte';
+	import Tegel from '$lib/components/console/Tegel.svelte';
 
-	let { data, form }: { data: PageData; form: ActionData } = $props();
+	let { data }: { data: PageData } = $props();
 
-	let modalOpen = $state(false);
-	let creatingSlug = $state<string | null>(null);
-	let togglingId = $state<string | null>(null);
-
-	const readyPresets = setPresets.filter((p) => p.status === 'ready');
-
-	const STATUS_BADGE: Record<string, string> = {
-		inactive: 'bg-zinc-700 text-zinc-300',
-		active: 'bg-green-900/60 text-green-400'
+	const bewaar = new Bewaar();
+	let kiezen = $state(false);
+	let filter = $state({ zoek: '', stand: '', soort: '', volgorde: 'nieuw' });
+	export const snapshot: Snapshot<typeof filter> = {
+		capture: () => $state.snapshot(filter),
+		restore: (v) => (filter = v)
 	};
 
-	const PRESET_BADGE: Record<string, { label: string; cls: string }> = {
-		normal: { label: 'Normal', cls: 'bg-zinc-700 text-zinc-300' },
-		party: { label: 'Party', cls: 'bg-pink-900/60 text-pink-400' },
-		token_shop: { label: 'Token Shop', cls: 'bg-amber-900/60 text-amber-400' },
-		quick_game: { label: 'Quick Game', cls: 'bg-cyan-900/60 text-cyan-400' },
-		marathon: { label: 'Marathon', cls: 'bg-emerald-900/60 text-emerald-400' }
-	};
+	const STANDEN = [
+		['', 'Alle'],
+		['active', 'Open'],
+		['inactive', 'Dicht']
+	];
+	const FASE = { joining: 'Spelers kunnen meedoen', playing: 'Spel loopt', recap: 'Recap' };
+	const soorten = $derived([...new Set(data.sets.map((s) => soortVan(s.preset_slug)))]);
 
-	// S1: icon-badge colour per preset, for the row's icon badge — mirrors the
-	// challenges list's getTypeColor(variant) treatment (a lighter /10-/20
-	// opacity tint, distinct from the pill badge's heavier /60 background).
-	// Same colour FAMILY as PRESET_BADGE above so a preset's icon and its badge
-	// always agree; same custom/unmatched-slug fallback as presetBadge() below.
-	const PRESET_ICON_COLOR: Record<string, string> = {
-		normal: 'bg-zinc-700/40 text-zinc-300',
-		party: 'bg-pink-900/20 text-pink-400',
-		token_shop: 'bg-amber-900/20 text-amber-400',
-		quick_game: 'bg-cyan-900/20 text-cyan-400',
-		marathon: 'bg-emerald-900/20 text-emerald-400'
-	};
-
-	function presetBadge(slug: string | null) {
-		if (!slug || slug === 'custom') return { label: 'Custom', cls: 'bg-zinc-800 text-zinc-400' };
-		return PRESET_BADGE[slug] ?? { label: slug, cls: 'bg-zinc-800 text-zinc-400' };
-	}
-
-	function presetIconColor(slug: string | null): string {
-		if (!slug || slug === 'custom') return 'bg-zinc-800 text-zinc-400';
-		return PRESET_ICON_COLOR[slug] ?? 'bg-zinc-800 text-zinc-400';
-	}
-
-	// Same custom/unmatched-slug fallback as presetBadge(): setPresets' own
-	// 'custom' entry (icon: FilePlus2) always exists, so this never needs a
-	// hardcoded icon-name fallback of its own.
-	function presetIconName(slug: string | null): string {
-		const key = !slug || slug === 'custom' ? 'custom' : slug;
-		return setPresets.find((p) => p.slug === key)?.icon ?? 'FilePlus2';
-	}
-
-	/**
-	 * De iconen die `setPresets` bij naam noemt, als letterlijke map.
-	 *
-	 * Dit was een lookup in een `import * as LucideIcons`-namespace, en juist die
-	 * vorm blokkeerde tree-shaking voor de HELE app (zie de noot in
-	 * $lib/variants.ts). De namen komen uit één gesloten lijst —
-	 * $lib/presets/setPresets.ts — dus een expliciete map dekt ze allemaal, en
-	 * FilePlus2 is dezelfde fallback die presetIconName() al teruggeeft.
-	 */
-	const PRESET_ICONS: Record<string, typeof Sparkles> = {
-		Sparkles,
-		PartyPopper,
-		Coins,
-		Zap,
-		Mountain,
-		Swords,
-		Trophy,
-		Medal,
-		Dices,
-		FilePlus2
-	};
-
-	function getIcon(name: string) {
-		return PRESET_ICONS[name] ?? FilePlus2;
-	}
-
-	function setParam(key: string, value: string) {
-		const u = new URL(location.href);
-		if (value) u.searchParams.set(key, value);
-		else u.searchParams.delete(key);
-		goto(`${u.pathname}${u.search}`, { replaceState: true, noScroll: true });
-	}
-
-	const hasFilters = $derived(!!(data.presetFilter || data.statusFilter));
+	const zichtbaar = $derived.by(() => {
+		const q = filter.zoek.trim().toLowerCase();
+		const l = data.sets.filter(
+			(s) =>
+				(!q || `${s.name} ${s.description ?? ''}`.toLowerCase().includes(q)) &&
+				(!filter.stand || s.status === filter.stand) &&
+				(!filter.soort || soortVan(s.preset_slug).slug === filter.soort)
+		);
+		if (filter.volgorde === 'oud') l.reverse();
+		if (filter.volgorde === 'naam') l.sort((a, b) => a.name.localeCompare(b.name, 'nl'));
+		// een open set staat altijd bovenaan
+		return l.sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active'));
+	});
+	const aantal = (n: number, een: string, meer: string) => `${n} ${n === 1 ? een : meer}`;
+	const wis = () => (filter = { zoek: '', stand: '', soort: '', volgorde: filter.volgorde });
 </script>
 
-<svelte:head>
-	<title>Game Sets — Admin</title>
-</svelte:head>
+<svelte:head><title>Create | M!XUP</title></svelte:head>
 
-<!--
-	S1: sets-page unification. Outer padding, header shape (title+subtitle left,
-	"+ new" button right, same classes as /admin/challenges), and the filter row
-	now match the challenges list's shell. The old layout was p-8 wrapper, a
-	title-only header, a separate full-width dashed "+ Create new gameset"
-	block, and a <section><h2>Your game sets</h2> with filters pushed ml-auto>
-	wrapper around a <table>. None of that structure carries data — it's been
-	flattened to the SAME shape challenges uses. The URL-bound ?preset/?status/
-	?sort wiring, the preset badges, the create Modal, and both empty states
-	are UNCHANGED — only their container/positioning moved.
--->
-<div class="p-6">
-	<div class="mb-6 flex items-center justify-between">
-		<div>
-			<h1 class="text-2xl font-bold text-white">Game Sets</h1>
-			<p class="mt-0.5 text-sm text-zinc-400">Manage rounds and team randomization.</p>
-		</div>
-		<button
-			onclick={() => (modalOpen = true)}
-			class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-zinc-950 transition-colors hover:bg-amber-300"
-		>
-			+ New Set
+{#snippet code()}<CodeAchtergrond />{/snippet}
+{#snippet winterberg()}<img class="beeld" src="/console/treasure-hunt.webp" alt="" />{/snippet}
+{#snippet matrix()}<img class="beeld" src="/console/matrix.webp" alt="" />{/snippet}
+
+<div class="con-pg" style:--acc="#ff5bbd">
+	<h1 class="sr-only">Create</h1>
+
+	<div class="con-rij spellen">
+		<Tegel href="#sets" kantel achter={code}>
+			<b>M!XTER</b>
+			<span class="sub">Raad het nummer, scan de borden</span>
+		</Tegel>
+		<Tegel i={1} achter={winterberg} class="later">
+			<span class="con-pil">Nog niet in de app</span>
+			<b>Treasure Hunt</b>
+			<span class="sub">Reis over het bord en vind de schat</span>
+		</Tegel>
+		<Tegel i={2} achter={matrix} class="later">
+			<span class="con-pil">Nog niet in de app</span>
+			<b>The Matr!x of Madness</b>
+			<span class="sub">Vriendenweekend 2027 in vijf chapters</span>
+		</Tegel>
+	</div>
+
+	<h2 id="sets">Sets van M!XTER</h2>
+	<div class="balk">
+		<input
+			class="con-in zoek"
+			type="search"
+			placeholder="Zoek een set"
+			aria-label="Zoek een set"
+			bind:value={filter.zoek}
+		/>
+		<span class="con-keuze">
+			{#each STANDEN as [w, t] (w)}
+				<button type="button" aria-pressed={filter.stand === w} onclick={() => (filter.stand = w)}
+					>{t}</button
+				>
+			{/each}
+		</span>
+		<select class="con-in" aria-label="Soort" bind:value={filter.soort}>
+			<option value="">Alle soorten</option>
+			{#each soorten as s (s.slug)}<option value={s.slug}>{s.name}</option>{/each}
+		</select>
+		<select class="con-in" aria-label="Volgorde" bind:value={filter.volgorde}>
+			<option value="nieuw">Nieuwste eerst</option>
+			<option value="oud">Oudste eerst</option>
+			<option value="naam">Op naam</option>
+		</select>
+		<button type="button" class="con-btn" onclick={() => (kiezen = true)}>
+			<Icoon naam="plus" maat={19} />Nieuwe set
 		</button>
 	</div>
 
-	{#if form?.error}
-		<div class="mb-4 rounded-lg border border-red-800 bg-red-950 px-4 py-3 text-sm text-red-300">
-			{form.error}
-		</div>
+	{#if zichtbaar.length}
+		<ul class="lijst">
+			{#each zichtbaar as s, i (s.id)}
+				{@const soort = soortVan(s.preset_slug)}
+				{@const Beeld = soortIcoon(soort.icon)}
+				<li>
+					<Tegel href="/admin/sets/{s.id}" i={Math.min(i, 8)}>
+						<span class="ic"><Beeld size={21} /></span>
+						<span class="tekst">
+							<strong>{s.name}</strong>
+							<span class="con-sub">
+								{soort.name}, {aantal(s.team_count, 'team', 'teams')}, {aantal(
+									s.challenge_count,
+									'challenge',
+									'challenges'
+								)}{#if s.player_count}, {aantal(s.player_count, 'speler', 'spelers')}{/if}
+							</span>
+							{#if s.description}<span class="con-sub om">{s.description}</span>{/if}
+						</span>
+						{#if s.status === 'active'}
+							<span class="con-pil {s.play_state === 'playing' ? 'aan' : 'let-op'}">
+								{FASE[s.play_state as keyof typeof FASE] ?? 'Open'}
+							</span>
+						{/if}
+					</Tegel>
+				</li>
+			{/each}
+		</ul>
+	{:else if data.sets.length}
+		<p class="leeg">
+			Geen set gevonden. <button type="button" onclick={wis}>Laat alles zien</button>
+		</p>
+	{:else}
+		<p class="leeg">Er is nog geen set. Maak er een met de knop Nieuwe set.</p>
 	{/if}
 
-	<!-- Filter / sort controls — same row shape as challenges. No search box:
-	     sets never had one, and this is visual alignment, not a new filter. -->
-	<div class="mb-4 flex flex-wrap items-center gap-2">
-		<select
-			value={data.presetFilter ?? ''}
-			onchange={(e) => setParam('preset', (e.target as HTMLSelectElement).value)}
-			class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 focus:border-amber-400 focus:outline-none"
-		>
-			<option value="">All presets</option>
-			{#each readyPresets as p (p.slug)}
-				<option value={p.slug}>{p.name}</option>
+	{#if kiezen}
+		<Paneel titel="Waarmee wil je beginnen?" sluit={() => (kiezen = false)} {bewaar}>
+			{#each setPresets as p (p.slug)}
+				{@const Beeld = soortIcoon(p.icon)}
+				<form method="POST" action="?/createFromPreset" use:enhance={bewaar.stuur()}>
+					<input type="hidden" name="slug" value={p.slug} />
+					<button class="soort" disabled={p.status !== 'ready' || bewaar.bezig > 0}>
+						<span class="ic"><Beeld size={21} /></span>
+						<span class="tekst">
+							<strong>{p.name}</strong>
+							<span class="con-sub">{p.description}</span>
+						</span>
+						{#if p.status === 'ready'}<Icoon naam="right" maat={20} />{:else}
+							<span class="con-pil">Komt later</span>
+						{/if}
+					</button>
+				</form>
 			{/each}
-		</select>
-		<select
-			value={data.statusFilter ?? ''}
-			onchange={(e) => setParam('status', (e.target as HTMLSelectElement).value)}
-			class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 focus:border-amber-400 focus:outline-none"
-		>
-			<option value="">All statuses</option>
-			<option value="active">Active</option>
-			<option value="inactive">Inactive</option>
-		</select>
-		<select
-			value={data.sort}
-			onchange={(e) => setParam('sort', (e.target as HTMLSelectElement).value)}
-			class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 focus:border-amber-400 focus:outline-none"
-		>
-			<option value="newest">Newest first</option>
-			<option value="oldest">Oldest first</option>
-			<option value="name_asc">Name A→Z</option>
-			<option value="name_desc">Name Z→A</option>
-		</select>
-	</div>
-
-	{#if data.sets.length === 0}
-		{#if hasFilters}
-			<!-- Filtered empty state -->
-			<div class="rounded-xl border border-zinc-800 bg-zinc-900 p-12 text-center">
-				<p class="text-sm font-semibold text-zinc-400">No sets match the current filters</p>
-				<a
-					href="/admin/sets"
-					class="mt-3 inline-block rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 transition-colors hover:border-zinc-500 hover:text-white"
-				>
-					Clear filters
-				</a>
-			</div>
-		{:else}
-			<!-- True empty state -->
-			<div class="rounded-xl border border-zinc-800 bg-zinc-900 p-14 text-center">
-				<PackageOpen size={64} class="mx-auto mb-4 text-zinc-700" />
-				<p class="text-base font-bold text-zinc-300">No game sets yet</p>
-				<p class="mt-1 text-sm text-zinc-500">Click "+ New Set" above to get started</p>
-			</div>
-		{/if}
-	{:else}
-		<!-- S1: row style mirrors /admin/challenges' list row (icon badge, title +
-		     badges, meta line, right-aligned actions) — was a <table>. NOT
-		     extracted into a shared row component: the content differs too much
-		     to share cleanly (variant icon/type-badge/plain-status-text/single
-		     meta-line vs preset icon/preset-badge/status-TOGGLE-button/three
-		     numeric counts) — mirrored the container classes/structure instead,
-		     per the same "mirror it" call C2 made for FragmentsEditor/
-		     StandardEditor's clip row. Every existing behaviour is preserved:
-		     row-click nav, the status click-to-toggle (still a form + button,
-		     just restyled to badge sizing), the preset badge, and the
-		     conditional Lobby link. -->
-		<div class="space-y-2">
-			{#each data.sets as s (s.id)}
-				<div
-					role="button"
-					tabindex="0"
-					onclick={() => goto(`/admin/sets/${s.id}`)}
-					onkeydown={(e) => e.key === 'Enter' && goto(`/admin/sets/${s.id}`)}
-					class="flex cursor-pointer items-center gap-4 rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-3 transition-colors hover:border-zinc-700 hover:bg-zinc-800/50"
-				>
-					<div
-						class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {presetIconColor(
-							s.preset_slug
-						)}"
-					>
-						<svelte:component this={getIcon(presetIconName(s.preset_slug))} size={16} />
-					</div>
-
-					<div class="min-w-0 flex-1">
-						<div class="flex items-center gap-2">
-							<span class="font-medium text-white">{s.name}</span>
-							<span
-								class="rounded px-2 py-0.5 text-xs font-medium {presetBadge(s.preset_slug).cls}"
-							>
-								{presetBadge(s.preset_slug).label}
-							</span>
-							<form
-								method="POST"
-								action="?/toggle"
-								use:enhance={() => {
-									togglingId = s.id;
-									return async ({ update }) => {
-										await update();
-										togglingId = null;
-									};
-								}}
-							>
-								<input type="hidden" name="id" value={s.id} />
-								<button
-									type="submit"
-									disabled={togglingId === s.id}
-									onclick={(e) => e.stopPropagation()}
-									class="cursor-pointer rounded px-2 py-0.5 text-xs font-medium transition-opacity hover:opacity-70 disabled:opacity-40 {STATUS_BADGE[
-										s.status
-									] ?? 'bg-zinc-700 text-zinc-300'}"
-									title="Click to toggle"
-								>
-									{togglingId === s.id ? '…' : s.status}
-								</button>
-							</form>
-						</div>
-						<div class="mt-0.5 flex items-center gap-3 text-xs text-zinc-500">
-							{#if s.description}
-								<span class="truncate">{s.description}</span>
-								<span>·</span>
-							{/if}
-							<span>{s.team_count} team{s.team_count !== 1 ? 's' : ''}</span>
-							<span>·</span>
-							<span>{s.challenge_count} challenge{s.challenge_count !== 1 ? 's' : ''}</span>
-							<span>·</span>
-							<span>{s.player_count} player{s.player_count !== 1 ? 's' : ''}</span>
-						</div>
-					</div>
-
-					<a
-						href="/admin/sets/{s.id}"
-						onclick={(e) => e.stopPropagation()}
-						class="shrink-0 rounded px-2 py-1 text-xs font-medium text-amber-400 transition-colors hover:bg-zinc-800 hover:text-amber-300"
-					>
-						Edit
-					</a>
-					{#if s.status === 'active'}
-						<a
-							href="/admin/sets/{s.id}/lobby"
-							onclick={(e) => e.stopPropagation()}
-							class="shrink-0 rounded px-2 py-1 text-xs font-medium text-cyan-400 transition-colors hover:bg-zinc-800 hover:text-cyan-300"
-						>
-							Lobby
-						</a>
-					{/if}
-				</div>
-			{/each}
-		</div>
+		</Paneel>
 	{/if}
 </div>
 
-<!-- Preset picker modal -->
-{#if modalOpen}
-	<Modal title="Choose a preset" onclose={() => (modalOpen = false)}>
-		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-			{#each setPresets as preset (preset.slug)}
-				{#if preset.status === 'ready'}
-					<form
-						method="POST"
-						action="?/createFromPreset"
-						use:enhance={() => {
-							creatingSlug = preset.slug;
-							return async ({ update }) => {
-								creatingSlug = null;
-								modalOpen = false;
-								await update();
-							};
-						}}
-					>
-						<input type="hidden" name="slug" value={preset.slug} />
-						<button
-							type="submit"
-							disabled={creatingSlug !== null}
-							class="group relative flex w-full flex-col items-start gap-3 rounded-xl border border-zinc-700 bg-zinc-900 p-5 text-left transition-all hover:border-amber-400/60 hover:bg-zinc-800 disabled:opacity-60"
-						>
-							<div
-								class="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-800 text-amber-400 transition-colors group-hover:bg-amber-400/10"
-							>
-								{#if creatingSlug === preset.slug}
-									<span class="text-xs text-zinc-400">…</span>
-								{:else}
-									<svelte:component this={getIcon(preset.icon)} size={22} />
-								{/if}
-							</div>
-							<div>
-								<p class="text-sm font-bold text-white">{preset.name}</p>
-								<p class="mt-0.5 text-xs text-zinc-400">{preset.description}</p>
-							</div>
-						</button>
-					</form>
-				{:else}
-					<div
-						class="relative flex cursor-not-allowed flex-col items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950 p-5 opacity-50"
-						title={preset.comingSoonNote}
-					>
-						<span
-							class="absolute top-3 right-3 rounded-full bg-zinc-700 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-zinc-400 uppercase"
-						>
-							Soon
-						</span>
-						<div
-							class="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-800 text-zinc-500"
-						>
-							<svelte:component this={getIcon(preset.icon)} size={22} />
-						</div>
-						<div>
-							<p class="text-sm font-bold text-zinc-400">{preset.name}</p>
-							<p class="mt-0.5 text-xs text-zinc-500">{preset.description}</p>
-						</div>
-					</div>
-				{/if}
-			{/each}
-		</div>
-	</Modal>
-{/if}
-
 <style>
-	:global(.admin-label) {
-		display: block;
-		font-size: 0.75rem;
-		font-weight: 600;
-		color: #a1a1aa;
-		margin-bottom: 0.375rem;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
+	.spellen {
+		--c: 3;
 	}
-	:global(.admin-input) {
+	.spellen :global(.vlak) {
+		min-height: 236px;
+		justify-content: flex-end;
+	}
+	.spellen b {
+		font: 800 30px/1 var(--font-display);
+	}
+	.spellen .sub {
+		margin-top: 6px;
+		color: #dfe8ff;
+		font-size: 14.5px;
+	}
+	.spellen .con-pil {
+		position: absolute;
+		top: 14px;
+		left: 14px;
+	}
+	.beeld {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
 		width: 100%;
-		background: #18181b;
-		border: 1px solid #3f3f46;
-		border-radius: 0.5rem;
-		padding: 0.5rem 0.75rem;
-		color: #f4f4f5;
-		font-size: 0.875rem;
-		transition: border-color 0.15s;
+		height: 100%;
+		object-fit: cover;
+		filter: saturate(0.55) brightness(0.6);
+		mask: linear-gradient(#000 45%, rgba(0, 0, 0, 0.3));
 	}
-	:global(.admin-input:focus) {
-		outline: none;
-		border-color: #fbbf24;
+	#sets {
+		scroll-margin-top: 24px;
+	}
+	.balk {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px;
+		margin-bottom: 18px;
+	}
+	.zoek {
+		flex: 1 1 200px;
+		width: auto;
+	}
+	.balk select {
+		width: auto;
+	}
+	.lijst {
+		display: grid;
+		gap: 12px;
+	}
+	.lijst :global(.vlak) {
+		--pad: 15px 18px;
+		flex-direction: row;
+		align-items: center;
+		gap: 16px;
+	}
+	.ic {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: var(--radius-con-sm);
+		background: color-mix(in srgb, var(--acc) 17%, transparent);
+		color: var(--acc);
+	}
+	.tekst {
+		flex: 1;
+		min-width: 0;
+	}
+	.tekst strong {
+		display: block;
+		font-size: 17.5px;
+		font-weight: 600;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+	}
+	.om {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.leeg {
+		padding: 26px 0;
+		color: var(--color-con-muted);
+	}
+	.leeg button {
+		color: var(--acc);
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	.soort {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		width: 100%;
+		padding: 12px 0;
+		border-top: 1px solid var(--color-con-line);
+		text-align: left;
+		cursor: pointer;
+	}
+	.soort:disabled {
+		opacity: 0.55;
+		cursor: default;
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.soort:not(:disabled):hover strong {
+			color: var(--acc);
+		}
+	}
+	@media (max-width: 640px) {
+		.spellen {
+			--c: 2;
+			gap: 12px;
+		}
+		.spellen > :global(:first-child) {
+			grid-column: 1 / -1;
+		}
+		.spellen :global(.later .vlak) {
+			--pad: 14px;
+			min-height: 170px;
+		}
+		.spellen :global(.later b) {
+			font-size: 23px;
+		}
+		.spellen :global(.later .con-pil) {
+			top: 10px;
+			left: 10px;
+			height: 27px;
+			padding: 0 10px;
+			font-size: 12.5px;
+		}
+		.spellen :global(.later .sub) {
+			display: none;
+		}
+		.balk .con-btn,
+		.balk .con-keuze {
+			flex: 1 1 100%;
+		}
+		.balk .con-keuze button {
+			flex: 1;
+		}
+		.balk select {
+			flex: 1 1 40%;
+		}
+		.lijst :global(.vlak) {
+			flex-wrap: wrap;
+		}
+		.lijst .con-pil {
+			margin-left: 60px;
+		}
 	}
 </style>

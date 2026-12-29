@@ -417,10 +417,12 @@ console.log('\n══ E. De bedrading: post het formulier wat de server leest? �
 // techniek die verify-config-merge-safe part 2 gebruikt voor precies dezelfde
 // soort gat.
 {
-	const svelte = readFileSync('src/routes/admin/sets/[id]/+page.svelte', 'utf8');
+	const svelte = readFileSync('src/lib/components/console/set/Powerup.svelte', 'utf8');
 	const server = readFileSync('src/routes/admin/sets/[id]/+page.server.ts', 'utf8');
 
-	const missing = EARN_FIELDS.filter((f) => !svelte.includes(`name="${f}"`));
+	// De velden worden getekend door één snippet: getal('chance', …) zet name="chance".
+	checkTrue('de snippet zet de veldnaam op de input', svelte.includes('name={veld}'));
+	const missing = EARN_FIELDS.filter((f) => !svelte.includes(`getal('${f}'`));
 	check('elk earn-veld heeft een input in het formulier', missing, []);
 
 	// Eén form voor alle vier, anders staan ze in losse forms: dan is de
@@ -431,7 +433,7 @@ console.log('\n══ E. De bedrading: post het formulier wat de server leest? �
 		.split('<form')
 		.slice(1)
 		.map((b) => b.slice(0, b.indexOf('</form>')));
-	const combined = formBlocks.filter((b) => EARN_FIELDS.every((f) => b.includes(`name="${f}"`)));
+	const combined = formBlocks.filter((b) => EARN_FIELDS.every((f) => b.includes(`getal('${f}'`)));
 	check('precies één form draagt alle vier de velden', combined.length, 1);
 	checkTrue(
 		'en dat is een saveTypeConfig-form',

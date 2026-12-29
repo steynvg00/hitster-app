@@ -6,11 +6,21 @@ import type { LastResultEntry } from '$lib/server/reset';
 type AdminClient = SupabaseClient<Database>;
 
 /**
- * Zet een set open voor spelers en begint met een schone lei: scores op nul en oude pogingen en
- * inzendingen van de challenges weg. Stond er nog een eindstand die niet via "End & reset" was
- * bewaard, dan gaat die eerst naar last_results. Geeft een foutmelding terug, of null.
+ * Zet een set open voor spelers. Er kan er maar een tegelijk open staan. Geeft een foutmelding terug,
+ * of null.
+ *
+ * Standaard met een schone lei: scores op nul en oude pogingen en inzendingen van de challenges weg.
+ * Stond er nog een eindstand die niet via "End & reset" was bewaard, dan gaat die eerst naar
+ * last_results. Met `verder` blijven scores en antwoorden staan, voor een set die per ongeluk dicht ging.
  */
-export async function openSet(db: AdminClient, id: string): Promise<string | null> {
+export async function openSet(
+	db: AdminClient,
+	id: string,
+	{ verder = false }: { verder?: boolean } = {}
+): Promise<string | null> {
+	const { data: open } = await db.from('game_sets').select('name').eq('status', 'active').limit(1);
+	if (open?.[0]) return `${open[0].name} staat nog open. Sluit die set eerst.`;
+
 	const { data: set } = await db
 		.from('game_sets')
 		.select('team_count, expected_player_count, started_at, recap_ranking')
@@ -69,7 +79,8 @@ export async function openSet(db: AdminClient, id: string): Promise<string | nul
 			...(vorige.length ? { last_results: vorige as never } : {})
 		})
 		.eq('id', id);
-	if (error) return error.message;
+	if (error) return `De set openen lukte niet: ${error.message}`;
+	if (verder) return null;
 
 	const uitkomsten = await Promise.all([
 		db.from('teams').update({ score: 0 }).in('color', TEAM_COLOR_ORDER.slice(0, set.team_count)),
@@ -80,5 +91,6 @@ export async function openSet(db: AdminClient, id: string): Promise<string | nul
 				]
 			: [])
 	]);
-	return uitkomsten.find((u) => u.error)?.error?.message ?? null;
+	const mis = uitkomsten.find((u) => u.error)?.error;
+	return mis ? `De set staat open, maar de oude stand wissen lukte niet: ${mis.message}` : null;
 }

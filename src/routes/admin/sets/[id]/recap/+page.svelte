@@ -172,11 +172,11 @@
 					method="POST"
 					action="?/endAndReset"
 					use:enhance
-					onsubmit={(e) => {
-						if (!confirm('End set and clear all player assignments?')) e.preventDefault();
-					}}
 				>
 					<button
+						onclick={(e) => {
+						if (!confirm('End set and clear all player assignments?')) e.preventDefault();
+						}}
 						type="submit"
 						class="rounded-lg bg-green-700 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-green-600"
 					>
@@ -199,16 +199,16 @@
 				method="POST"
 				action="?/resetGame"
 				use:enhance
-				onsubmit={(e) => {
+			>
+				<button
+					onclick={(e) => {
 					if (
 						!confirm(
 							'Reset this game? Player sessions, scores, and submissions will be cleared. Last results will be preserved.'
 						)
 					)
 						e.preventDefault();
-				}}
-			>
-				<button
+					}}
 					type="submit"
 					class="rounded-lg border border-red-800/60 px-4 py-2 text-sm font-semibold text-red-400 transition-colors hover:border-red-700 hover:text-red-300"
 				>

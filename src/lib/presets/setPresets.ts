@@ -1,6 +1,8 @@
 export type SetPreset = {
 	slug: string;
 	name: string;
+	/** In de naam van een nieuwe set; leeg voor een blanco set. */
+	naam: string;
 	description: string;
 	icon: string;
 	status: 'ready' | 'coming_soon';
@@ -11,22 +13,23 @@ export type SetPreset = {
 		powerup_mode?: 'threshold' | 'token_shop';
 		powerup_config?: object;
 	};
-	comingSoonNote?: string;
 };
 
 export const setPresets: SetPreset[] = [
 	{
 		slug: 'normal',
-		name: 'Normal',
-		description: 'Standard game, no powerups',
+		name: 'Gewoon',
+		naam: 'gewoon',
+		description: 'Het spel zonder powerups',
 		icon: 'Sparkles',
 		status: 'ready',
 		defaults: { powerups_enabled: false }
 	},
 	{
 		slug: 'party',
-		name: 'Party',
-		description: 'Random powerup drops at score milestones',
+		name: 'Feest',
+		naam: 'feest',
+		description: 'Willekeurige powerups bij goede scores',
 		icon: 'PartyPopper',
 		status: 'ready',
 		defaults: {
@@ -37,8 +40,9 @@ export const setPresets: SetPreset[] = [
 	},
 	{
 		slug: 'token_shop',
-		name: 'Token Shop',
-		description: 'Earn tokens, spend on powerups',
+		name: 'Token shop',
+		naam: 'token shop',
+		description: 'Verdien tokens en koop powerups',
 		icon: 'Coins',
 		status: 'ready',
 		defaults: {
@@ -58,8 +62,9 @@ export const setPresets: SetPreset[] = [
 	},
 	{
 		slug: 'quick_game',
-		name: 'Quick Game',
-		description: 'Short session, ~5 challenges recommended',
+		name: 'Snel potje',
+		naam: 'snel potje',
+		description: 'Een kwartier, met ongeveer 5 challenges',
 		icon: 'Zap',
 		status: 'ready',
 		defaults: { powerups_enabled: false, total_timer_seconds: 900 }
@@ -67,7 +72,8 @@ export const setPresets: SetPreset[] = [
 	{
 		slug: 'marathon',
 		name: 'Marathon',
-		description: 'Long session, all variants, 15+ challenges',
+		naam: 'marathon',
+		description: 'Een uur, alle soorten, 15 of meer challenges',
 		icon: 'Mountain',
 		status: 'ready',
 		defaults: {
@@ -79,39 +85,40 @@ export const setPresets: SetPreset[] = [
 	{
 		slug: 'battles',
 		name: 'Battles',
-		description: '1v1 or team vs team — first correct answer wins',
+		naam: 'battles',
+		description: 'Team tegen team, het eerste goede antwoord wint',
 		icon: 'Swords',
-		status: 'coming_soon',
-		comingSoonNote: 'Battle mechanic in development'
+		status: 'coming_soon'
 	},
 	{
 		slug: 'tournament',
-		name: 'Tournament',
-		description: 'Bracket-style elimination — last team standing',
+		name: 'Toernooi',
+		naam: 'toernooi',
+		description: 'Afvallen tot er een team over is',
 		icon: 'Trophy',
-		status: 'coming_soon',
-		comingSoonNote: 'Requires Battles to be built first'
+		status: 'coming_soon'
 	},
 	{
 		slug: 'competition',
-		name: 'Competition',
-		description: 'Multi-game series, spans sessions — round-robin or tree',
+		name: 'Competitie',
+		naam: 'competitie',
+		description: 'Meerdere spellen over meerdere avonden',
 		icon: 'Medal',
-		status: 'coming_soon',
-		comingSoonNote: 'Multi-session series support in development'
+		status: 'coming_soon'
 	},
 	{
 		slug: 'chaos',
 		name: 'Chaos',
-		description: 'Random disruption every round — unpredictable rounds',
+		naam: 'chaos',
+		description: 'Elke ronde gebeurt er iets onverwachts',
 		icon: 'Dices',
-		status: 'coming_soon',
-		comingSoonNote: 'Chaos-category powerups in development'
+		status: 'coming_soon'
 	},
 	{
 		slug: 'custom',
-		name: 'Custom',
-		description: 'Start blank and configure everything yourself',
+		name: 'Blanco',
+		naam: '',
+		description: 'Begin leeg en stel alles zelf in',
 		icon: 'FilePlus2',
 		status: 'ready',
 		defaults: {}
