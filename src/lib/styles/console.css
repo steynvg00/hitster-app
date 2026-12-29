@@ -1,0 +1,225 @@
+/* Console van de host (/admin). Tokens (--color-con-*) staan in src/routes/layout.css.
+   Alles hangt onder .con, zodat de spelerspagina's hier niets van merken. */
+
+.con {
+	--acc: #00e5ff;
+	--mb: 100px;
+	position: relative;
+	isolation: isolate;
+	display: grid;
+	grid-template-columns: var(--mb) minmax(0, 1fr);
+	min-height: 100dvh;
+	background: var(--color-con-ground);
+	color: var(--color-con-text);
+	color-scheme: dark;
+	font-family: var(--font-ui);
+	line-height: 1.45;
+	transition: grid-template-columns 0.34s var(--ease-con);
+
+	/* De bestaande pagina's zijn gemaakt met de grijstinten van Tailwind. Hier krijgen die de kleuren van
+	   de console, dus ze passen erbij zonder dat elke pagina herschreven is. */
+	--color-zinc-950: #17123a;
+	--color-zinc-900: #241c50;
+	--color-zinc-800: #352a70;
+	--color-zinc-700: #4a3d8f;
+	--color-zinc-600: #8790bd;
+	--color-zinc-500: #a0a9d2;
+	--color-zinc-400: #b6bfe2;
+	--color-zinc-300: #cfd8f3;
+	--color-zinc-200: #dfe8fb;
+	--color-zinc-100: #eef5ff;
+}
+.con.mop {
+	--mb: 236px;
+}
+.con > aside {
+	position: sticky;
+	top: 0;
+	z-index: 40;
+	height: 100dvh;
+}
+.con > main {
+	min-width: 0;
+}
+.con-gloed {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: -1;
+	height: 620px;
+	opacity: 0.15;
+	pointer-events: none;
+	background: radial-gradient(45% 100% at 55% 0, var(--acc), transparent);
+}
+.con :focus-visible {
+	outline: 2px solid var(--acc);
+	outline-offset: 3px;
+}
+
+/* bouwstenen */
+.con-pg {
+	width: 100%;
+	max-width: 1120px;
+	margin: 0 auto;
+	padding: 24px clamp(16px, 3vw, 36px) 40px;
+}
+.con-pg h2 {
+	margin: 30px 0 13px;
+	font: 800 25px/1.03 var(--font-display);
+}
+.con-pg > h2:first-child {
+	margin-top: 0;
+}
+.con-rij {
+	display: grid;
+	grid-template-columns: repeat(var(--c, 2), minmax(0, 1fr));
+	gap: 16px;
+}
+.con-sub {
+	display: block;
+	margin-top: 4px;
+	color: var(--color-con-muted);
+	font-size: 14.5px;
+}
+.con-btn,
+.con-btn2 {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 9px;
+	min-width: max-content;
+	height: 50px;
+	padding: 0 22px;
+	border-radius: var(--radius-con-btn);
+	font-size: 15.5px;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	transition:
+		transform 0.26s var(--ease-con),
+		background 0.2s,
+		opacity 0.2s;
+}
+.con-btn {
+	background: var(--acc);
+	color: var(--color-con-on-accent);
+	font-weight: 700;
+	box-shadow:
+		0 2px 3px rgba(6, 3, 24, 0.35),
+		0 10px 22px -6px color-mix(in srgb, var(--acc) 55%, transparent),
+		inset 0 1px 0 rgba(255, 255, 255, 0.6),
+		inset 0 -2px 0 rgba(0, 0, 0, 0.16);
+}
+.con-btn2 {
+	background: var(--color-con-raised);
+	color: var(--color-con-text);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.con-btn:active,
+.con-btn2:active {
+	transform: scale(0.96);
+	transition-duration: 0.11s;
+}
+.con-btn:disabled,
+.con-btn2:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+.con-btn2.gevaar {
+	color: var(--color-con-danger);
+}
+@media (hover: hover) and (pointer: fine) {
+	.con-btn2:hover {
+		background: #43368a;
+	}
+}
+.con-pil {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	height: 32px;
+	padding: 0 13px;
+	border-radius: 16px;
+	background: #120e30;
+	color: var(--color-con-muted);
+	font-size: 14px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+.con-pil::before {
+	content: '';
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: currentColor;
+}
+.con-pil.aan {
+	color: var(--color-con-ok);
+}
+.con-pil.let-op {
+	color: var(--color-con-warn);
+}
+.con-fout {
+	margin-bottom: 18px;
+	padding: 13px 18px;
+	border-radius: var(--radius-con-btn);
+	background: #4a1530;
+	color: #ffd5da;
+}
+/* regel in een lijst: naam en uitleg links, knop rechts */
+.con-regel {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px 20px;
+	flex-wrap: wrap;
+	padding: 14px 0;
+	border-top: 1px solid var(--color-con-line);
+}
+.con-regel > :first-child {
+	flex: 1 1 240px;
+}
+.con-regel strong {
+	display: block;
+	font-size: 16.5px;
+	font-weight: 600;
+}
+
+@media (max-width: 1000px) {
+	.con {
+		--mb: 92px;
+	}
+	.con.mop {
+		--mb: 226px;
+	}
+}
+@media (max-width: 640px) {
+	.con,
+	.con.mop {
+		grid-template-columns: minmax(0, 1fr);
+		padding-bottom: calc(76px + env(safe-area-inset-bottom));
+	}
+	.con.met-terug {
+		padding-bottom: calc(136px + env(safe-area-inset-bottom));
+	}
+	.con > aside {
+		position: fixed;
+		inset: auto 0 0;
+		height: auto;
+	}
+	.con-pg {
+		padding-top: 16px;
+	}
+}
+.con.rustig *,
+.con.rustig *::before,
+.con.rustig *::after {
+	animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+	.con {
+		transition: none;
+	}
+}

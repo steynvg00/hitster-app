@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { createAdminClient } from '$lib/server/supabase';
-import { generateAssignmentSlots, TEAM_COLOR_ORDER } from '$lib/server/randomize';
+import { openSet } from '$lib/server/set-openen';
 import { setPresets } from '$lib/presets/setPresets';
 
 export const load: PageServerLoad = async ({ url }) => {
@@ -133,7 +133,7 @@ export const actions: Actions = {
 
 		const { data: gameSet } = await db
 			.from('game_sets')
-			.select('id, status, team_count, expected_player_count')
+			.select('id, status')
 			.eq('id', id)
 			.maybeSingle();
 
@@ -146,52 +146,8 @@ export const actions: Actions = {
 				.eq('id', id);
 			if (error) return fail(500, { error: error.message });
 		} else {
-			let assignment_slots: string[] = [];
-			if (gameSet.expected_player_count && gameSet.expected_player_count > 0) {
-				assignment_slots = await generateAssignmentSlots(
-					db,
-					gameSet.expected_player_count,
-					gameSet.team_count
-				);
-			}
-
-			// Get challenge IDs for this set so we can clear stale attempts/submissions
-			const { data: scRows } = await db
-				.from('set_challenges')
-				.select('challenge_id')
-				.eq('set_id', id);
-			const challengeIds = (scRows ?? []).map((r) => r.challenge_id);
-
-			// Scoped team colors for this set
-			const scopedColors = TEAM_COLOR_ORDER.slice(0, gameSet.team_count);
-
-			const { error } = await db
-				.from('game_sets')
-				.update({
-					status: 'active',
-					play_state: 'joining',
-					started_at: new Date().toISOString(),
-					ended_at: null,
-					recap_state: 'pending',
-					recap_ranking: [] as never,
-					recap_reveal_index: 0,
-					battle_reveal_index: 0,
-					assignment_slots: assignment_slots as never,
-					assignment_index: 0
-				})
-				.eq('id', id);
-			if (error) return fail(500, { error: error.message });
-
-			// Reset team scores and clear stale game data in parallel
-			await Promise.all([
-				db.from('teams').update({ score: 0 }).in('color', scopedColors),
-				...(challengeIds.length > 0
-					? [
-							db.from('challenge_attempts').delete().in('challenge_id', challengeIds),
-							db.from('submissions').delete().in('challenge_id', challengeIds)
-						]
-					: [])
-			]);
+			const fout = await openSet(db, id);
+			if (fout) return fail(500, { error: fout });
 		}
 
 		return { toggled: id };

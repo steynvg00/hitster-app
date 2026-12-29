@@ -1,7 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { createAdminClient } from '$lib/server/supabase';
-import { generateAssignmentSlots } from '$lib/server/randomize';
+import { laadGespeeld } from '$lib/server/gespeeld';
+import { openSet } from '$lib/server/set-openen';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const db = createAdminClient();
@@ -34,6 +35,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		db.from('activity_log').select('*').order('created_at', { ascending: false }).limit(10),
 		db.from('teams').select('id, display_name, color')
 	]);
+	const gespeeld = await laadGespeeld(db, teams ?? []);
 
 	const activeSet = activeSets?.[0] ?? null;
 
@@ -66,6 +68,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 				}
 			: null,
 		lastInactiveSet: lastInactive?.[0] ?? null,
+		gespeeld,
 		recentActivity: recentActivity ?? [],
 		teams: teams ?? [],
 		user: {
@@ -80,45 +83,34 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	runLastSet: async () => {
+	// Zonder set_id: de set die het laatst is gemaakt (zo deed het oude dashboard het).
+	runLastSet: async ({ request }) => {
 		const db = createAdminClient();
+		const setId = (await request.formData()).get('set_id');
 
-		const { data: sets } = await db
+		// Er kan er maar één tegelijk open staan: spelers en scores horen bij de actieve set.
+		const { data: alActief } = await db
 			.from('game_sets')
-			.select('id, team_count, expected_player_count')
-			.eq('status', 'inactive')
-			.order('created_at', { ascending: false })
+			.select('name')
+			.eq('status', 'active')
 			.limit(1);
+		if (alActief?.[0])
+			return fail(409, { error: `${alActief[0].name} staat nog open. Sluit die set eerst.` });
 
-		const gameSet = sets?.[0];
-		if (!gameSet) return fail(404, { error: 'No inactive set found' });
-
-		let assignment_slots: string[] = [];
-		if (gameSet.expected_player_count && gameSet.expected_player_count > 0) {
-			assignment_slots = await generateAssignmentSlots(
-				db,
-				gameSet.expected_player_count,
-				gameSet.team_count
-			);
+		let id = typeof setId === 'string' ? setId : '';
+		if (!id) {
+			const { data: sets } = await db
+				.from('game_sets')
+				.select('id')
+				.eq('status', 'inactive')
+				.order('created_at', { ascending: false })
+				.limit(1);
+			id = sets?.[0]?.id ?? '';
 		}
+		if (!id) return fail(404, { error: 'Er is nog geen set om te openen.' });
 
-		const { error } = await db
-			.from('game_sets')
-			.update({
-				status: 'active',
-				play_state: 'joining',
-				started_at: new Date().toISOString(),
-				ended_at: null,
-				recap_state: 'pending',
-				recap_ranking: [] as never,
-				recap_reveal_index: 0,
-				battle_reveal_index: 0,
-				assignment_slots: assignment_slots as never,
-				assignment_index: 0
-			})
-			.eq('id', gameSet.id);
-
-		if (error) return fail(500, { error: 'Could not activate set' });
+		const fout = await openSet(db, id);
+		if (fout) return fail(500, { error: `De set openen lukte niet: ${fout}` });
 		return { activated: true };
 	},
 
