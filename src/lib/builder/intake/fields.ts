@@ -8,7 +8,7 @@
  *   summary    korte tekst voor het controlescherm
  *   media      'image' | 'audio': het antwoord is een bestand (de server
  *              verwerkt en bewaart het; validate kijkt dan alleen naar extra's)
- *   fact       wat er naar de challenges gaat (familie_person_facts)
+ *   fact       wat een latere vraag-bouwsteen uit dit antwoord haalt
  *
  * De weergave per type staat los hiervan in views.ts (Svelte).
  */
@@ -433,7 +433,7 @@ export function summarize(f: Field, v: unknown, ctx: Ctx): string {
 	}
 }
 
-/** Wat naar familie_person_facts gaat (alleen velden met `fact`). */
+/** Wat een vraag-bouwsteen uit een antwoord haalt (alleen velden met `fact`). */
 export function factOf(
 	f: Field,
 	stored: unknown

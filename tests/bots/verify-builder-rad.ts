@@ -2,8 +2,8 @@
 //
 //   npm run bots:verify-builder-rad
 //
-// Draait migraties 0083–0086 (twee keer: herhaalbaarheid) op een WEGWERP-
-// Postgres (tests/bots/familie-pg.ts) en daarna de ECHTE code
+// Draait migraties 0083 + 0084 (twee keer: herhaalbaarheid) op een WEGWERP-
+// Postgres (tests/bots/builder-pg.ts) en daarna de ECHTE code
 // (src/lib/builder/rad/spin.ts, src/lib/server/builder/spins.ts) als
 // service_role. Er wordt NIETS in Supabase gedraaid.
 //
@@ -45,16 +45,13 @@ import {
 	secureRandom,
 	spinWheel
 } from '../../src/lib/server/builder/spins.ts';
-import { createGame } from '../../src/lib/server/familie/turns.ts';
-import { createPg, rpcClient, rpcClientAsync } from './familie-pg.ts';
+import { createGame, setPhase } from '../../src/lib/server/builder/kern.ts';
+import { createPg, rpcClient, rpcClientAsync } from './builder-pg.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const MIGRATIONS = [
-	'0083_familie_console.sql',
-	'0084_familie_challenges.sql',
-	'0085_familie_formulier.sql',
-	'0086_builder_rad.sql'
-].map((f) => join(ROOT, 'supabase', 'migrations', f));
+const MIGRATIONS = ['0083_builder_kern.sql', '0084_builder_rad.sql'].map((f) =>
+	join(ROOT, 'supabase', 'migrations', f)
+);
 
 type Check = { name: string; pass: boolean; detail: string };
 const checks: Check[] = [];
@@ -65,6 +62,7 @@ function check(name: string, pass: boolean, detail = '') {
 function section(t: string) {
 	console.log(`\n── ${t}`);
 }
+const HOST = '11111111-1111-4111-8111-111111111111';
 const mod = (a: number) => ((a % 360) + 360) % 360;
 
 async function main() {
@@ -177,19 +175,28 @@ async function main() {
 	check('builder_spins zit in de realtime-publicatie', pub === '1', pub);
 
 	const created = await createGame(db, {
+		host: HOST,
+		type: 'winterberg',
 		name: 'Winterberg',
-		captains: {
-			'kahler-asten': 'Johan',
-			bremberg: 'Coby',
-			surenberg: 'Sjoerd',
-			poppenberg: 'Martijn'
-		},
-		createdBy: null
+		teams: [
+			{ slug: 'kahler-asten', name: 'Kahler Asten' },
+			{ slug: 'bremberg', name: 'Bremberg' },
+			{ slug: 'surenberg', name: 'Sürenberg' },
+			{ slug: 'poppenberg', name: 'Poppenberg' }
+		]
 	});
-	const gameId = created.gameId!;
+	const gameId = created.ok ? created.game_id : '';
 	check('spel aangemaakt', created.ok);
+	const early = await spinWheel(db, { gameId, wheel: RAD_GEWOON, power: 0.5 });
+	check(
+		'draaien kan pas als het spel loopt (klaar → geweigerd)',
+		!early.ok && early.reason === 'not_found'
+	);
+	const ph =
+		(await setPhase(db, HOST, gameId, 'open')).ok && (await setPhase(db, HOST, gameId, 'bezig')).ok;
+	check('spel open en gestart', ph);
 	const teamId = pg.sql(
-		`SELECT id FROM familie_teams WHERE game_id = '${gameId}' AND slug = 'bremberg';`
+		`SELECT id FROM builder_teams WHERE game_id = '${gameId}' AND slug = 'bremberg';`
 	).out;
 
 	for (const role of ['anon', 'authenticated']) {

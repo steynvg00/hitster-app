@@ -1,11 +1,11 @@
 /**
  * Game builder · spraakopnames uit het formulier: bewaren en tonen.
  *
- * Zelfde opzet als de foto's (src/lib/server/familie/photos.ts):
+ * Zelfde opzet als de foto's (src/lib/server/builder/photos.ts):
  *   bewaren  onder een willekeurige naam (32 hex + extensie) in de privé-
  *            bucket builder-media. In de database staat `audio:<naam>`.
  *   tonen    alleen via een ondertekende, kortlevende URL
- *            /familie/media/<hex>.<ext>.<exp>.<sig>; anders 403.
+ *            /spel/media/<hex>.<ext>.<exp>.<sig>; anders 403.
  *
  * Het bestand wordt niet hercodeerd (geen ffmpeg op Vercel); we controleren
  * het type aan de eerste bytes en de grootte. Audio bevat geen GPS of foto's.
@@ -70,7 +70,7 @@ export function signMediaUrl(name: string, secret: string, now = Date.now()): st
 	if (!NAME.test(name)) throw new Error('ongeldige objectnaam');
 	const exp = (Math.floor(now / BLOCK_MS) + 2) * BLOCK_MS;
 	const payload = `${name}.${exp.toString(36)}`;
-	return `/familie/media/${payload}.${mac(secret, payload)}`;
+	return `/spel/media/${payload}.${mac(secret, payload)}`;
 }
 
 export function verifyMediaToken(token: string, secret: string, now = Date.now()): string | null {

@@ -1,11 +1,11 @@
 /**
  * Intakeformulieren voor Winterberg 2027.
  *
- *   FAMILIE_INTAKE  het echte formulier achter /familie/formulier/[token]:
- *                   dezelfde twee vragen als het formulier uit 0085 (kinderfoto
- *                   en stopzin), zodat de challenges ze blijven vinden. De echte
+ *   FAMILIE_INTAKE  het Winterberg-formulier (setup.intake.form = "familie"),
+ *                   achter /spel/formulier/[token]: twee vragen (kinderfoto
+ *                   en stopzin). De echte
  *                   vragen komen later; ze erbij zetten = hier een regel.
- *   DEMO_INTAKE     alle 28 veldtypes, voor /familie/voorbeeld/formulier.
+ *   DEMO_INTAKE     alle 28 veldtypes, voor /spel/voorbeeld/formulier.
  *                   De vragen zijn VOORBEELDEN.
  */
 import type { IntakeConfig } from './types.ts';

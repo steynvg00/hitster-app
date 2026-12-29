@@ -1,7 +1,8 @@
 /**
- * Game builder · het intakeformulier, server-side (migratie 0087).
+ * Game builder · het intakeformulier, server-side (migratie 0085).
  *
- * Toegang UITSLUITEND via het token uit de link (64 hex), zoals in 0085.
+ * Toegang UITSLUITEND via het token uit de uitnodigingslink (64 hex,
+ * builder_invites.token).
  *
  *   openIntake     wie ben ik, open of dicht, MIJN antwoorden (media als
  *                  ondertekende URL), waar was ik, de namen in het spel
@@ -10,7 +11,7 @@
  *                  verwerkt foto's (sharp, zonder metadata) en opnames, en
  *                  ruimt een vervangen bestand op
  *   submitIntake   versturen; weigert als er een verplicht antwoord mist
- *   intakeProgress spelleider: per persoon alleen hoeveel en verstuurd ja/nee
+ *   intakeProgress host: per persoon alleen hoeveel en verstuurd ja/nee
  *
  * Er wordt nooit een antwoord gelogd.
  *
@@ -18,7 +19,6 @@
  * zodat tests/bots/verify-builder-intake.ts deze code direct kan draaien.
  */
 import {
-	factOf,
 	isEmpty,
 	isMedia,
 	requiredIds,
@@ -26,7 +26,6 @@ import {
 	type Ctx
 } from '../../builder/intake/fields.ts';
 import type { Field, IntakeConfig, IntakeView } from '../../builder/intake/types.ts';
-import type { TeamSlug } from '../../familie/types.ts';
 import {
 	newObjectName,
 	objectNameOf,
@@ -34,8 +33,8 @@ import {
 	processPhoto,
 	storedValue,
 	type PhotoStore
-} from '../familie/photos.ts';
-import type { RpcClient } from '../familie/turns.ts';
+} from './photos.ts';
+import type { RpcClient } from './rpc.ts';
 import {
 	AUDIO_TYPES,
 	audioNameOf,
@@ -170,7 +169,6 @@ export async function saveAnswer(
 
 	const ctx: Ctx = { people: row.people ?? [], selfId: row.person_id };
 	let stored: Stored | null = null;
-	let fact: { kind: string; value: string } | null = null;
 	const uploaded: { kind: 'photo' | 'audio'; name: string }[] = [];
 	const undo = async () => {
 		for (const u of uploaded)
@@ -191,7 +189,6 @@ export async function saveAnswer(
 			}
 			uploaded.push({ kind: 'photo', name });
 			stored = { media: storedValue(name) };
-			fact = factOf(field, stored);
 		} else if (media === 'audio') {
 			const v = validateField(field, input.value, ctx);
 			if (!v.ok) return { ok: false, reason: 'bad_input', message: v.message };
@@ -210,7 +207,6 @@ export async function saveAnswer(
 			if (!v.ok) return { ok: false, reason: 'bad_input', message: v.message };
 			if (isEmpty(v.value)) return { ok: false, reason: 'bad_input' };
 			stored = { v: v.value };
-			fact = factOf(field, v.value);
 		}
 	}
 
@@ -221,7 +217,6 @@ export async function saveAnswer(
 		p_mode: input.mode,
 		p_answer: stored,
 		p_position: position,
-		p_fact: fact,
 		p_required: requiredIds(config)
 	});
 	const r = data as { ok: boolean; reason?: SaveReason; previous?: Stored | null } | null;
@@ -270,13 +265,13 @@ export async function submitIntake(
 
 export type IntakeProgress = {
 	name: string;
-	team_slug: TeamSlug | null;
+	team_slug: string | null;
 	token: string | null;
 	answered: number;
 	submitted: boolean;
 };
 
-/** Spelleider: per persoon alleen naam, team, link, hoeveel beantwoord en verstuurd. */
+/** Host: per uitgenodigde vriend alleen naam, team, link, hoeveel beantwoord en verstuurd. */
 export async function intakeProgress(
 	db: RpcClient,
 	gameId: string,

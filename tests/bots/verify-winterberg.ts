@@ -10,9 +10,9 @@
 //      bord van 2026-12-19: nooit negatieve munten, een lootbox nooit twee
 //      keer, de winnaar had de sleutel en stond op de schattegel, en het
 //      openbare deel (TV) verraadt nooit kaarten, schattegel of vlag
-//   D  migratie 0088 op een wegwerp-Postgres: rechten (TV leest alleen het
-//      openbare deel), versiecontrole (twee iPads tegelijk → één wint),
-//      en het rad (applySpin) zet precies één wheel-actie
+//
+// De database-kant (spelstand in builder_state, rad-effecten) komt terug als
+// Winterberg op de kern wordt gezet; de regels liggen dan vast.
 
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -29,7 +29,7 @@ import {
 	type Action,
 	type Ctx,
 	type GameState
-} from '../../src/lib/familie/winterberg/engine.ts';
+} from '../../src/lib/builder/winterberg/engine.ts';
 import {
 	DEFAULTS,
 	STUKKEN,
@@ -38,22 +38,13 @@ import {
 	prijs,
 	uitslag,
 	type Board
-} from '../../src/lib/familie/winterberg/regels.ts';
+} from '../../src/lib/builder/winterberg/regels.ts';
 import { RAD_START, WINTERBERG_RADEREN } from '../../src/lib/builder/rad/winterberg.ts';
 import type { Effect } from '../../src/lib/builder/rad/types.ts';
-import { applySpin, spinWheel } from '../../src/lib/server/builder/spins.ts';
-import { createGame } from '../../src/lib/server/familie/turns.ts';
-import {
-	act,
-	loadWinterberg,
-	startWinterberg,
-	wheelHandlers
-} from '../../src/lib/server/familie/winterberg.ts';
-import { createPg, rpcClient, rpcSql } from './familie-pg.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BOARD: Board = JSON.parse(
-	readFileSync(join(ROOT, 'src/lib/familie/winterberg/bord-2026-12-19.json'), 'utf8')
+	readFileSync(join(ROOT, 'src/lib/builder/winterberg/bord-2026-12-19.json'), 'utf8')
 );
 const TEAMS = [
 	{ slug: 'kahler-asten', name: 'Kahler Asten' },
@@ -564,111 +555,8 @@ function distTo(board: Board, goals: Set<string>): Record<string, number> {
 	return d;
 }
 
-async function database() {
-	section('D · migratie 0088 en de database');
-	const pg = createPg();
-	const boot = pg.boot();
-	if (!boot.ok) {
-		check('Postgres starten', false, boot.err);
-		return;
-	}
-	for (const round of [1, 2]) {
-		const bad = [
-			'0083_familie_console.sql',
-			'0086_builder_rad.sql',
-			'0088_winterberg_spelstand.sql'
-		]
-			.map((f) => pg.applyFile(join(ROOT, 'supabase', 'migrations', f)))
-			.find((x) => !x.ok);
-		check(`migraties 0083 + 0086 + 0088 (ronde ${round})`, !bad, bad?.err.slice(0, 300) ?? '');
-		if (bad) return;
-	}
-	const db = rpcClient(pg);
-	const g = await createGame(db, {
-		name: 'Winterberg',
-		captains: { 'kahler-asten': 'A', bremberg: 'B', surenberg: 'C', poppenberg: 'D' },
-		createdBy: null
-	});
-	const gameId = g.gameId!;
-	const ctx = seeded(7);
-	const st = await startWinterberg(db, gameId, BOARD, TEAMS, {}, ctx);
-	check('nieuw spel bewaard als versie 1', st.ok && st.version === 1);
-	const again = await startWinterberg(db, gameId, BOARD, TEAMS, {}, ctx);
-	check('tweede keer starten: conflict (stand blijft)', !again.ok && again.reason === 'conflict');
-	for (const role of ['anon', 'authenticated']) {
-		const s1 = pg.sql('SELECT count(*) FROM winterberg_state;', role);
-		const s2 = pg.sql('SELECT count(*) FROM winterberg_events;', role);
-		const f1 = pg.sql(rpcSql('winterberg_load', { p_game_id: gameId }), role);
-		check(
-			`${role}: geheime stand, geschiedenis en laden niet bereikbaar`,
-			!s1.ok && !s2.ok && !f1.ok
-		);
-		const pub = pg.sql(
-			`SELECT view::text FROM winterberg_public WHERE game_id = '${gameId}';`,
-			role
-		);
-		check(
-			`${role}: openbare stand leesbaar en zonder geheimen`,
-			pub.ok && pub.out.includes('"coins"') && !/secret-|skill-|vlag|t36_1/.test(pub.out),
-			pub.err
-		);
-	}
-	const a1 = await act(db, gameId, 1, { t: 'start_turn' }, ctx);
-	check('actie op de juiste versie: versie 2', a1.ok && a1.version === 2);
-	const stale = await act(db, gameId, 1, { t: 'start_turn' }, ctx);
-	check(
-		'actie op een oude versie (tweede iPad): conflict, niets dubbel',
-		!stale.ok && stale.reason === 'conflict'
-	);
-	const both = await Promise.all([
-		act(db, gameId, 2, { t: 'end_turn' }, ctx),
-		act(db, gameId, 2, { t: 'end_turn' }, ctx)
-	]);
-	check(
-		'ongeldige zet volgens de regels: geweigerd, versie blijft',
-		both.every((x) => !x.ok && x.reason === 'rule')
-	);
-	// het startrad via de echte rad-flow (spinWheel + applySpin + wheelHandlers)
-	const spin = await spinWheel(db, { gameId, wheel: RAD_START, power: 0.5 });
-	check('startrad gedraaid (builder_spins)', spin.ok);
-	if (spin.ok) {
-		const ap = await applySpin(
-			db,
-			spin.spin.id,
-			WINTERBERG_RADEREN,
-			wheelHandlers(db, gameId, ctx)
-		);
-		const after = await loadWinterberg(db, gameId);
-		const t0 = after!.state.teams[after!.state.turn];
-		const seg = RAD_START.segments.find((x) => x.id === spin.spin.segmentId)!;
-		check(
-			'applySpin zet het vak om in munten in de spelstand',
-			ap.ok && ap.first && t0.coins === Number(seg.effect.amount) && after!.state.phase === 'route',
-			`${t0.coins} vs ${seg.effect.amount}`
-		);
-		const ap2 = await applySpin(
-			db,
-			spin.spin.id,
-			WINTERBERG_RADEREN,
-			wheelHandlers(db, gameId, ctx)
-		);
-		const after2 = await loadWinterberg(db, gameId);
-		check(
-			'nog een keer toepassen: niets dubbel',
-			ap2.ok && !ap2.first && after2!.version === after!.version
-		);
-	}
-	const hist = pg.sql(`SELECT count(*) FROM winterberg_events WHERE game_id = '${gameId}';`).out;
-	check(
-		'geschiedenis: één regel per bewaarde versie',
-		hist === String((await loadWinterberg(db, gameId))!.version),
-		hist
-	);
-}
-
 try {
 	main();
-	await database();
 } catch (e) {
 	console.error(e);
 	process.exit(1);

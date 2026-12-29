@@ -2,24 +2,24 @@
 //
 //   npm run bots:verify-builder-intake
 //
-// Draait migraties 0083–0087 (twee keer: herhaalbaarheid) op een WEGWERP-
-// Postgres (tests/bots/familie-pg.ts) met een nagebootst storage-schema, en
+// Draait migraties 0083 + 0085 (twee keer: herhaalbaarheid) op een WEGWERP-
+// Postgres (tests/bots/builder-pg.ts) met een nagebootst storage-schema, en
 // daarna de ECHTE servercode (src/lib/server/builder/{intake,media}.ts en
 // het veldregister src/lib/builder/intake/fields.ts) als service_role.
 // Bestanden gaan naar een Map. Er wordt NIETS in Supabase gedraaid.
 //
-//   A  migratie en rechten: bucket builder-media privé, anon/authenticated
+//   A  migratie en rechten: buckets builder-fotos en builder-media privé, anon/authenticated
 //      kunnen niet bij de tabellen of functies
 //   B  configs: familie- en demoformulier geldig, alle 28 types gedekt
 //   C  veldregister: per type een goed en een fout antwoord
-//   D  token: alleen het eigen formulier; fout of onbekend token geeft niets
+//   D  token (= uitnodigingslink): alleen het eigen formulier; fout of onbekend token geeft niets
 //      en uploadt niets
 //   E  opslaan via de server: opnieuw gecontroleerd, verplicht kan niet leeg,
 //      overslaan, positie onthouden, kaartpunt afgerond
 //   F  media: foto zonder EXIF/GPS, vervangen ruimt op; opname alleen echte
 //      audio, ondertekende URL, vervalst/verlopen → 403
-//   G  doorschrijven naar familie_person_facts (Wie is dit? / Wie zei dit?)
-//   H  versturen: weigert bij lege verplichte vragen; spelleider ziet alleen
+//   G  wie er in "kies een persoon" staan: de uitgenodigden, behalve wie niet komt
+//   H  versturen: weigert bij lege verplichte vragen; host ziet alleen
 //      voortgang, nooit een antwoord
 //   I  na de start van het spel: niets meer te wijzigen
 
@@ -43,20 +43,23 @@ import {
 	type Stores
 } from '../../src/lib/server/builder/intake.ts';
 import { serveMedia, signMediaUrl, type MediaStore } from '../../src/lib/server/builder/media.ts';
-import { objectNameOf, type PhotoStore } from '../../src/lib/server/familie/photos.ts';
-import { setupFamily } from '../../src/lib/server/familie/challenges.ts';
-import { formOverview } from '../../src/lib/server/familie/forms.ts';
-import { createGame, startGame } from '../../src/lib/server/familie/turns.ts';
-import { createPg, rpcClient, rpcSql } from './familie-pg.ts';
+import { type PhotoStore } from '../../src/lib/server/builder/photos.ts';
+import {
+	addFriend,
+	createGame,
+	invite,
+	openInvite,
+	respondInvite,
+	setPhase
+} from '../../src/lib/server/builder/kern.ts';
+import { createPg, rpcClient, rpcSql } from './builder-pg.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const MIGRATIONS = [
-	'0083_familie_console.sql',
-	'0084_familie_challenges.sql',
-	'0085_familie_formulier.sql',
-	'0087_builder_intake.sql'
-].map((f) => join(ROOT, 'supabase', 'migrations', f));
+const MIGRATIONS = ['0083_builder_kern.sql', '0085_builder_intake.sql'].map((f) =>
+	join(ROOT, 'supabase', 'migrations', f)
+);
 const SECRET = 'bot-geheim-voor-media';
+const HOST = '22222222-2222-4222-8222-222222222222';
 
 type Check = { name: string; pass: boolean; detail: string };
 const checks: Check[] = [];
@@ -152,13 +155,21 @@ async function main() {
 	for (const round of [1, 2]) {
 		const results = MIGRATIONS.map((m) => pg.applyFile(m));
 		const bad = results.find((r) => !r.ok);
-		check(`migraties 0083–0085 + 0087 (ronde ${round})`, !bad, bad?.err.slice(0, 300) ?? '');
+		check(`migraties 0083 + 0085 (ronde ${round})`, !bad, bad?.err.slice(0, 300) ?? '');
 		if (bad) process.exit(1);
 	}
 	const bucket = pg.sql(
 		`SELECT public::text || ',' || file_size_limit FROM storage.buckets WHERE id = 'builder-media';`
 	).out;
 	check('bucket builder-media is privé (max. 3 MB)', bucket === 'false,3145728', bucket);
+	const fotoBucket = pg.sql(
+		`SELECT public::text || ',' || array_to_string(allowed_mime_types, '|') FROM storage.buckets WHERE id = 'builder-fotos';`
+	).out;
+	check(
+		'bucket builder-fotos is privé (alleen JPEG)',
+		fotoBucket === 'false,image/jpeg',
+		fotoBucket
+	);
 	const pol = pg.sql(
 		`SELECT count(*) FROM pg_policies WHERE qual ILIKE '%builder%' OR with_check ILIKE '%builder%' OR tablename LIKE 'builder_intake%';`
 	).out;
@@ -176,7 +187,7 @@ async function main() {
 				p_game_id: '00000000-0000-0000-0000-000000000000',
 				p_form_id: 'familie'
 			}),
-			`SELECT public.builder_intake_save('${tok}', 'familie', 'stopzin', 'set', '{"v":"x"}'::jsonb, 1, NULL, '[]'::jsonb);`
+			`SELECT public.builder_intake_save('${tok}', 'familie', 'stopzin', 'set', '{"v":"x"}'::jsonb, 1, '[]'::jsonb);`
 		]) {
 			const r = pg.sql(fn, role);
 			check(
@@ -292,23 +303,46 @@ async function main() {
 	// ── D ────────────────────────────────────────────────────────────────────
 	section('D · token');
 	const created = await createGame(db, {
+		host: HOST,
+		type: 'winterberg',
 		name: 'Winterberg',
-		captains: {
-			'kahler-asten': 'Johan',
-			bremberg: 'Coby',
-			surenberg: 'Sjoerd',
-			poppenberg: 'Martijn'
-		},
-		createdBy: null
+		setup: { intake: { form: 'familie' } },
+		teams: [
+			{ slug: 'kahler-asten', name: 'Kahler Asten' },
+			{ slug: 'bremberg', name: 'Bremberg' }
+		]
 	});
-	const gameId = created.gameId!;
-	const fam = await setupFamily(db, gameId);
-	const ov = await formOverview(db, gameId);
+	const gameId = created.ok ? created.game_id : '';
+	const NAMES = [
+		'Johan',
+		'Coby',
+		'Sjoerd',
+		'Martijn',
+		'Anke',
+		'Bram',
+		'Carla',
+		'Daan',
+		'Els',
+		'Frits',
+		'Gerda',
+		'Hans',
+		'Ilse',
+		'Joop',
+		'Karin'
+	];
+	const tokens = new Map<string, string>();
+	for (const n of NAMES) {
+		const f = await addFriend(db, HOST, n);
+		const inv = f.ok ? await invite(db, HOST, gameId, f.friend.id) : null;
+		if (inv?.ok) tokens.set(n, inv.token);
+	}
+	check('spel + 15 uitgenodigde vrienden met een eigen link', created.ok && tokens.size === 15);
+	const tokenOf = (name: string) => tokens.get(name)!;
+	const iv = await openInvite(db, tokenOf('Johan'));
 	check(
-		'spel + familie met links',
-		created.ok && fam.ok && ov.length === 15 && ov.every((p) => p.token)
+		'uitnodigingslink kent het formulier van het spel (setup.intake.form)',
+		iv?.intake_form === 'familie' && iv.status === 'gezien'
 	);
-	const tokenOf = (name: string) => ov.find((p) => p.name === name)!.token!;
 	const [A, B] = ['Johan', 'Coby'];
 	const photos = photoStore();
 	const audio = audioStore();
@@ -442,7 +476,7 @@ async function main() {
 	);
 	check(
 		'browser krijgt alleen een ondertekende URL',
-		ph.ok && /^\/familie\/foto\//.test((ph.answer as { src: string }).src)
+		ph.ok && /^\/spel\/foto\//.test((ph.answer as { src: string }).src)
 	);
 	const ph2 = await save(tokenOf(A), 'kinderfoto', 'set', undefined, 1, new Uint8Array(orig));
 	check(
@@ -495,7 +529,7 @@ async function main() {
 		!vLong.ok && vLong.reason === 'bad_input' && audio.objects.size === 1
 	);
 	const src = v1.ok ? (v1.answer as { src: string }).src : '';
-	const mtoken = src.replace('/familie/media/', '');
+	const mtoken = src.replace('/spel/media/', '');
 	const okRes = await serveMedia(mtoken, { store: audio, secret: SECRET });
 	check(
 		'ondertekende opname-URL werkt (200, audio/mp4, niet cachebaar voor anderen)',
@@ -516,7 +550,7 @@ async function main() {
 		(await serveMedia(mtoken, { store: audio, secret: SECRET, now: Date.now() + 3600_000 }))
 			.status === 403
 	);
-	const otherName = signMediaUrl('0'.repeat(32) + '.m4a', SECRET).replace('/familie/media/', '');
+	const otherName = signMediaUrl('0'.repeat(32) + '.m4a', SECRET).replace('/spel/media/', '');
 	check(
 		'geldig ondertekend maar bestaat niet: geen 200',
 		(await serveMedia(otherName, { store: audio, secret: SECRET })).status !== 200
@@ -528,35 +562,21 @@ async function main() {
 	);
 
 	// ── G ────────────────────────────────────────────────────────────────────
-	section('G · doorschrijven naar de challenges');
-	const facts = () =>
-		JSON.parse(
-			pg.sql(
-				`SELECT COALESCE(jsonb_agg(jsonb_build_object('kind', f.kind, 'field', f.field, 'value', f.value, 'ph', f.is_placeholder) ORDER BY f.field), '[]') FROM familie_person_facts f WHERE f.person_id = '${vA!.selfId}';`
-			).out
-		) as { kind: string; field: string; value: string; ph: boolean }[];
-	const fA = facts();
-	const photoFact = fA.find((f) => f.field === 'kinderfoto');
-	const quoteFact = fA.find((f) => f.field === 'stopzin');
-	check(
-		'kinderfoto staat als photo-feit (store:-naam van de huidige foto)',
-		photoFact?.kind === 'photo' &&
-			objectNameOf(photoFact.value) === [...photos.objects.keys()][0] &&
-			photoFact.ph === false
-	);
-	check(
-		'stopzin staat als quote-feit',
-		quoteFact?.kind === 'quote' && quoteFact.value === 'Eerst koffie, dan praten.'
-	);
-	check('demovragen schrijven niets door (geen fact)', fA.length === 2, String(fA.length));
+	section('G · wie er in het formulier staan');
 	await save(tokenOf(A), 'stopzin', 'set', 'Nog één rondje!', 2);
+	const nee = await respondInvite(db, tokenOf('Karin'), 'komt_niet');
+	const vG = await openIntake(db, tokenOf(A), FAMILIE_INTAKE, SECRET);
 	check(
-		'zin gewijzigd: feit volgt mee',
-		facts().find((f) => f.field === 'stopzin')?.value === 'Nog één rondje!'
+		'wie niet komt, staat niet meer bij kies-een-persoon',
+		nee.ok && vG?.people.length === 14 && !vG.people.some((p) => p.name === 'Karin')
 	);
+	const elsewhere = pg.sql(
+		`SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'familie%';`
+	).out;
+	check('geen doorschrijving naar oude familie-tabellen (die bestaan niet)', elsewhere === '0');
 
 	// ── H ────────────────────────────────────────────────────────────────────
-	section('H · versturen en spelleider');
+	section('H · versturen en host');
 	const subB = await submitIntake(db, tokenOf(B), FAMILIE_INTAKE);
 	check(
 		'B verstuurt zonder antwoorden: geweigerd, lege vragen genoemd',
@@ -569,8 +589,6 @@ async function main() {
 	check('B ziet niets van A', vB !== null && Object.keys(vB.answers).length === 0 && vB.name === B);
 	const subA = await submitIntake(db, tokenOf(A), FAMILIE_INTAKE);
 	check('A verstuurt: gelukt', subA.ok);
-	const ovA = (await formOverview(db, gameId)).find((p) => p.name === A);
-	check('bestaand spelleider-overzicht (0085) ziet A als ingevuld', ovA?.ingevuld === true);
 	const prog = await intakeProgress(db, gameId, FAMILIE_INTAKE.id);
 	const pA = prog.find((p) => p.name === A);
 	check(
@@ -597,7 +615,10 @@ async function main() {
 
 	// ── I ────────────────────────────────────────────────────────────────────
 	section('I · na de start van het spel');
-	const st = await startGame(db, gameId);
+	const open = await setPhase(db, HOST, gameId, 'open');
+	const vOpen = await openIntake(db, tokenOf(B), FAMILIE_INTAKE, SECRET);
+	check('wachtkamer open: formulier nog open', open.ok && vOpen?.open === true);
+	const st = await setPhase(db, HOST, gameId, 'bezig');
 	check('spel gestart (formulieren dicht)', st.ok);
 	const before = photos.objects.size;
 	const late = await save(tokenOf(A), 'kinderfoto', 'set', undefined, 1, new Uint8Array(orig));
@@ -608,7 +629,7 @@ async function main() {
 	const late2 = await save(tokenOf(B), 'stopzin', 'set', 'Te laat');
 	check('zin opslaan geweigerd', !late2.ok && late2.reason === 'forms_closed');
 	const direct = pg.sql(
-		`SELECT public.builder_intake_save('${tokenOf(B)}', 'familie', 'stopzin', 'set', '{"v":"Via de database"}'::jsonb, 1, NULL, '[]'::jsonb)::text;`
+		`SELECT public.builder_intake_save('${tokenOf(B)}', 'familie', 'stopzin', 'set', '{"v":"Via de database"}'::jsonb, 1, '[]'::jsonb)::text;`
 	).out;
 	check(
 		'ook rechtstreeks in de database: forms_closed',

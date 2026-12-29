@@ -1,5 +1,5 @@
 /**
- * Game builder · het rad, server-side (migratie 0086).
+ * Game builder · het rad, server-side (migratie 0084).
  *
  *   spinWheel    kiest het vak (cryptografisch toeval, naar gewicht), rekent
  *                de eindhoek uit vanaf de rusthoek en legt de draai vast. De
@@ -14,7 +14,7 @@ import { randomInt } from 'node:crypto';
 import { pickIndex, planSpin, clampPower } from '../../builder/rad/spin.ts';
 import type { RadConfig, Segment, Spin } from '../../builder/rad/types.ts';
 import { toClientSpin, type SpinRowLike } from '../../builder/rad/rows.ts';
-import type { RpcClient } from '../familie/turns.ts';
+import type { RpcClient } from './rpc.ts';
 
 export type SpinReason = 'busy' | 'stale' | 'not_found' | 'bad_input' | 'db_error';
 export type SpinResult = { ok: true; spin: Spin } | { ok: false; reason: SpinReason };
@@ -101,9 +101,14 @@ export async function applySpin(
 	db: RpcClient,
 	spinId: string,
 	wheels: Record<string, RadConfig>,
-	handlers: EffectHandlers
+	handlers: EffectHandlers,
+	/** de draai moet bij dit spel horen */
+	gameId: string | null = null
 ): Promise<ApplyResult> {
-	const { data, error } = await db.rpc('builder_spin_apply', { p_spin_id: spinId });
+	const { data, error } = await db.rpc('builder_spin_apply', {
+		p_spin_id: spinId,
+		p_game_id: gameId
+	});
 	const r = data as { ok: boolean; first?: boolean; reason?: string; spin?: SpinRow } | null;
 	if (error || !r) return { ok: false, reason: 'db_error' };
 	if (!r.ok || !r.spin) return { ok: false, reason: 'not_found' };

@@ -51,7 +51,7 @@ export type Option = { id: string; label: string; image?: string; other?: boolea
 /** klein = past op één scherm met ruimte voor het dorp; groot = groeit mee met tekst */
 export type FieldSize = 'klein' | 'middel' | 'groot';
 
-/** Doorschrijven naar de challenges (familie_person_facts.kind). */
+/** Wat een vraag-bouwsteen uit dit antwoord haalt (foto of zin). */
 export type FactKind = 'photo' | 'quote';
 
 type Base<T extends FieldType> = {
