@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { themeStore, type ThemeName } from '$lib/stores/theme.svelte';
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { KNAL_COOKIE } from '$lib/inlog3d/roulatie';
+	import { rustig } from '$lib/console/rustig.svelte';
+	import Lijst, { type Ingang } from '$lib/components/console/Lijst.svelte';
 
 	onMount(() => themeStore.init());
 
@@ -58,18 +62,73 @@
 			preview: 'bg-[#0a0a0a] border-[rgba(220,38,38,0.5)]'
 		}
 	];
+
+	const PAGINAS = $derived.by(() => {
+		const l: Ingang[] = [
+			{
+				href: '/admin/variant-defaults',
+				icoon: 'star',
+				t: 'Punten',
+				u: 'Standaardpunten en streaks per soort challenge'
+			}
+		];
+		if (page.data.isSuperAdmin)
+			l.push({
+				href: '/admin/whitelist',
+				icoon: 'lock',
+				t: 'Toegang',
+				u: 'Wie als host mag inloggen'
+			});
+		return l;
+	});
+
+	function speelOpening() {
+		document.cookie = `${KNAL_COOKIE}=1; path=/; max-age=60; samesite=lax`;
+		location.href = '/admin';
+	}
 </script>
 
-<div class="p-6">
-	<h1 class="mb-1 text-2xl font-bold text-white">Settings</h1>
-	<p class="mb-8 text-sm text-zinc-400">Host admin preferences.</p>
+<svelte:head><title>Instellingen | M!XUP</title></svelte:head>
+
+<div class="con-pg">
+	<h1 class="sr-only">Instellingen</h1>
+	<Lijst items={PAGINAS} />
+
+	<h2>Uiterlijk</h2>
+	<div class="con-regel">
+		<div>
+			<strong id="rustig-naam">Minder beweging</strong>
+			<span class="con-sub">Achtergronden en menu staan dan stil, en je slaat de opening over</span>
+		</div>
+		<button
+			type="button"
+			class="schakel"
+			role="switch"
+			aria-checked={rustig.aan}
+			aria-labelledby="rustig-naam"
+			onclick={() => rustig.zet(!rustig.aan)}
+		></button>
+	</div>
+	<div class="con-regel">
+		<div>
+			<strong>Opening</strong>
+			<span class="con-sub">Het 3D-logo dat je na het inloggen ziet</span>
+		</div>
+		<button type="button" class="con-btn2" disabled={rustig.aan} onclick={speelOpening}>
+			Bekijk
+		</button>
+	</div>
 
 	<!-- Theme picker -->
 	<section>
-		<h2 class="mb-1 text-sm font-semibold text-zinc-300">Dashboard theme</h2>
-		<p class="mb-4 text-xs text-zinc-500">
-			Applies to the host dashboard only. Other admin pages stay neutral.
-		</p>
+		<h2>Het oude dashboard</h2>
+		<div class="con-regel">
+			<div>
+				<strong>Openen</strong>
+				<span class="con-sub">Het vorige dashboard. Deze thema's gelden alleen daar.</span>
+			</div>
+			<a class="con-btn2" href="/admin/oud">Open</a>
+		</div>
 
 		<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
 			{#each themes as theme}
@@ -182,3 +241,38 @@
 		Theme applied ✓
 	</div>
 {/if}
+
+<style>
+	.schakel {
+		position: relative;
+		width: 62px;
+		height: 36px;
+		border-radius: 18px;
+		background: var(--color-con-sunk);
+		box-shadow: inset 0 0 0 1px var(--color-con-line);
+		cursor: pointer;
+		transition: background 0.2s;
+	}
+	.schakel::before {
+		content: '';
+		position: absolute;
+		inset: -6px 0;
+	}
+	.schakel::after {
+		content: '';
+		position: absolute;
+		left: 4px;
+		top: 4px;
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		background: #fff;
+		transition: transform 0.26s var(--ease-con);
+	}
+	.schakel[aria-checked='true'] {
+		background: var(--acc);
+	}
+	.schakel[aria-checked='true']::after {
+		transform: translateX(26px);
+	}
+</style>
