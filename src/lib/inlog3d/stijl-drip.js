@@ -33,10 +33,10 @@ const [BW, BH] = DMAAT,
 	VLOER = uy(287),
 	N = DRUP.length,
 	STAP = 2;
-const vs = `attribute vec3 tip;attribute vec2 streng;attribute vec3 plas;uniform float t,front,open,spiegel,rek[${N}];varying vec2 u;varying vec3 n,p,w;varying float weg;
+const vs = `attribute vec3 tip;attribute vec3 streng;attribute vec3 plas;uniform float t,front,open,spiegel,rek[${N}];varying vec2 u;varying vec3 n,p,w;varying float weg;
 float h(float x){return fract(sin(x*91.7)*43758.5);}float g(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
 void main(){u=uv;vec3 v=position;if(tip.z>0.){int i=int(tip.x+.5);v.y-=rek[i]*tip.z*tip.z;v.x=mix(v.x,tip.y+(v.x-tip.y)*(1.-.35*min(rek[i],1.)),tip.z*(1.-tip.z)*2.);}
- if(streng.y>0.){float q=1.+.7*exp(-pow((v.y-(1.2-mod(t*1.1+h(streng.x)*5.,5.)))*5.,2.))*streng.y;v.x=streng.x+(v.x-streng.x)*q;v.z*=q;}
+ if(streng.y>0.){float q=1.+.7*exp(-pow((v.y-(1.2-mod(t*1.1+streng.z*5.,5.)))*5.,2.))*streng.y;v.x=streng.x+(v.x-streng.x)*q;v.z*=q;}
  if(plas.z>0.){float o=open*(1.+.05*sin(t*1.7+plas.x*3.));v.x=mix(v.x,plas.x+(v.x-plas.x)*max(o,.12),plas.z);}
  float f=front+.75*(g(v.x*1.7+3.)-.5)+.5*(g(v.x*4.3)-.5)-.5*tip.z;weg=f-v.y;if(v.y<f){float d=f-v.y;v.y=f-.2*(1.-exp(-d/.3));v.z+=.12*exp(-d*3.);}
  v.x+=.012*sin(v.y*3.+t*1.3);n=normalMatrix*normal;if(spiegel>.5)v.y=2.*${VLOER.toFixed(3)}-v.y;w=(modelMatrix*vec4(v,1.)).xyz;vec4 m=modelViewMatrix*vec4(v,1.);p=m.xyz;gl_Position=projectionMatrix*m;}`;
@@ -83,18 +83,35 @@ export function maakDrip() {
 			str = [],
 			pl = [],
 			I = [];
-		const loop = (i, j) => {
-			let a = i,
-				b = i;
-			if (!M(i, j)) {
-				if (M(i + 1, j)) a = b = i + 1;
-				else if (M(i - 1, j)) a = b = i - 1;
-				else return null;
+		// Dunne strengen tussen letter en vloer. Per streng één vloeiende middellijn en één fase, anders
+		// krijgt elke rij zijn eigen verdikking en rafelt de verf als er een druppel doorheen loopt.
+		const strengen = [];
+		for (let j = 206; j < 276; j += STAP)
+			for (let i = 0; i < BW; i++) {
+				if (!M(i, j) || M(i - 1, j)) continue;
+				let b = i;
+				while (M(b + 1, j)) b++;
+				const c = (i + b) / 2;
+				if (b - i < 22) {
+					const S = strengen.find((S) => S.at(-1).j === j - STAP && abs(S.at(-1).c - c) < 5);
+					if (S) S.push({ j, a: i, b, c });
+					else strengen.push([{ j, a: i, b, c }]);
+				}
+				i = b;
 			}
-			while (M(a - 1, j) && b - a < 40) a--;
-			while (M(b + 1, j) && b - a < 40) b++;
-			return [a, b];
-		};
+		const rijen = {};
+		strengen
+			.filter((S) => S.length >= 8)
+			.forEach((S, nr) =>
+				S.forEach((r, i) => {
+					const w = S.slice(max(0, i - 5), i + 6);
+					const c = w.reduce((q, r) => q + r.c, 0) / w.length;
+					// aan beide uiteinden vloeiend naar nul
+					const sterk =
+						ss(0, 6, i) * ss(0, 6, S.length - 1 - i) * ss(205, 225, r.j) * ss(276, 262, r.j);
+					(rijen[r.j] ||= []).push({ a: r.a, b: r.b, v: [ux(c), sterk, (nr * 0.618) % 1] });
+				})
+			);
 		const punt = (gi, gj) => {
 			const k = gj * (nx + 1) + gi;
 			if (id[k] >= 0) return id[k];
@@ -118,12 +135,8 @@ export function maakDrip() {
 				}
 			});
 			tip.push(...T);
-			let S = [0, 0];
-			if (!T[2] && j > 205 && j < 276) {
-				const r = loop(i, j);
-				if (r && r[1] - r[0] < 22) S = [ux((r[0] + r[1]) / 2), ss(205, 225, j) * ss(276, 262, j)];
-			}
-			str.push(...S);
+			const S = !T[2] && rijen[j]?.find((r) => i >= r.a - STAP && i <= r.b + STAP);
+			str.push(...(S ? S.v : [0, 0, 0]));
 			let P = [0, 0, 0];
 			if (j > 258)
 				for (const [q, y, b] of PLAS) if (abs(i - q) < b + 8) P = [ux(q), uy(y), ss(258, 272, j)];
@@ -151,7 +164,7 @@ export function maakDrip() {
 		attr(g, 'normal', nor, 3);
 		attr(g, 'uv', uv, 2);
 		attr(g, 'tip', tip, 3);
-		attr(g, 'streng', str, 2);
+		attr(g, 'streng', str, 3);
 		attr(g, 'plas', pl, 3);
 		g.setIndex(I);
 		const mk = (spiegel, o = {}) => {
