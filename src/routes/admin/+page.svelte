@@ -197,7 +197,9 @@
 				<b class="titel">{set.name}</b>
 				<span class="uitleg">
 					{#if laatst}
-						Laatst gespeeld op {dag(laatst.gespeeld_op)}{#if laatst.top[0]}. {laatst.top[0]} won{/if}
+						{laatst.gespeeld_op
+							? `Laatst gespeeld op ${dag(laatst.gespeeld_op)}`
+							: 'Laatst gespeeld'}{#if laatst.top[0]}. {laatst.top[0].naam} won{/if}
 					{:else}
 						Nog niet gespeeld
 					{/if}
@@ -210,9 +212,9 @@
 							disabled={bezig}
 							onclick={(e) => {
 								if (
-									laatst?.top.length &&
+									laatst &&
 									!confirm(
-										`${laatst.name} opnieuw openen? De uitslag van de vorige keer verdwijnt dan.`
+										`${laatst.name} opnieuw openen? Alle scores en antwoorden van de vorige keer worden gewist.`
 									)
 								)
 									e.preventDefault();
@@ -260,10 +262,14 @@
 				<li style:--acc="#ff5bbd">
 					<Tegel href="/admin/sets/{g.id}" kantel {i} class="poster" achter={codeSmal}>
 						<b class="poster-naam">{g.name}</b>
-						<span class="uitleg">{dag(g.gespeeld_op)}</span>
+						<span class="uitleg">{g.gespeeld_op ? dag(g.gespeeld_op) : 'Datum onbekend'}</span>
 						{#if g.top.length}
 							<ol>
-								{#each g.top as naam, n (n)}<li><i>{n + 1}</i>{naam}</li>{/each}
+								{#each g.top as t, n (n)}
+									<li>
+										<i>{n + 1}</i><span>{t.naam}</span>{#if t.score !== null}<b>{t.score}</b>{/if}
+									</li>
+								{/each}
 							</ol>
 						{:else}
 							<span class="uitleg geen"
@@ -396,6 +402,13 @@
 		min-height: 34px;
 		border-top: 1px solid var(--color-con-line);
 		font-size: 15px;
+	}
+	.posters ol span {
+		flex: 1;
+	}
+	.posters ol b {
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
 	}
 	.posters i {
 		width: 14px;

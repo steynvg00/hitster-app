@@ -1,10 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { createAdminClient } from '$lib/server/supabase';
-import { generateAssignmentSlots } from '$lib/server/randomize';
-
-/** Zoveel eerder gespeelde sets staan er op Start. */
-const AANTAL_GESPEELD = 8;
+import { laadGespeeld } from '$lib/server/gespeeld';
+import { openSet } from '$lib/server/set-openen';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const db = createAdminClient();
@@ -17,8 +15,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		{ data: activeSets },
 		{ data: lastInactive },
 		{ data: recentActivity },
-		{ data: teams },
-		{ data: gespeeld }
+		{ data: teams }
 	] = await Promise.all([
 		db.from('tracks').select('*', { count: 'exact', head: true }),
 		db.from('challenges').select('*', { count: 'exact', head: true }),
@@ -36,17 +33,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.order('created_at', { ascending: false })
 			.limit(1),
 		db.from('activity_log').select('*').order('created_at', { ascending: false }).limit(10),
-		db.from('teams').select('id, display_name, color'),
-		db
-			.from('game_sets')
-			.select('id, name, team_count, started_at, ended_at, recap_ranking')
-			.eq('status', 'inactive')
-			.not('started_at', 'is', null)
-			.order('started_at', { ascending: false })
-			.limit(AANTAL_GESPEELD)
+		db.from('teams').select('id, display_name, color')
 	]);
-
-	const teamNaam = new Map((teams ?? []).map((t) => [t.id, t.display_name]));
+	const gespeeld = await laadGespeeld(db, teams ?? []);
 
 	const activeSet = activeSets?.[0] ?? null;
 
@@ -79,19 +68,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 				}
 			: null,
 		lastInactiveSet: lastInactive?.[0] ?? null,
-		// recap_ranking staat van laatste naar eerste; leeg als de recap niet is gespeeld of daarna is gewist
-		gespeeld: (gespeeld ?? []).map((g) => ({
-			id: g.id,
-			name: g.name,
-			team_count: g.team_count,
-			gespeeld_op: g.ended_at ?? g.started_at!,
-			afgelopen: g.ended_at !== null,
-			top: ((g.recap_ranking as string[] | null) ?? [])
-				.toReversed()
-				.map((id) => teamNaam.get(id))
-				.filter((n) => n !== undefined)
-				.slice(0, 3)
-		})),
+		gespeeld,
 		recentActivity: recentActivity ?? [],
 		teams: teams ?? [],
 		user: {
@@ -120,42 +97,20 @@ export const actions: Actions = {
 		if (alActief?.[0])
 			return fail(409, { error: `${alActief[0].name} staat nog open. Sluit die set eerst.` });
 
-		let zoek = db
-			.from('game_sets')
-			.select('id, team_count, expected_player_count')
-			.eq('status', 'inactive');
-		if (typeof setId === 'string' && setId) zoek = zoek.eq('id', setId);
-		const { data: sets } = await zoek.order('created_at', { ascending: false }).limit(1);
-
-		const gameSet = sets?.[0];
-		if (!gameSet) return fail(404, { error: 'No inactive set found' });
-
-		let assignment_slots: string[] = [];
-		if (gameSet.expected_player_count && gameSet.expected_player_count > 0) {
-			assignment_slots = await generateAssignmentSlots(
-				db,
-				gameSet.expected_player_count,
-				gameSet.team_count
-			);
+		let id = typeof setId === 'string' ? setId : '';
+		if (!id) {
+			const { data: sets } = await db
+				.from('game_sets')
+				.select('id')
+				.eq('status', 'inactive')
+				.order('created_at', { ascending: false })
+				.limit(1);
+			id = sets?.[0]?.id ?? '';
 		}
+		if (!id) return fail(404, { error: 'Er is nog geen set om te openen.' });
 
-		const { error } = await db
-			.from('game_sets')
-			.update({
-				status: 'active',
-				play_state: 'joining',
-				started_at: new Date().toISOString(),
-				ended_at: null,
-				recap_state: 'pending',
-				recap_ranking: [] as never,
-				recap_reveal_index: 0,
-				battle_reveal_index: 0,
-				assignment_slots: assignment_slots as never,
-				assignment_index: 0
-			})
-			.eq('id', gameSet.id);
-
-		if (error) return fail(500, { error: 'Could not activate set' });
+		const fout = await openSet(db, id);
+		if (fout) return fail(500, { error: `De set openen lukte niet: ${fout}` });
 		return { activated: true };
 	},
 
