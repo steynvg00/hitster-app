@@ -1,8 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/stores';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import InlogKnal from '$lib/components/InlogKnal.svelte';
 
 	let { children, data } = $props();
+
+	// Alleen de eerste waarde telt: bij de volgende navigatie is de vlag al op, maar de
+	// ontploffing mag dan nog uitspelen.
+	const knal = untrack(() => data.knal);
 
 	const nav = [
 		{ href: '/admin', label: 'Dashboard', icon: '🏠', exact: true },
@@ -234,4 +239,8 @@
 			{@render children()}
 		</main>
 	</div>
+{/if}
+
+{#if knal}
+	<InlogKnal />
 {/if}

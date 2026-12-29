@@ -1,9 +1,10 @@
 import { redirect } from '@sveltejs/kit';
 import { dev } from '$app/environment';
 import type { LayoutServerLoad } from './$types';
+import { KNAL_COOKIE } from '$lib/inlog3d/roulatie';
 import { bootstrapSuperAdmins, isWhitelisted, ensureWhitelisted } from '$lib/server/whitelist';
 
-export const load: LayoutServerLoad = async ({ locals, url }) => {
+export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
 	// These pages handle their own auth display — skip the guard to avoid redirect loops
 	if (url.pathname === '/admin/login' || url.pathname.startsWith('/admin/access-denied')) {
 		return {};
@@ -27,8 +28,13 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 		redirect(303, '/admin/access-denied');
 	}
 
+	// Gezet door /auth/callback; geldt voor precies één keer openen.
+	const knal = cookies.get(KNAL_COOKIE) === '1';
+	if (knal) cookies.delete(KNAL_COOKIE, { path: '/' });
+
 	return {
 		user: locals.user,
 		isSuperAdmin,
+		knal
 	};
 };
