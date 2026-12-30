@@ -3,6 +3,9 @@
  * De waarden en sleutels zijn die van het spel zelf (static/winterberg/leeft/spel/regels.js en
  * kaarten.json). Verandert daar iets, pas het dan ook hier aan.
  */
+/** De naam van het spel dat voor iedereen klaarstaat. */
+export const SPELNAAM = 'De verloren schat van Winterberg';
+
 export const TEAMS = [
 	{ slug: 'kahler-asten', naam: 'Kahler Asten', bestand: 'kahlerasten', kleur: '#4f8f86' },
 	{ slug: 'bremberg', naam: 'Bremberg', bestand: 'bremberg', kleur: '#8fb4d8' },

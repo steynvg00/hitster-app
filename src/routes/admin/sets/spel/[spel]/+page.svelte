@@ -10,6 +10,7 @@
 	import Icoon from '$lib/components/console/Icoon.svelte';
 	import Paneel from '$lib/components/console/Paneel.svelte';
 	import HuntLijst from '$lib/components/console/hunt/HuntLijst.svelte';
+	import WinterbergKlaar from '$lib/components/console/hunt/WinterbergKlaar.svelte';
 	import SetLijst from '$lib/components/console/SetLijst.svelte';
 
 	let { data }: { data: PageData } = $props();
@@ -119,6 +120,8 @@
 		<p class="con-leeg">
 			Geen set gevonden. <button type="button" class="alles" onclick={wis}>Laat alles zien</button>
 		</p>
+	{:else if hunt}
+		<div class="con-rij klaar"><WinterbergKlaar naar="create" /></div>
 	{:else}
 		<p class="con-leeg">Er is nog geen set. Maak er een met de knop Nieuwe set.</p>
 	{/if}
@@ -166,6 +169,14 @@
 </div>
 
 <style>
+	.klaar {
+		--c: 2;
+	}
+	@media (max-width: 640px) {
+		.klaar {
+			--c: 1;
+		}
+	}
 	.balk {
 		display: flex;
 		flex-wrap: wrap;
