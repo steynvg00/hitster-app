@@ -198,9 +198,13 @@
 
 				let fijn = Math.min(devicePixelRatio || 1, 2);
 				let [b, h, traag, t, vorig] = [0, 0, 0, 0, 0];
+				let grover = false;
 				const lus = (nu: number) => {
-					if (vak.clientWidth !== b || vak.clientHeight !== h) {
+					// een nieuwe maat maakt het doek leeg, dus alleen hier: vlak voor het tekenen
+					if (vak.clientWidth !== b || vak.clientHeight !== h || grover) {
 						[b, h] = [vak.clientWidth, vak.clientHeight];
+						if (grover) fijn *= 0.82;
+						grover = false;
 						if (b && h) toneel!.maat(b, h, fijn);
 					}
 					const ruw = vorig ? (nu - vorig) / 1000 : 0;
@@ -213,12 +217,12 @@
 					} catch {
 						return foto(2600);
 					}
-					// haalt het toestel het niet, dan iets grover tekenen
+					// haalt het toestel het niet, dan vanaf het volgende beeld iets grover tekenen; 30 beelden
+					// per seconde is goed genoeg, zo hard gaat Safari in de energiebesparing
 					if (ruw < 0.5) traag = traag * 0.95 + ruw * 0.05;
-					if (t > 1.5 && traag > 0.03 && fijn > 0.6) {
-						fijn *= 0.82;
+					if (t > 1.5 && traag > 0.042 && fijn > 0.6) {
+						grover = true;
 						traag = 0.016;
-						toneel!.maat(b, h, fijn);
 					}
 					frame = requestAnimationFrame(lus);
 				};
