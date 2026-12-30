@@ -28,7 +28,8 @@ ${KOP}`;
 	);
 }
 
-/** `?tv` geeft het meekijkbord voor de tv: zonder login, zonder spel en alleen met de indeling. */
+/** `?tv` geeft het meekijkbord voor de tv: zonder login, zonder spel en alleen met de indeling.
+ * `?test=…` opent een onderdeel om te proberen, zonder iets te bewaren (koppeling-test.js). */
 export const GET: RequestHandler = async ({ params, url, cookies, locals }) => {
 	const { gameId } = params;
 	if (url.searchParams.has('tv')) {
@@ -40,6 +41,12 @@ export const GET: RequestHandler = async ({ params, url, cookies, locals }) => {
 	}
 	if (!(await magBord(cookies, locals, gameId)))
 		error(403, 'Deze link werkt niet. Vraag de spelleider om de link naar het bord.');
-	const inst = await laadVoorIpad(builderAdmin(), gameId);
+	const db = builderAdmin();
+	const inst = await laadVoorIpad(db, gameId);
+	const test = url.searchParams.get('test');
+	if (test !== null) {
+		const layout = (await leesDoc(db, gameId, `layouts/${inst.bord}`))?.state.layout ?? null;
+		return pagina({ spel: gameId, ...inst, layout, test: test || 'menu' }, 'koppeling-test.js');
+	}
 	return pagina({ spel: gameId, ...inst }, 'koppeling.js');
 };

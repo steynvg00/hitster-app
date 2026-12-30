@@ -5,10 +5,13 @@
 //   - lukt rechtstreeks niet, dan gaan ze via Supabase, met zo weinig berichten dat het gratis abonnement het aankan
 (function(){
 const UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-let spel=new URLSearchParams(location.search).get('spel');
-try{if(UUID.test(spel||''))sessionStorage.setItem('wb-mini',spel);else spel=sessionStorage.getItem('wb-mini')}catch(e){}
+const vraag=new URLSearchParams(location.search);let spel=vraag.get('spel'),test=vraag.get('test')?'1':'';
+try{if(UUID.test(spel||'')){sessionStorage.setItem('wb-mini',spel);sessionStorage.setItem('wb-mini-test',test)}else{spel=sessionStorage.getItem('wb-mini');test=sessionStorage.getItem('wb-mini-test')||''}}catch(e){}
 if(!UUID.test(spel||'')||!window.supabase)return; // zonder spel werkt alles op dit ene toestel, net als buiten het artifact
-window.WBAPP={kort:location.host,link:`${location.origin}/spel/${spel}/telefoon`,qr:`/winterberg/mini/qr/${spel}`};
+const erbij=test?'?test=1':'';
+window.WBAPP={kort:location.host,link:`${location.origin}/spel/${spel}/telefoon${erbij}`,qr:`/winterberg/mini/qr/${spel}${erbij}`};
+// een test heeft een eigen kamer, zodat de telefoons van een lopend spel er niets van merken
+const kamer='wb-mini:'+spel+(test?':test':'');
 
 const SNEL=['m','b'],ik=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,'0')).join('');
 const mijn={},P=new Map(),luister=[],lijn=[];let kan=null,open=false,klant=null;
@@ -40,7 +43,7 @@ async function neemOp(d){const p=peer(d.van);p.pc?.close();p.dc=null;try{const p
  await pc.setRemoteDescription({type:'offer',sdp:d.sdp});await pc.setLocalDescription(await pc.createAnswer());await klaarMetIjs(pc);if(p.pc===pc)zend('hoor',{aan:d.van,nr:d.nr,sdp:pc.localDescription.sdp})}catch(e){}}
 
 /* ---- omweg via Supabase: per telefoon een eigen kanaal, zodat de anderen de metingen niet krijgen ---- */
-function relais(tel,p){if(p.relais)return;const c=p.relais=klant.channel(`wb-mini:${spel}:${tv()?tel:ik}`,{config:{broadcast:{self:false}}});c.on('broadcast',{event:'snel'},({payload:d})=>snelIn(d.van,d.v));c.subscribe(s=>{p.relaisOpen=s==='SUBSCRIBED'});if(!tv())zet({_r:1})}
+function relais(tel,p){if(p.relais)return;const c=p.relais=klant.channel(`${kamer}:${tv()?tel:ik}`,{config:{broadcast:{self:false}}});c.on('broadcast',{event:'snel'},({payload:d})=>snelIn(d.van,d.v));c.subscribe(s=>{p.relaisOpen=s==='SUBSCRIBED'});if(!tv())zet({_r:1})}
 // het gratis abonnement staat 100 berichten per seconde toe, verstuurd en ontvangen samen
 const omwegen=()=>Math.max(1,tv()?[...P.values()].filter(p=>p.relais&&!p.dc).length:+P.get(bij)?.s._n||1);
 function snelUit(v){for(const [id,p] of P){if(!tv()&&id!==bij)continue;
@@ -55,7 +58,7 @@ function zet(q){let langzaam=false;const v={};let snel=false;
 function lijnStaat(aan){if(open===aan)return;open=aan;lijn.forEach(f=>f(aan))}
 async function begin(){const r=await fetch('/api/winterberg/mini');if(!r.ok)throw new Error('verbinding '+r.status);const {url,sleutel}=await r.json();
  klant=window.supabase.createClient(url,sleutel,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
- kan=klant.channel('wb-mini:'+spel,{config:{broadcast:{self:false},presence:{key:ik}}});
+ kan=klant.channel(kamer,{config:{broadcast:{self:false},presence:{key:ik}}});
  kan.on('broadcast',{event:'hoi'},({payload:d})=>{neem(d.van,d.s);if(tv()||d.s.rol==='tv')zegStaat()})
   .on('broadcast',{event:'staat'},({payload:d})=>{neem(d.van,d.s);if(tv()&&d.s._r){relais(d.van,peer(d.van));const n=omwegen();if(mijn._n!==n)zet({_n:n})}})
   .on('broadcast',{event:'bel'},({payload:d})=>{if(d.aan===ik)neemOp(d)})

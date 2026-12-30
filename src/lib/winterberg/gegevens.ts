@@ -70,8 +70,8 @@ export const MINIGAMES: Minigame[] = [
 	mini('mijn', 'Mijn', 'Nog niet speelbaar', null)
 ];
 /** De minigame op het grote scherm; `telefoon` is de pagina voor wie meedoet. */
-export const miniLink = (gameId: string, id: string) =>
-	`/winterberg/mini/index.html?spel=${gameId}#${minigame(id)?.beeld ?? id}`;
+export const miniLink = (gameId: string, id: string, test = false) =>
+	`/winterberg/mini/index.html?spel=${gameId}${test ? '&test=1' : ''}#${minigame(id)?.beeld ?? id}`;
 /** Bij deze minigames doet iedereen mee met de eigen telefoon. */
 export const MET_TELEFOON = ['bobbaan', 'rodelbaan'];
 export const minigame = (id: string | null | undefined) => MINIGAMES.find((m) => m.id === id);
@@ -201,3 +201,50 @@ export const BORDEN: Record<string, string> = {
 	'voorstel-2412': 'Voorstel 24-12',
 	'voorstel-2112': 'Voorstel 21-12'
 };
+
+/** Waar een minigame in de 3D-wereld staat: de namen van `__naarPlek` in wereld.js. */
+export const IN_WERELD: Record<string, string> = {
+	bobbaan: 'bob',
+	rodelbaan: 'rodel',
+	langlauf: 'lang',
+	halfpipe: 'half',
+	slalom: 'slalom',
+	feesthut: 'feesthut',
+	mijn: 'mijn',
+	boswachter: 'boswachter'
+};
+/** Momenten om los te testen. De sleutels zijn die van TESTS in static/winterberg/leeft/spel/play.js. */
+export const BORDTESTS: { kop: string; tests: [id: string, naam: string, uitleg: string][] }[] = [
+	{
+		kop: 'Tegels en rad',
+		tests: [
+			['begin', 'Eerste beurt', 'Kaarten bekijken en aan het rad draaien'],
+			['skihut', 'Skihut', 'Vraag beantwoorden en schatstuk krijgen'],
+			['rad', 'Gewoon rad', 'Een team landt op een rad-tegel'],
+			['kans_groen', 'Kans groen', 'Het groene kansrad'],
+			['kans_goud', 'Kans goud', 'Het gouden kansrad'],
+			['loot', 'Lootbox', 'Een dichte lootbox openen'],
+			['boosts', 'Boosts', 'Boosts kopen en gebruiken'],
+			['nul', 'Geen munten meer', 'Eerst aan het rad']
+		]
+	},
+	{
+		kop: 'De schat',
+		tests: [
+			['zoek', 'Graafplekken wegstrepen', 'De GPS met alleen X en Z'],
+			['gps', 'GPS met alle hints', 'Er blijft één graafplek over'],
+			['sein', 'Coördinaat gesignaleerd', 'De GPS vangt een Y op'],
+			['graaf', 'Graven', 'Op de goede plek, met alles bij je'],
+			['mis', 'Mis graven', 'Met een schep op de verkeerde plek'],
+			['kist', 'Kist zonder sleutel', 'Opgraven kan, openen niet'],
+			['einde', 'Einduitslag', 'Het winscherm']
+		]
+	},
+	{
+		kop: 'Kaarten en wereld',
+		tests: [
+			['menu', 'Een kaart uitproberen', 'Kies onderaan de lijst een kaart'],
+			['wereld', 'Winterberg bekijken', 'Vrij rondkijken in de 3D-wereld']
+		]
+	}
+];

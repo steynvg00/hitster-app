@@ -1,7 +1,6 @@
 <script lang="ts">
 	// Een Winterberg-spel spelen: klaarzetten, de iPad koppelen, meekijken en afronden.
 	import { onMount } from 'svelte';
-	import { renderSVG } from 'uqr';
 	import { invalidate } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { enhance } from '$app/forms';
@@ -9,16 +8,17 @@
 	import { supabaseBrowser } from '$lib/supabase-browser';
 	import { Bewaar } from '$lib/console/bewaar.svelte';
 	import { HUNT_PIL, huntLoopt } from '$lib/console/hunt';
+	import { venster } from '$lib/console/venster';
 	import { SPELLEN } from '$lib/console/spellen';
 	import { miniLink, minigame, TEAMS, teamBeeld } from '$lib/winterberg/gegevens';
 	import Banner from '$lib/components/console/Banner.svelte';
 	import HuntBijsturen from '$lib/components/console/hunt/HuntBijsturen.svelte';
 	import HuntInstellingen from '$lib/components/console/hunt/HuntInstellingen.svelte';
+	import HuntSchermen from '$lib/components/console/hunt/HuntSchermen.svelte';
 	import HuntTvKaart from '$lib/components/console/hunt/HuntTvKaart.svelte';
 	import Puzzel from '$lib/components/console/hunt/Puzzel.svelte';
 	import Icoon from '$lib/components/console/Icoon.svelte';
 	import Paneel from '$lib/components/console/Paneel.svelte';
-	import Kopieer from '$lib/components/console/play/Kopieer.svelte';
 	import Stand from '$lib/components/console/play/Stand.svelte';
 	import Stappen from '$lib/components/console/play/Stappen.svelte';
 	import Wachtkamer from '$lib/components/console/play/Wachtkamer.svelte';
@@ -31,14 +31,12 @@
 	const klaar = $derived(spel.fase === 'afgelopen');
 	const bewaar = new Bewaar();
 	let wie = $state(false);
-	let qr = $state(false);
 	let puzzel = $state(false);
 	/** Het team waarvoor Bijsturen openstaat. */
 	let sturen = $state<string | null>(null);
 	/** De plek waarvan de minigame openstaat. */
 	let mini = $state<string | null>(null);
 
-	const tvLink = $derived(`${page.url.origin}/spel/${spel.id}/tv`);
 	const meeLink = $derived(`${page.url.origin}/spel/${spel.id}/mee`);
 	const opTv = $derived(huntScherm(spel.tv));
 	const binnen = $derived(spel.kamer.length);
@@ -72,9 +70,6 @@
 	);
 	const miniKeuze = $derived(spelletjes.find(({ l }) => l.id === mini));
 	const miniOpTv = $derived(miniKeuze ? opTv === `mini-${miniKeuze.m.id}` : false);
-	const nodig = $derived([
-		...new Set(spelletjes.filter(({ m }) => m.beeld).map(({ m }) => m.nodig))
-	]);
 
 	// ── Bijblijven ───────────────────────────────────────────────────────────
 	let wacht: ReturnType<typeof setTimeout> | undefined;
@@ -115,35 +110,9 @@
 
 <svelte:head><title>{spel.naam} | M!XUP</title></svelte:head>
 
-{#snippet koppel()}
-	<div class="con-kaart links">
-		<div class="con-regel">
-			<span class="con-ic"><Icoon naam="tablet" /></span>
-			<div>
-				<strong>iPad van de teams</strong>
-				<span class="con-sub">Hierop spelen de teams hun beurt. Inloggen hoeft niet.</span>
-			</div>
-			<span class="knoppenrij">
-				<button type="button" class="con-btn2" onclick={() => (qr = true)}>QR-code</button>
-				<Kopieer tekst={data.bordLink} label="Kopieer de link" />
-			</span>
-		</div>
-		<div class="con-regel">
-			<span class="con-ic"><Icoon naam="tv" /></span>
-			<div>
-				<strong>Tv</strong>
-				<span class="con-sub">Open deze link op de tv, dan verschijnt het titelscherm</span>
-			</div>
-			<Kopieer tekst={tvLink} />
-		</div>
-		<div class="con-regel">
-			<span class="con-ic"><Icoon naam="games" /></span>
-			<div>
-				<strong>Klaarleggen voor de minigames</strong>
-				<span class="con-sub">{nodig.join(', ') || 'Nog geen minigames gekozen'}</span>
-			</div>
-		</div>
-	</div>
+{#snippet schermen()}
+	<h2>Schermen</h2>
+	<HuntSchermen id={spel.id} bordLink={data.bordLink} locaties={spel.locaties} />
 {/snippet}
 
 <div class="con-pg hunt" style:--acc={SPELLEN.hunt.kleur}>
@@ -317,8 +286,7 @@
 				{#each stand.nieuws as n, i (i)}<li>{n}</li>{/each}
 			</ul>
 		{/if}
-		<h2>Schermen</h2>
-		{@render koppel()}
+		{@render schermen()}
 	{:else if klaar}
 		<div class="naast">
 			<HuntTvKaart tv={spel.tv} {bewaar} />
@@ -338,6 +306,7 @@
 				</div>
 			</div>
 		</div>
+		{@render schermen()}
 	{:else if spel.fase === 'open'}
 		<div class="naast">
 			<HuntTvKaart tv={spel.tv} {bewaar} />
@@ -351,18 +320,14 @@
 				{bewaar}
 			/>
 		</div>
-		<h2>Schermen</h2>
-		{@render koppel()}
+		{@render schermen()}
 		<h2>Instellen</h2>
 		{#key spel.id}<HuntInstellingen {spel} {bewaar} play />{/key}
 	{:else}
 		<h2>Instellen</h2>
 		{#key spel.id}<HuntInstellingen {spel} {bewaar} play />{/key}
-		<h2>Op de tv</h2>
-		<div class="naast">
-			<HuntTvKaart tv={spel.tv} {bewaar} />
-			{@render koppel()}
-		</div>
+		{@render schermen()}
+		<div class="verloop"><HuntTvKaart tv={spel.tv} {bewaar} /></div>
 	{/if}
 </div>
 
@@ -390,7 +355,7 @@
 						<Icoon naam="tv" maat={19} />{miniOpTv ? 'Terug naar het bord' : 'Zet op de tv'}
 					</button>
 				</form>
-				<a class="con-btn2" href={miniLink(spel.id, m.id)} target="_blank" rel="noopener">
+				<a class="con-btn2" href={miniLink(spel.id, m.id)} target="_blank" onclick={venster}>
 					<Icoon naam="open" maat={18} />Open de minigame
 				</a>
 			</div>
@@ -399,16 +364,6 @@
 				wint, tik je aan op de iPad.
 			</p>
 		{/if}
-	</Paneel>
-{/if}
-{#if qr}
-	<Paneel titel="Scan met de iPad" sluit={() => (qr = false)}>
-		<p class="con-sub tekst">
-			Richt de camera van de iPad op de code en tik op de link. Wie deze link heeft, kan het spel
-			spelen en het bord aanpassen, dus deel hem alleen met wie de iPad beheert.
-		</p>
-		<!-- eslint-disable-next-line svelte/no-at-html-tags -- eigen svg van de link hierboven -->
-		<div class="qr">{@html renderSVG(data.bordLink)}</div>
 	</Paneel>
 {/if}
 {#if wie}
@@ -455,14 +410,9 @@
 		gap: 18px;
 		min-width: 0;
 	}
-	.links {
-		padding-block: 8px;
-	}
-	.links .con-regel {
-		flex-wrap: wrap;
-	}
-	.links .con-regel > div {
-		flex: 1 1 180px;
+	.verloop {
+		max-width: 760px;
+		margin-top: 18px;
 	}
 	.nu {
 		margin: 8px 0 4px;
@@ -603,13 +553,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 10px;
-	}
-	.qr {
-		width: min(320px, 100%);
-		margin: 0 auto;
-		padding: 14px;
-		border-radius: 18px;
-		background: #fff;
 	}
 	.kies {
 		display: grid;

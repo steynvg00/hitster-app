@@ -8,6 +8,7 @@
 	import { supabaseBrowser } from '$lib/supabase-browser';
 	import { Bewaar } from '$lib/console/bewaar.svelte';
 	import { ververs } from '$lib/console/ververs';
+	import { venster } from '$lib/console/venster';
 	import { klokTekst, opDeKlok } from '$lib/console/tv';
 	import { teamHex } from '$lib/team-theme';
 	import Banner from '$lib/components/console/Banner.svelte';
@@ -297,7 +298,7 @@
 	{#if fase === 'dicht' && data.ingesteld}
 		<h2>Instellen</h2>
 		<Instellingen data={data.ingesteld} {bewaar} play bind:paneel {voorbeeld} />
-		<h2>Op de tv</h2>
+		<h2>Schermen</h2>
 		<div class="naast">
 			<TvKaart tv={data.tv} {nu} {bewaar} />
 			<div class="con-kaart links">
@@ -307,7 +308,12 @@
 						<strong>Tv</strong>
 						<span class="con-sub">Open deze link op de tv, dan verschijnt het titelscherm</span>
 					</div>
-					<Kopieer tekst="{page.url.origin}/sets/{gs.id}/tv" label="Kopieer" />
+					<span class="knoppen">
+						<a class="con-btn2" href="/sets/{gs.id}/tv" target="_blank" onclick={venster}>
+							<Icoon naam="open" maat={18} />Open in nieuw venster
+						</a>
+						<Kopieer tekst="{page.url.origin}/sets/{gs.id}/tv" label="Kopieer" />
+					</span>
 				</div>
 				<div class="con-regel">
 					<span class="con-ic"><Icoon naam="users" /></span>
@@ -605,6 +611,17 @@
 	}
 	.links {
 		padding-block: 8px;
+	}
+	.links .con-regel {
+		flex-wrap: wrap;
+	}
+	.links .con-regel > div {
+		flex: 1 1 180px;
+	}
+	.links .knoppen {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
 	}
 	.klok {
 		margin: 6px 0 4px;
