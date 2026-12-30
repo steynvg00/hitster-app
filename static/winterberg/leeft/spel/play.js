@@ -198,9 +198,12 @@ function shuffle(a,seed){let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483
 function ruimOp(){if(teams)teams.forEach(t=>P.sc.remove(t.pawn));teams=null;reach=null;if(kistMark){P.sc.remove(kistMark);kistMark=null}foto={};if(sein){sein=null;seinKlaar=null;if(q){q('gSein').hidden=true;q('gGo').hidden=false;q('gBack').hidden=false;q('gBack').textContent='Terug'}}}
 function pion(t){const p=makePawn(t.n);p.scale.setScalar(PS);P.sc.add(p);return p}
 const DORP=()=>(L.nodes.find(n=>n.type==='start')||L.nodes[0]).id;
+// ingang voor de host-app: window.__spelVolgorde = ['Bremberg', ...] bepaalt wie er begint. Teams die er niet in staan, komen er in willekeurige volgorde achteraan.
+const vasteVolgorde=()=>!test&&Array.isArray(window.__spelVolgorde)?window.__spelVolgorde.filter(n=>TEAMS.some(t=>t.n===n)):[];
+const opVolgorde=l=>{const v=vasteVolgorde(),p=t=>v.includes(t.n)?v.indexOf(t.n):99;return l.slice().sort((a,b)=>p(a)-p(b))};
 async function newGame(gekozen){ruimOp();L=Graaf.metPlekken(opt.getLayout(),REF);await P.update(L,null);window.PAWN_ENV=window.PAWN_ENV||window.ASSET_ENV;
  const seed=(Date.now()%100000)+7,secs=shuffle(KAART.secrets,seed).map(c=>({...c,kind:'secret'})),skl=shuffle(KAART.skills,seed*3).map(c=>({...c,kind:'skill'}));
- const namen=leesSpelers(),volg=shuffle(gekozen,seed*7+1);teams=volg.map((t,v)=>({...t,v,spelers:(namen[t.n]||[]).filter(Boolean),vraag:Math.random()*20|0,at:DORP(),coins:cfg.startmunten,turbo:false,turboNow:false,huts:new Set(),cards:[...secs.slice(v*2,v*2+2),...(skl[v]?[skl[v]]:[])],
+ const namen=leesSpelers(),volg=opVolgorde(shuffle(gekozen,seed*7+1));teams=volg.map((t,v)=>({...t,v,spelers:(namen[t.n]||[]).filter(Boolean),vraag:Math.random()*20|0,at:DORP(),coins:cfg.startmunten,turbo:false,turboNow:false,huts:new Set(),cards:[...secs.slice(v*2,v*2+2),...(skl[v]?[skl[v]]:[])],
   stuk:{},boosts:{},nu:{},punten:{hut:0,ster:0,loot:0},bezocht:new Set(),loots:0,skip:0,kater:false,gezien:false,lees:0,ev:{bus:0}}));
  for(const t of teams)t.pawn=pion(t);
  deck=secs.slice(teams.length*2);discard=[];pot=skl.slice(teams.length);opened=new Set();lijsten={};mode='normal';blocks=[];nieuws=[];klaar=false;
@@ -215,6 +218,10 @@ function bewaar(){if(test)return;schrijf({v:1,t:Date.now(),klaar,cfg,L,turn,roun
 async function bewaard(){let a=null,b=null;try{a=JSON.parse(localStorage.getItem('wb-spel')||'null')}catch(e){}
  const d=await db();if(d)try{const s=await Promise.race([d.get(),new Promise(ok=>setTimeout(ok,6000))]);if(s&&s.exists)b=JSON.parse(s.data().state)}catch(e){}
  const o=!a?b:!b?a:a.t>=b.t?a:b;return o&&o.v===1&&!o.klaar?o:null}
+// ingang voor de host-app: laad een bewaarde stand (zelfde vorm als spel/huidig), ook midden in een lopend spel. Wat er nog bezig was, stopt.
+async function laadStand(o){if(!o||o.v!==1||!Array.isArray(o.teams))throw new Error('Dit is geen bewaarde stand van het spel');o=JSON.parse(JSON.stringify(o));
+ if((!root||root.hidden)&&window.__spel)await window.__spel.speel();if(!root||root.hidden)throw new Error('Het spel kon niet openen');
+ tweens.length=0;follow=null;moving=false;route=false;P._oc.enabled=true;window.Rad&&Rad.stop();alles();marks.forEach(m=>P.sc.remove(m));marks=[];await hervat(o)}
 async function hervat(o){test=false;ruimOp();cfg={...G.DEFAULTS,...o.cfg};L=o.L;await P.update(L,null);window.PAWN_ENV=window.PAWN_ENV||window.ASSET_ENV;({turn,round,schat,blocks,nieuws,deck,discard,pot}=o);opened=new Set(o.opened);lijsten=o.lijsten||{};mode='normal';klaar=false;
  teams=o.teams.map(t=>({boosts:{},nu:{},...t,huts:new Set(t.huts),bezocht:new Set(t.bezocht)}));teams.forEach(t=>{t.pawn=pion(t);placeIdle(t)});if(!schat.plekken||!L.nodes.some(n=>n.type==='graaf')){ // een spel van vóór de losse graafplekken
   L=Graaf.metPlekken(L,REF);await P.update(L,null);schat=G.kiesSchat(L,'?',REF.bbox)}
@@ -263,7 +270,7 @@ function leesSpelers(){try{return JSON.parse(localStorage.getItem('wb-spelers')|
 async function spelersScherm(){let N=leesSpelers();if(!Object.keys(N).length){const d=await db();if(d&&dbNamen)try{const s=await Promise.race([dbNamen.get(),new Promise(ok=>setTimeout(ok,4000))]);if(s&&s.exists)N=JSON.parse(s.data().namen)}catch(e){}}
  const bewaarN=()=>{for(const t of TEAMS)N[t.n]=[...m.querySelectorAll(`[data-team="${t.n}"] input`)].map(x=>x.value.trim()).filter(Boolean);try{localStorage.setItem('wb-spelers',JSON.stringify(N))}catch(e){}meld0()};
  const m=scherm(`<h1>Wie speelt er mee?</h1><p>Vul per team de namen in. De skihutten stellen vragen over iemand uit het team dat er staat.</p><div class="spelers">${TEAMS.map(t=>`<fieldset data-team="${t.n}" style="--t:${t.c}"><legend><img src="spel/teams/${t.f}.jpg" alt="Team ${t.n}"></legend><div></div><button type="button" class="ghost">Speler erbij</button></fieldset>`).join('')}</div><p data-k3="let" class="let"></p>`,
-  [['Verder','go',()=>{bewaarN();if(dbNamen)dbNamen.set({namen:JSON.stringify(N),t:Date.now()}).catch(()=>{});test=false;newGame(TEAMS.map((t,i)=>({...t,i}))).then(volgordeScherm)}],['Terug','ghost',()=>{bewaarN();startMenu()}]]);
+  [['Verder','go',()=>{bewaarN();if(dbNamen)dbNamen.set({namen:JSON.stringify(N),t:Date.now()}).catch(()=>{});test=false;newGame(TEAMS.map((t,i)=>({...t,i}))).then(()=>vasteVolgorde().length?uitlegScherm():volgordeScherm())}],['Terug','ghost',()=>{bewaarN();startMenu()}]]);
  const let_=m.querySelector('[data-k3]'),meld0=()=>{const leeg=TEAMS.filter(t=>!(N[t.n]||[]).length).map(t=>t.n);let_.textContent=leeg.length?`Nog geen namen bij ${leeg.join(', ')}. Zonder namen krijgt een team algemene vragen.`:''};
  const veld=(f,v='')=>{const r=document.createElement('label'),n=f.querySelectorAll('input').length+1;r.innerHTML=`<input type="text" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="Speler ${n}" aria-label="Speler ${n} van team ${f.dataset.team}">`;const i=r.firstChild;i.value=v;i.oninput=bewaarN;i.onkeydown=e=>{if(e.key!=='Enter')return;const a=[...m.querySelectorAll('.spelers input')];(a[a.indexOf(i)+1]||i).focus()};f.querySelector('div').append(r);return i};
  m.querySelectorAll('fieldset').forEach(f=>{const l=N[f.dataset.team]||[];for(let i=0;i<Math.max(2,l.length);i++)veld(f,l[i]);f.querySelector('button').onclick=()=>veld(f).focus()});meld0()}
@@ -527,7 +534,7 @@ async function go(){if(!selTarget||moving)return;const t=T(),path=pathTo(selTarg
  if(mode==='taxi'){if(!taxi)t.boosts.taxi--;meld(`Team ${t.n} nam de sneeuwtaxi naar ${nodeById(selTarget).name}.`)}
  t.ev.bus+=path.filter(s=>s.e.type==='bus').length;
  ['pick','hint','skip','extra','kistBtn','gpsBtn','gps','cards'].forEach(k=>show(k,false));reach=null;drawMarks();P._oc.enabled=false;follow=t.pawn;if(cost)addCoins(t,-cost,true);
- for(const s of path){await moveEdge(t,s);if(teams===null)return;t.at=s.to}
+ for(const s of path){await moveEdge(t,s);if(!teams||T()!==t)return;t.at=s.to}
  await hop(t.pawn,t.pawn.position.clone(),idlePos(t),1.1,300);t.pawn.rotation.set(0,0,0);follow=null;P._oc.enabled=true;moving=false;const wasFree=mode==='free';mode='normal';arrive(wasFree)}
 /* ---- aankomst: tegel-acties ---- */
 function coinsUI(){const t=T();if(!t)return;q('cNum').textContent=t.coins;q('turbo').hidden=!t.turboNow;q('gCoins').textContent=munten(t.coins);{const n=Object.values(t.boosts).reduce((a,b)=>a+b,0);q('boostN').textContent=n?`Boosts ${n}`:'Boosts'}q('kistN').textContent=aantal(t)+' / 6';
@@ -647,5 +654,5 @@ function wire(){
    for(const id of Object.keys(reach.best)){const n=nodeById(id),[x,y]=g2s(...gx(n.lat,n.lon)),dd=Math.hypot(x-sx,y-sy);if(dd<bd){bd=dd;best=id}}if(best&&bd<44*DPR())choose(best)}d=null});
  c.addEventListener('wheel',e=>{e.preventDefault();zoomGps(e.deltaY>0?1/1.12:1.12)},{passive:false});
  addEventListener('resize',()=>{if(root&&!q('gps').hidden){sizeGps();drawGps()}})}
-window.Play={open,close,kies:choose,ga:go,replan:planRoute,get stand(){return {hutOpen:n=>!T().huts.has(n.id)||inHut(T(),n).length>0,teams,turn,round,reach,schat,blocks,mode,moving,klaar,cfg,L,opened,T:teams&&T()}}};
+window.Play={open,close,hervat:laadStand,get wacht(){return !!(root&&!root.hidden&&teams&&!q('handoff').hidden)},kies:choose,ga:go,replan:planRoute,get stand(){return {hutOpen:n=>!T().huts.has(n.id)||inHut(T(),n).length>0,teams,turn,round,reach,schat,blocks,mode,moving,klaar,cfg,L,opened,T:teams&&T()}}};
 })();

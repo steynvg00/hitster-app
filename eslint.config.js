@@ -12,8 +12,8 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	// letterlijke kopie van het artifact "Winterberg leeft"
-	{ ignores: ['static/winterberg/leeft/**'] },
+	// letterlijke kopieën van de artifacts "Winterberg leeft" en de console
+	{ ignores: ['static/winterberg/leeft/**', 'src/lib/winterberg/intro/*.js'] },
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,

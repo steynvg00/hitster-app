@@ -1,7 +1,8 @@
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { builderAdmin } from '$lib/server/builder/db';
-import { laadInstellingen } from '$lib/server/winterberg/opslag';
+import { isUuid } from '$lib/server/builder/rpc';
+import { hostVan, laadInstellingen, laadVoorIpad, leesDoc } from '$lib/server/winterberg/opslag';
 import { magBord } from '$lib/server/winterberg/sleutel';
 import wereld from '$lib/server/winterberg/wereld.html?raw';
 
@@ -16,17 +17,29 @@ const PAGINA = wereld.replace(CDN, 'vendor/');
 if (!PAGINA.includes(KOP))
 	throw new Error('wereld.html is veranderd: koppeling.js past er niet in');
 
-export const GET: RequestHandler = async ({ params, cookies, locals }) => {
-	const { gameId } = params;
-	if (!(await magBord(cookies, locals, gameId)))
-		error(403, 'Deze link werkt niet. Vraag de spelleider om de link naar het bord.');
-	const inst = await laadInstellingen(builderAdmin(), gameId);
-	const json = JSON.stringify({ spel: gameId, ...inst }).replace(/</g, '\\u003c');
+function pagina(gegevens: object, koppeling: string) {
+	const json = JSON.stringify(gegevens).replace(/</g, '\\u003c');
 	const erbij = `<script type="application/json" id="app-spel">${json}</script>
-<script src="vendor/RoomEnvironment.js"></script><script src="koppeling.js"></script>
+<script src="vendor/RoomEnvironment.js"></script><script src="${koppeling}"></script>
 ${KOP}`;
 	return new Response(
 		PAGINA.replace(KOP, () => erbij),
 		{ headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } }
 	);
+}
+
+/** `?tv` geeft het meekijkbord voor de tv: zonder login, zonder spel en alleen met de indeling. */
+export const GET: RequestHandler = async ({ params, url, cookies, locals }) => {
+	const { gameId } = params;
+	if (url.searchParams.has('tv')) {
+		const db = builderAdmin();
+		if (!isUuid(gameId) || !(await hostVan(db, gameId))) error(404, 'Dit spel bestaat niet');
+		const { bord } = await laadInstellingen(db, gameId);
+		const layout = (await leesDoc(db, gameId, `layouts/${bord}`))?.state.layout ?? null;
+		return pagina({ spel: gameId, bord, layout }, 'koppeling-tv.js');
+	}
+	if (!(await magBord(cookies, locals, gameId)))
+		error(403, 'Deze link werkt niet. Vraag de spelleider om de link naar het bord.');
+	const inst = await laadVoorIpad(builderAdmin(), gameId);
+	return pagina({ spel: gameId, ...inst }, 'koppeling.js');
 };

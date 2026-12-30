@@ -463,11 +463,16 @@ De toetsenbordmeting staat in `src/lib/keyboard-inset.ts`: `innerHeight - visual
 
 ### Winterberg (Treasure Hunt)
 
-Het spel is een letterlijke kopie van het artifact "Winterberg leeft" in `static/winterberg/leeft/` (bron: de projectmap `winterberg/personen-liften/`). Pas die bestanden hier niet aan: verander de bron en kopieer opnieuw. Alleen `koppeling.js` is van de app; die vangt `window.claude.use('db')` op en stuurt de documenten naar `/api/winterberg/[gameId]`. `src/lib/server/winterberg/wereld.html` is de pagina uit het artifact, geserveerd door `/winterberg/leeft/[gameId]`.
+Het spel is een letterlijke kopie van het artifact "Winterberg leeft" in `static/winterberg/leeft/` (bron: de projectmap `winterberg/personen-liften/`). Pas die bestanden hier niet aan: verander de bron en kopieer opnieuw. Alleen `koppeling.js` en `koppeling-tv.js` zijn van de app; de eerste vangt `window.claude.use('db')` op en stuurt de documenten naar `/api/winterberg/[gameId]`. `src/lib/server/winterberg/wereld.html` is de pagina uit het artifact, geserveerd door `/winterberg/leeft/[gameId]`.
 
 - **Opslag**: `src/lib/server/winterberg/opslag.ts`, via de builder-kern (`builder_state`, blokken `spel.huidig`, `spel.spelers`, `spel.regels`, `spel.bord`, `layouts.*`, `winterberg.beheer`). Geen eigen tabellen. De console en de iPad schrijven dezelfde documenten.
 - **Toegang**: `/spel/[gameId]/bord?sleutel=…` zet een koekje; de sleutel is een HMAC met `COOKIE_SECRET`. De ingelogde host van het spel mag ook.
 - **Console**: `/admin/sets/hunt/[id]` (instellen) en `/admin/play/hunt/[id]` (spelen); knoppen in `src/lib/server/winterberg/acties.ts`.
+- **Tv**: `/spel/[gameId]/tv` (`HuntTvPagina.svelte`) volgt het spel vanzelf: titelscherm, intro bij openen, wachtkamer, invlucht bij starten, live bord, podium. Wat er te zien is staat in `src/lib/winterberg/tv.ts`; de console gebruikt dezelfde functies voor het voorbeeld. Het live bord is de pagina met `?tv` in een iframe (alleen kijken).
+- **Regie**: `src/lib/server/winterberg/regie.ts` met de blokken `winterberg.regie` (tv-keuze, meedoen, startvolgorde), `winterberg.kamer` (wachtkamer) en `winterberg.ingrepen` (bijsturen).
+- **Bijsturen**: de console zet een ingreep klaar; de iPad past hem toe zolang `Play.wacht` waar is (het scherm "geef de iPad aan dit team") en meldt terug wat er echt veranderde. De server verandert de stand nooit zelf, want de iPad zou dat overschrijven.
+- **Meedoen**: `/spel/[gameId]/mee`, zonder login; een koekje onthoudt wie er op die telefoon zit.
+- `intro/` (de marquee) is ook een kopie uit het console-artifact.
 - `src/lib/winterberg/gegevens.ts` herhaalt teams, kaarten en regels van het spel voor de console: houd ze gelijk. `indeling.json` is hetzelfde bestand als in `static/`.
 
 ### Reset SQL

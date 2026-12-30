@@ -1,6 +1,7 @@
 <script lang="ts">
 	// De instellingen van een Winterberg-spel: per onderwerp een tegel met een venster.
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import type { Bewaar } from '$lib/console/bewaar.svelte';
 	import type { IcoonNaam } from '$lib/console/iconen';
 	import type { HuntData } from '$lib/server/winterberg/opslag';
@@ -23,6 +24,9 @@
 	import Icoon from '../Icoon.svelte';
 	import Paneel from '../Paneel.svelte';
 	import Tegel from '../Tegel.svelte';
+	import Kopieer from '../play/Kopieer.svelte';
+	import HuntBeeld from '../tv/HuntBeeld.svelte';
+	import Puzzel from './Puzzel.svelte';
 
 	let { spel, bewaar, play = false }: { spel: HuntData; bewaar: Bewaar; play?: boolean } = $props();
 
@@ -37,6 +41,9 @@
 		| 'scores'
 		| 'beheer';
 	let paneel = $state<Naam | null>(null);
+	let puzzel = $state(false);
+	const voor = $derived(spel.fase === 'klaar' || spel.fase === 'open');
+	const volgorde = $derived(spel.regie.volg ? spel.regie.volgorde : []);
 
 	const afgerond = $derived(spel.fase === 'afgelopen');
 	const regels = $derived({ ...STANDAARD, ...spel.regels });
@@ -64,8 +71,22 @@
 				.slice(0, 3)
 				.map((b) => `/console/winterberg/mi-${b}.webp`)
 		},
-		{ p: 'volgorde', icoon: 'order', t: 'Startvolgorde', u: 'De iPad onthult wie begint' },
-		{ p: 'meedoen', icoon: 'schakel', t: 'Meedoen', u: 'Komt met de tv' },
+		{
+			p: 'volgorde',
+			icoon: 'order',
+			t: 'Startvolgorde',
+			u: !spel.regie.volg
+				? 'De iPad onthult wie begint'
+				: volgorde.length
+					? `${volgorde[0]} begint`
+					: 'Met de puzzel, vlak voor de start'
+		},
+		{
+			p: 'meedoen',
+			icoon: 'schakel',
+			t: 'Meedoen',
+			u: spel.regie.join === 'nfc' ? 'NFC-pasje in de wachtkamer' : 'QR-code in de wachtkamer'
+		},
 		{
 			p: 'karakters',
 			icoon: 'card',
@@ -148,6 +169,7 @@
 	{/each}
 </div>
 
+{#if puzzel}<Puzzel {bewaar} sluit={() => (puzzel = false)} />{/if}
 {#if paneel}
 	<Paneel
 		{titel}
@@ -235,28 +257,71 @@
 				</form>
 			{/each}
 		{:else if paneel === 'volgorde'}
-			<p class="con-sub tekst">
-				Bij een nieuw spel trekt de iPad de volgorde. De bergen komen een voor een uit de mist, en
-				de eerste begint.
-			</p>
+			<form class="con-regel eerste" method="POST" action="?/volg" use:enhance={bewaar.stuur()}>
+				<input type="hidden" name="volg" value={spel.regie.volg ? '0' : '1'} />
+				<div>
+					<strong>Startvolgorde bepalen met de puzzel</strong>
+					<span class="con-sub">Uit: de iPad trekt de volgorde en onthult wie begint</span>
+				</div>
+				<button
+					class="con-schuif"
+					role="switch"
+					aria-label="Startvolgorde bepalen met de puzzel"
+					aria-checked={spel.regie.volg}
+					disabled={afgerond}
+				></button>
+			</form>
+			{#if spel.regie.volg}
+				<p class="con-sub tekst">
+					De teamafbeeldingen liggen door elkaar als puzzelstukken. Iemand tikt een stuk aan en dat
+					team is het eerst. Zo gaat het door tot alle plekken vaststaan.
+				</p>
+				{#if volgorde.length}
+					<ol class="rij">
+						{#each volgorde as t, i (t)}
+							<li><img src={teamBeeld(t)} alt="" /><small>{i + 1}. {t}</small></li>
+						{/each}
+					</ol>
+				{/if}
+				{#if voor}
+					<button
+						type="button"
+						class={volgorde.length ? 'con-btn2' : 'con-btn'}
+						onclick={() => {
+							paneel = null;
+							puzzel = true;
+						}}
+					>
+						<Icoon naam="order" maat={19} />{volgorde.length ? 'Leg opnieuw' : 'Leg de puzzel'}
+					</button>
+				{/if}
+			{/if}
+		{:else if paneel === 'meedoen'}
+			<form class="con-regel eerste" method="POST" action="?/join" use:enhance={bewaar.stuur()}>
+				<div><strong>Wat staat er op de tv in de wachtkamer?</strong></div>
+				<span class="con-keuze">
+					{#each [['qr', 'QR-code'], ['nfc', 'NFC-pasje']] as [k, t] (k)}
+						<button name="join" value={k} aria-pressed={spel.regie.join === k} disabled={afgerond}
+							>{t}</button
+						>
+					{/each}
+				</span>
+			</form>
+			<div class="scherm" aria-hidden="true"><HuntBeeld tv={spel.tv} scherm="mee" stil /></div>
 			<div class="con-regel">
 				<div>
-					<strong>Puzzel op de tv</strong>
-					<span class="con-sub">Zelf een puzzelstuk aantikken om de volgorde te bepalen</span>
+					<strong>Link om mee te doen</strong>
+					<span class="con-sub">
+						{spel.regie.join === 'nfc'
+							? 'Zet deze link op het NFC-pasje'
+							: 'De QR-code opent deze link'}
+					</span>
 				</div>
-				<span class="con-pil">Nog niet in de app</span>
-			</div>
-		{:else if paneel === 'meedoen'}
-			<div class="con-regel eerste">
-				<div>
-					<strong>Wachtkamer op de tv</strong>
-					<span class="con-sub">Met een QR-code of een NFC-pasje om mee te doen</span>
-				</div>
-				<span class="con-pil">Nog niet in de app</span>
+				<Kopieer tekst="{page.url.origin}/spel/{spel.id}/mee" />
 			</div>
 			<p class="con-sub">
-				Voor het spel zelf is dit niet nodig. De teams spelen samen op de iPad, en de namen vul je
-				in bij Teams.
+				Wie meedoet, komt met naam op de tv in de wachtkamer. De teams spelen samen op de iPad, dus
+				zonder telefoon kan iedereen ook gewoon meespelen.
 			</p>
 		{:else if paneel === 'karakters'}
 			<p class="con-sub tekst">
@@ -307,7 +372,7 @@
 					<div class="con-regel">
 						<div>
 							<strong>{t.naam}</strong>
-							<span class="con-sub">{t.stukken} van 6 schatstukken</span>
+							<span class="con-sub">{t.stukken.length} van 6 schatstukken</span>
 						</div>
 						<b class="munten">{t.munten}</b>
 					</div>
@@ -493,6 +558,31 @@
 	}
 	.kaart span :global(svg) {
 		color: var(--color-con-ok);
+	}
+	.rij {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 10px;
+		margin-bottom: 18px;
+	}
+	.rij img {
+		width: 100%;
+		border-radius: 9px;
+	}
+	.rij small {
+		display: block;
+		margin-top: 7px;
+		font-size: 14px;
+		line-height: 1.2;
+	}
+	.scherm {
+		margin: 6px 0 14px;
+		padding: 7px;
+		border-radius: 14px;
+		background: #0b0918;
+	}
+	.scherm > :global(*) {
+		border-radius: 8px;
 	}
 	.munten {
 		font: 800 26px/1 var(--font-display);

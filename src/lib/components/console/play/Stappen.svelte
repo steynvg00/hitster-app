@@ -1,14 +1,11 @@
 <script lang="ts">
 	// Waar het spel is: instellen, wachtkamer, spel, recap.
-	import type { Fase } from '$lib/console/tv';
 	import Icoon from '../Icoon.svelte';
-	let { fase }: { fase: Fase } = $props();
-	const STAP = ['Instellen', 'Wachtkamer', 'Spel', 'Recap'];
-	const nu = $derived(['dicht', 'joining', 'playing', 'recap'].indexOf(fase));
+	let { stappen, nu }: { stappen: string[]; nu: number } = $props();
 </script>
 
 <ol>
-	{#each STAP as s, i (s)}
+	{#each stappen as s, i (s)}
 		<li class:nu={i === nu} class:ok={i < nu} aria-current={i === nu ? 'step' : undefined}>
 			<i
 				>{#if i < nu}<Icoon naam="check" maat={14} />{:else}{i + 1}{/if}</i
