@@ -1,0 +1,26 @@
+// Schaalpaneel: twee schuiven (afstand en hoogte), vaste varianten en meetwaarden. Bij loslaten wordt de hele wereld opnieuw opgebouwd.
+(function(){
+const $=id=>document.getElementById(id),VAR=[['Nu',1,4],['Ruimer',1.4,4],['Gekozen',1.8,4.5],['Groots',2.2,6]],TOP={zwart:38,rood:32,blauw:23};
+const P=document.createElement('div');P.id='schaal';P.className='panel';P.innerHTML=`<h2>Schaal van de wereld</h2><div class="row" id="sVar"></div>
+<label>Afstand tussen de bergen <b id="sAt"></b><input id="sA" type="range" min="1" max="2.4" step="0.1"></label>
+<label>Hoogte van de bergen <b id="sEt"></b><input id="sE" type="range" min="2" max="7" step="0.5"></label>
+<canvas id="sP" width="560" height="170" aria-label="Zijaanzicht van Kahler Asten naar Bremberg en Poppenberg"></canvas>
+<ul id="sM"></ul>`;
+const knop=document.createElement('button');knop.id='bSchaal';knop.textContent='Schaal';document.body.append(P);$('bTop').after(knop);
+const st=document.createElement('style');st.textContent=`#schaal{position:fixed;left:12px;top:84px;width:304px;max-width:calc(100% - 24px);padding:12px;display:none;flex-direction:column;gap:9px;max-height:calc(100% - 230px);overflow:auto}#schaal.on{display:flex}#schaal h2{font-size:18px;font-weight:800}#schaal .row{justify-content:flex-start}#schaal .row button{padding:6px 9px;font-size:14px}#schaal label{font-size:14px;font-weight:500;display:block}#schaal label b{float:right}#schaal input{width:100%;height:26px;accent-color:#ffc53d}#sP{width:100%;border-radius:8px;background:linear-gradient(#7fb6f3,#d7e9fb)}#sM{list-style:none;font-size:14px;display:grid;gap:4px}#sM li{display:flex;justify-content:space-between;gap:8px}#sM .g{color:#8ff0b0}#sM .m{color:#ffd166}#sM .s{color:#ff9a8a}body.clean #schaal{display:none}@media(max-width:640px){#schaal{top:112px;max-height:calc(100% - 330px)}}`;document.head.append(st);
+let prof=null,M=null,bezig=false,nog=false;const a=()=>+$('sA').value,e=()=>+$('sE').value,gr=(t)=>Math.round(Math.atan(t*e()/a()/100)*180/Math.PI),nl=v=>String(v).replace('.',',');
+function profiel(){const w=__w,N=w.N,L=['ka','br','po'].map(k=>N[k].p),o=[];let s=0;for(let i=0;i<2;i++){const p=L[i],q=L[i+1],d=Math.hypot(q.x-p.x,q.z-p.z);for(let t=0;t<1;t+=.01)o.push([(s+t*d)/SCHAAL.a,w.hRaw(p.x+(q.x-p.x)*t,p.z+(q.z-p.z)*t)/SCHAAL.e]);s+=d}const m=Math.min(...o.map(v=>v[1]));prof=o.map(([x,y])=>[x,y-m])}
+function teken(){const c=$('sP'),g=c.getContext('2d'),W=c.width,H=c.height;g.clearRect(0,0,W,H);if(!prof)return;const len=prof.at(-1)[0],k=(W-20)/(len*2.4),x=v=>W/2+(v-len/2)*a()*k,y=v=>H-26-v*e()*k;g.beginPath();g.moveTo(0,H);g.lineTo(0,y(prof[0][1]));for(const p of prof)g.lineTo(x(p[0]),y(p[1]));g.lineTo(W,y(prof.at(-1)[1]));g.lineTo(W,H);g.fillStyle='#fff';g.fill();
+ g.fillStyle='#138a62';for(let i=6;i<prof.length;i+=Math.max(4,Math.round(14/a()))){const X=x(prof[i][0]),Y=y(prof[i][1]),h=7*k,b=2.4*k;g.beginPath();g.moveTo(X-b,Y+1);g.lineTo(X,Y-h);g.lineTo(X+b,Y+1);g.fill()}
+ g.fillStyle='#14203f';g.font='700 19px "Alegreya Sans",sans-serif';for(const [i,t,al,boven] of [[0,'Kahler Asten','left'],[100,'Bremberg','center',1],[199,'Poppenberg','right']]){g.textAlign=al;g.fillText(t,x(prof[i][0]),boven?y(prof[i][1])-7*k-8:H-6)}}
+function cijfers(echt){$('sAt').textContent=nl(a())+'×';$('sEt').textContent=nl(e())+'× echt';const r=[],z=gr(TOP.zwart);r.push(['Zwarte piste',z+'°',z<=45&&z>=30?'g':z<=50&&z>=25?'m':'s'],['Rode en blauwe piste',gr(TOP.rood)+'° en '+gr(TOP.blauw)+'°',gr(TOP.rood)<=42?'g':'m']);
+ if(echt&&M){r.push(['Krapste twee tegels',M.tussen<1?'overlappen':nl(M.tussen)+' tegel uit elkaar',M.tussen>=1.3?'g':M.tussen>=1?'m':'s'],['Tegels te zien van boven',M.zicht+'%',M.zicht>95?'g':'m']);for(const [n,ok] of M.plek)r.push([n,ok?'past':'past niet',ok?'g':'s'])}else r.push(['Ruimte','laat los om te meten','m']);
+ $('sM').innerHTML=r.map(([t,v,c])=>`<li><span>${t}</span><b class="${c}">${v}</b></li>`).join('');for(const b of $('sVar').children)b.setAttribute('aria-pressed',+b.dataset.a===a()&&+b.dataset.e===e());teken()}
+window.__paneel=m=>{M=m;if(window.__locCijfers)window.__locCijfers(m)};
+async function bouw(eerst){if(bezig){nog=true;return}bezig=true;do{nog=false;const l=$('load');l.textContent='De bergen worden opgebouwd…';l.classList.remove('off');await new Promise(r=>setTimeout(r,60));if(!eerst)window.__cam={hour:+$('time').value};SCHAAL.a=a();SCHAAL.e=e();
+ try{await WERELD();for(const [k,v] of [['bTiles',true],['bSnow',false]])$(k).setAttribute('aria-pressed',v);profiel();cijfers(true)}catch(x){console.error(x);l.classList.remove('off');l.textContent='Laden mislukt: '+x.message}}while(nog);bezig=false}
+for(const [n,A,E] of VAR){const b=document.createElement('button');b.textContent=n;b.dataset.a=A;b.dataset.e=E;b.onclick=()=>{$('sA').value=A;$('sE').value=E;cijfers(false);bouw()};$('sVar').append(b)}
+for(const k of ['sA','sE']){$(k).oninput=()=>cijfers(false);$(k).onchange=()=>bouw()}
+const open=v=>{if(v&&window.__locDicht)window.__locDicht();P.classList.toggle('on',v);knop.setAttribute('aria-pressed',v)};window.__schaalDicht=()=>open(false);knop.onclick=()=>open(!P.classList.contains('on'));
+$('sA').value=SCHAAL.a;$('sE').value=SCHAAL.e;cijfers(false);bouw(true);window.__bouw=bouw;
+})();

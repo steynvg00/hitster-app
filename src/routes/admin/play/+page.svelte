@@ -6,6 +6,8 @@
 	import type { SetRegel } from '$lib/server/sets-lijst';
 	import { ververs } from '$lib/console/ververs';
 	import { setPil, setTekst } from '$lib/console/set-tekst';
+	import { HUNT_PIL, huntLoopt } from '$lib/console/hunt';
+	import type { HuntRegel } from '$lib/server/winterberg/opslag';
 	import { SPELLEN, type SpelNaam } from '$lib/console/spellen';
 	import Achter from '$lib/components/console/Achter.svelte';
 	import Activiteit from '$lib/components/console/play/Activiteit.svelte';
@@ -18,7 +20,9 @@
 	const loopt = $derived(data.sets.filter((s) => s.status === 'active'));
 	const stil = $derived(data.sets.filter((s) => s.status !== 'active'));
 	let log = $derived<ActivityLogRow[]>([...data.activiteit]);
-	const LATER: SpelNaam[] = ['hunt', 'matrix'];
+	const huntsBezig = $derived(data.hunts.filter((h) => huntLoopt(h.fase)));
+	const huntsStil = $derived(data.hunts.filter((h) => !huntLoopt(h.fase)));
+	const LATER = $derived<SpelNaam[]>(data.hunts.length ? ['matrix'] : ['hunt', 'matrix']);
 
 	onMount(() => {
 		const kanaal = supabaseBrowser
@@ -51,24 +55,39 @@
 		</Tegel>
 	</div>
 {/snippet}
+{#snippet lucht()}<Achter spel="hunt" />{/snippet}
+{#snippet huntTegel(s: HuntRegel, i: number)}
+	{@const [tekst, kleur] = HUNT_PIL[s.fase]}
+	<div class="con-spel" style:--acc={SPELLEN.hunt.kleur}>
+		<Tegel href="/admin/play/hunt/{s.id}" kantel {i} achter={lucht}>
+			{#if s.fase !== 'klaar'}<span class="con-pil {kleur}">{tekst}</span>{/if}
+			<b>{s.naam}</b>
+			<span class="uitleg">{s.uitleg}</span>
+		</Tegel>
+	</div>
+{/snippet}
 
 <div class="con-pg">
 	<h1 class="sr-only">Play</h1>
 
-	{#if loopt.length}
+	{#if loopt.length || huntsBezig.length}
 		<h2>Nu bezig</h2>
 		<div class="con-rij" style:--c="1">
 			{#each loopt as s, i (s.id)}{@render tegel(s, i)}{/each}
+			{#each huntsBezig as s, i (s.id)}{@render huntTegel(s, loopt.length + i)}{/each}
 		</div>
 		<h2>Kies een ander spel</h2>
 	{/if}
 	<div class="con-rij kies">
 		{#each stil as s, i (s.id)}{@render tegel(s, Math.min(i, 8))}{/each}
+		{#each huntsStil as s, i (s.id)}{@render huntTegel(s, Math.min(stil.length + i, 8))}{/each}
 		{#each LATER as k, i (k)}
 			{#snippet beeld()}<Achter spel={k} />{/snippet}
 			<div class="con-spel" style:--acc={SPELLEN[k].kleur}>
 				<Tegel href="/admin/sets/spel/{k}" kantel i={Math.min(stil.length + i, 9)} achter={beeld}>
-					<span class="con-pil">Nog niet in de app</span>
+					<span class="con-pil"
+						>{SPELLEN[k].speelbaar ? 'Nog geen spel gemaakt' : 'Nog niet in de app'}</span
+					>
 					<b>{SPELLEN[k].naam}</b>
 					<span class="uitleg">{SPELLEN[k].uitleg}</span>
 				</Tegel>

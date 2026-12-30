@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Winterberg leeft</title>
+<meta name="claude:search" content="A living 3D winter diorama of the Winterberg ski area in the browser. Watch skiers and snowboarders, turning ski lifts, buses, balloons and a day to night cycle with fireworks, and click a lift to break or repair it. Also a game board map.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b1430;font-family:'Alegreya Sans',system-ui,sans-serif;color:#fff}
+#stage{position:fixed;inset:0}#stage canvas{width:100%;height:100%;display:block;touch-action:none}
+.panel{background:rgba(12,20,44,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:14px}
+#top{position:fixed;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.stat{padding:6px 14px;min-width:82px}.stat small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.stat b{font-size:20px;font-variant-numeric:tabular-nums}
+#bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(1100px,calc(100% - 16px));padding:10px 12px;display:flex;flex-direction:column;gap:8px;transition:opacity .4s}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
+button{font:700 15px 'Alegreya Sans',system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:7px 12px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.2)}button[aria-pressed=true]{background:#ffc53d;color:#1a1530;border-color:#ffc53d}
+#time{flex:1;min-width:180px;accent-color:#ffc53d}
+#toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);padding:9px 18px;font-size:17px;font-weight:700;opacity:0;transition:opacity .4s;pointer-events:none;text-align:center;max-width:90%}
+#toast.on{opacity:1}
+body.clean #bar,body.clean #top{opacity:0;pointer-events:none}
+#show{position:fixed;right:12px;top:12px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#0b1430;font-size:22px;font-weight:700;transition:opacity .6s;text-align:center;padding:20px}
+#load.off{opacity:0;pointer-events:none}
+@media(max-width:640px){button{font-size:13px;padding:6px 9px}.stat{min-width:0;padding:4px 9px}.stat b{font-size:16px}#show{top:auto;bottom:auto;top:70px}}
+</style></head><body>
+<div id="stage"></div>
+<div id="top">
+ <div class="stat panel"><small>Tijd</small><b id="clock">10:00</b></div>
+ <div class="stat panel"><small>Op de piste</small><b id="nSki">0</b></div>
+ <div class="stat panel"><small>Liften draaien</small><b id="nLift">0</b></div>
+</div>
+<button id="show" aria-pressed="false">Knoppen verbergen (H)</button>
+<div id="toast" class="panel"></div>
+<div id="bar" class="panel">
+ <div class="row">
+  <button data-h="9">Ochtend</button><button data-h="13">Middag</button><button data-h="16.6">Gouden uur</button><button data-h="18">Schemer</button><button data-h="21.5">Nacht</button>
+  <input id="time" type="range" min="7" max="24" step="0.05" value="10" aria-label="Tijd van de dag">
+  <button id="bPlay" aria-pressed="true">Tijd loopt</button>
+ </div>
+ <div class="row">
+  <button id="bTour" aria-pressed="true">Filmcamera</button><button id="bDive">Vlieg door het dorp</button><button id="bTop">Overzicht</button>
+  <button id="bBreak">Lift kapot</button><button id="bFix">Repareer alles</button><button id="bSnow" aria-pressed="false">Sneeuwstorm</button>
+  <button id="bTiles" aria-pressed="true">Speltegels</button><button id="bFire">Vuurwerk</button>
+ </div>
+</div>
+<div id="load">De bergen worden opgebouwd…</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>THREE.ColorManagement.legacyMode=false;</script>
+<script src="assets.js"></script>
+<script src="mensen.js"></script><script src="liften.js"></script><script src="gedrag.js"></script><script src="voertuigen.js"></script><script src="gebouwen.js"></script><script src="banen.js"></script><script src="natuur.js"></script><script src="speciaal.js"></script><script src="bobbaan.js"></script><script src="aankleding.js"></script><script src="huisjes.js"></script><script src="schat.js"></script><script src="feesthut.js"></script><script src="plekken.js"></script><script src="bordlocaties.js"></script><script src="tegels.js"></script>
+<script src="wereld.js"></script><script src="kaart.js"></script><script src="spel/start.js"></script><script src="schaal.js"></script><script src="locaties.js"></script>
+</body></html>

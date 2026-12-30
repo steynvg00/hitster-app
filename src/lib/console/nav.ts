@@ -38,6 +38,8 @@ export const BIBLIOTHEEK: readonly MenuItem[] = [
 
 /** Waar de terugknop in het menu naartoe gaat. Geen terugknop op de pagina's uit het menu zelf. */
 export function terugVan(pad: string): { href: string; label: string } | null {
+	if (pad.startsWith('/admin/sets/hunt/'))
+		return { href: '/admin/sets/spel/hunt', label: 'Treasure Hunt' };
 	if (pad.startsWith('/admin/sets/spel/')) return { href: '/admin/sets', label: 'Create' };
 	if (pad.startsWith('/admin/sets/')) return { href: '/admin/sets/spel/mixter', label: 'M!XTER' };
 	const kaal = pad.replace(/\/$/, '');

@@ -1,6 +1,6 @@
 import type { IcoonNaam } from './iconen';
 
-/** De spellen van M!XUP. Alleen M!XTER is al speelbaar in de app. */
+/** De spellen van M!XUP. Matrix is nog niet speelbaar in de app. */
 export const SPELLEN = {
 	mixter: {
 		naam: 'M!XTER',
@@ -14,7 +14,7 @@ export const SPELLEN = {
 		uitleg: 'Reis over het bord en vind de schat',
 		kleur: '#ffb865',
 		icoon: 'map',
-		speelbaar: false
+		speelbaar: true
 	},
 	matrix: {
 		naam: 'The Matr!x of Madness',
