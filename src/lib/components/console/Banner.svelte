@@ -1,19 +1,21 @@
 <script lang="ts">
-	// Grote banner van M!XTER. Zet er een .titel, .uitleg en .knoppen in.
+	// Grote banner van een spel. Zet er een .titel, .uitleg en .knoppen in.
 	import type { Snippet } from 'svelte';
-	import CodeAchtergrond from './CodeAchtergrond.svelte';
+	import { SPELLEN, type SpelNaam } from '$lib/console/spellen';
+	import Achter from './Achter.svelte';
 	import Tegel from './Tegel.svelte';
 	let {
 		label,
+		spel = 'mixter',
 		laag = false,
 		children
-	}: { label: string; laag?: boolean; children: Snippet } = $props();
+	}: { label: string; spel?: SpelNaam; laag?: boolean; children: Snippet } = $props();
 </script>
 
-{#snippet code()}<CodeAchtergrond breed />{/snippet}
+{#snippet beeld()}<Achter {spel} breed />{/snippet}
 
-<section class="banner" class:laag style:--acc="#ff5bbd" aria-label={label}>
-	<Tegel achter={code}>{@render children()}</Tegel>
+<section class="banner" class:laag style:--acc={SPELLEN[spel].kleur} aria-label={label}>
+	<Tegel achter={beeld}>{@render children()}</Tegel>
 </section>
 
 <style>

@@ -1,10 +1,10 @@
-import { fail } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { createAdminClient } from '$lib/server/supabase';
-import { laadGespeeld } from '$lib/server/gespeeld';
+import { laadUitslagen } from '$lib/server/uitslagen';
 import { openSet } from '$lib/server/set-openen';
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load = (async ({ locals }) => {
 	const db = createAdminClient();
 
 	const [
@@ -14,8 +14,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		{ count: nfcCount },
 		{ data: activeSets },
 		{ data: lastInactive },
-		{ data: recentActivity },
-		{ data: teams }
+		uitslagen
 	] = await Promise.all([
 		db.from('tracks').select('*', { count: 'exact', head: true }),
 		db.from('challenges').select('*', { count: 'exact', head: true }),
@@ -32,10 +31,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.eq('status', 'inactive')
 			.order('created_at', { ascending: false })
 			.limit(1),
-		db.from('activity_log').select('*').order('created_at', { ascending: false }).limit(10),
-		db.from('teams').select('id, display_name, color')
+		laadUitslagen(db)
 	]);
-	const gespeeld = await laadGespeeld(db, teams ?? []);
 
 	const activeSet = activeSets?.[0] ?? null;
 
@@ -68,9 +65,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 				}
 			: null,
 		lastInactiveSet: lastInactive?.[0] ?? null,
-		gespeeld,
-		recentActivity: recentActivity ?? [],
-		teams: teams ?? [],
+		uitslagen: uitslagen.filter((u) => u.stand !== 'bezig').slice(0, 8),
 		user: {
 			email: locals.user?.email ?? null,
 			avatarUrl: (locals.user?.user_metadata?.avatar_url as string | undefined) ?? null,
@@ -80,13 +75,15 @@ export const load: PageServerLoad = async ({ locals }) => {
 				'Host'
 		}
 	};
-};
+}) satisfies PageServerLoad;
 
 export const actions: Actions = {
 	// Zonder set_id: de set die het laatst is gemaakt (zo deed het oude dashboard het).
 	runLastSet: async ({ request }) => {
 		const db = createAdminClient();
-		const setId = (await request.formData()).get('set_id');
+		const fd = await request.formData();
+		const setId = fd.get('set_id');
+		const verder = fd.get('verder') === '1';
 
 		let id = typeof setId === 'string' ? setId : '';
 		if (!id) {
@@ -100,8 +97,9 @@ export const actions: Actions = {
 		}
 		if (!id) return fail(404, { error: 'Er is nog geen set om te openen.' });
 
-		const fout = await openSet(db, id);
+		const fout = await openSet(db, id, { verder });
 		if (fout) return fail(409, { error: fout });
+		if (verder) redirect(303, `/admin/sets/${id}/lobby`);
 		return { activated: true };
 	},
 
@@ -115,15 +113,15 @@ export const actions: Actions = {
 			.limit(1);
 
 		const gameSet = sets?.[0];
-		if (!gameSet) return fail(404, { error: 'No active set found' });
-		if (gameSet.play_state !== 'joining') return fail(400, { error: 'Game already started' });
+		if (!gameSet) return fail(404, { error: 'Er staat geen spel open.' });
+		if (gameSet.play_state !== 'joining') return fail(400, { error: 'Het spel is al begonnen.' });
 
 		const { error } = await db
 			.from('game_sets')
 			.update({ play_state: 'playing', started_at: new Date().toISOString() })
 			.eq('id', gameSet.id);
 
-		if (error) return fail(500, { error: 'Could not start game' });
+		if (error) return fail(500, { error: 'Het spel starten lukte niet.' });
 		return { gameStarted: true };
 	},
 
@@ -137,16 +135,15 @@ export const actions: Actions = {
 			.limit(1);
 
 		const gameSet = sets?.[0];
-		if (!gameSet) return fail(404, { error: 'No active set found' });
-		if (gameSet.play_state !== 'playing')
-			return fail(400, { error: 'Game is not in playing state' });
+		if (!gameSet) return fail(404, { error: 'Er staat geen spel open.' });
+		if (gameSet.play_state !== 'playing') return fail(400, { error: 'Het spel loopt niet.' });
 
 		const { error } = await db
 			.from('game_sets')
 			.update({ play_state: 'recap', ended_at: new Date().toISOString() })
 			.eq('id', gameSet.id);
 
-		if (error) return fail(500, { error: 'Could not end game' });
+		if (error) return fail(500, { error: 'Het spel stoppen lukte niet.' });
 		return { gameEnded: true };
 	}
 };

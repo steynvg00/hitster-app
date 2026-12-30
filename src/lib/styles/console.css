@@ -28,6 +28,10 @@
 	--color-zinc-300: #cfd8f3;
 	--color-zinc-200: #dfe8fb;
 	--color-zinc-100: #eef5ff;
+	/* en hun gele knoppen de hoofdkleur */
+	--color-amber-300: #8cf3ff;
+	--color-amber-400: #00e5ff;
+	--color-amber-500: #00c9e0;
 }
 .con.mop {
 	--mb: 236px;
@@ -160,6 +164,67 @@
 }
 .con-pil.let-op {
 	color: var(--color-con-warn);
+}
+/* grote tegel met het beeld van een spel */
+.con-spel .vlak {
+	--pad: 22px;
+	min-height: 246px;
+	justify-content: flex-end;
+}
+.con-spel b {
+	font: 800 34px/1 var(--font-display);
+	overflow-wrap: anywhere;
+}
+.con-spel .uitleg {
+	display: block;
+	margin-top: 5px;
+	color: #dfe8ff;
+	font-size: 15px;
+}
+.con-spel .con-pil {
+	position: absolute;
+	top: 18px;
+	left: 18px;
+}
+/* lijst van regels die je kunt openen */
+.con-lijst {
+	display: grid;
+	gap: 12px;
+}
+.con-lijst .tegel .vlak {
+	--pad: 14px 16px;
+	flex-direction: row;
+	align-items: center;
+	gap: 14px;
+	min-height: 74px;
+}
+.con-ic {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: var(--radius-con-sm);
+	background: color-mix(in srgb, var(--acc) 17%, transparent);
+	color: var(--acc);
+}
+.con-tekst {
+	flex: 1;
+	min-width: 0;
+}
+.con-tekst strong {
+	display: block;
+	font-size: 17px;
+	font-weight: 600;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+.con-tekst .con-sub {
+	margin-top: 2px;
+}
+.con-leeg {
+	padding: 22px 0;
+	color: var(--color-con-muted);
 }
 .con-fout {
 	margin-bottom: 18px;
@@ -312,6 +377,14 @@ select.con-in.kort {
 	}
 	.con-pg {
 		padding-top: 16px;
+	}
+	.con-spel .vlak {
+		min-height: 200px;
+	}
+	.con-lijst .con-pil {
+		gap: 0;
+		padding: 0 12px;
+		font-size: 0;
 	}
 }
 .con.rustig *,

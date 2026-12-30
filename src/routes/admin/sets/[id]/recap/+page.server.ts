@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { createAdminClient } from '$lib/server/supabase';
 import { TEAM_COLOR_ORDER } from '$lib/server/randomize';
+import { standOmTeBewaren } from '$lib/server/uitslagen';
 import { clearCrownAndPowerups, resetGameState } from '$lib/server/reset';
 import { getRevealableBattles } from '$lib/server/battle';
 import { planBattleReveal, planTeamRevealState } from '$lib/recap-flow';
@@ -246,6 +247,7 @@ export const actions: Actions = {
 		);
 		if (errors.length > 0) return fail(500, { error: `End & reset failed: ${errors.join('; ')}` });
 
+		const stand = await standOmTeBewaren(db, setId);
 		await Promise.all([
 			db.from('players').update({ set_id: null, team_id: null }).eq('set_id', setId),
 			db
@@ -262,7 +264,8 @@ export const actions: Actions = {
 					recap_reveal_index: 0,
 					battle_reveal_index: 0,
 					assignment_slots: [] as never,
-					assignment_index: 0
+					assignment_index: 0,
+					...(stand.length ? { last_results: stand as never } : {})
 				})
 				.eq('id', setId)
 		]);

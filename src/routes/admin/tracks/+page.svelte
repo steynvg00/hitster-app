@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Icoon from '$lib/components/console/Icoon.svelte';
+	import Tabs from '$lib/components/console/Tabs.svelte';
+	import { BIBLIOTHEEK } from '$lib/console/nav';
 	import { enhance } from '$app/forms';
 	import { invalidateAll, goto } from '$app/navigation';
 	import type { PageData, ActionData } from './$types';
@@ -6,7 +9,6 @@
 	import TrimModal from '$lib/components/ui/TrimModal.svelte';
 	import { Music } from 'lucide-svelte';
 	import HelpTooltip from '$lib/components/ui/HelpTooltip.svelte';
-	import SearchablePicker from '$lib/components/admin/SearchablePicker.svelte';
 	import ArtistTagInput from '$lib/components/ui/ArtistTagInput.svelte';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -426,70 +428,50 @@
 	}
 </script>
 
-<div class="p-6">
-	<!-- Header — shared across both views so the Tracks/Mashups switch stays
-	     visible and clickable no matter which is currently showing (mashups
-	     already had their own full section below the tracks list; T2 just
-	     toggles which of the two shows, via viewMode). -->
-	<div class="mb-6 flex items-center justify-between">
-		<div>
-			<h1 class="text-2xl font-bold text-white">{viewMode === 'tracks' ? 'Tracks' : 'Mashups'}</h1>
-			<p class="mt-0.5 text-sm text-zinc-400">
-				{#if viewMode === 'tracks'}
-					{data.tracks.length} tracks in library
-				{:else}
-					{data.mashups.length} mashup{data.mashups.length !== 1 ? 's' : ''} in library
-				{/if}
-			</p>
-		</div>
-		<div class="flex items-center gap-3">
-			<div class="flex rounded-lg border border-zinc-700 bg-zinc-900 p-0.5 text-xs font-semibold">
-				<button
-					type="button"
-					onclick={() => (viewMode = 'tracks')}
-					class="rounded px-3 py-1 transition-colors {viewMode === 'tracks'
-						? 'bg-amber-400 text-zinc-950'
-						: 'text-zinc-400 hover:text-zinc-200'}"
-				>
-					Tracks
-				</button>
-				<button
-					type="button"
-					onclick={() => (viewMode = 'mashups')}
-					class="rounded px-3 py-1 transition-colors {viewMode === 'mashups'
-						? 'bg-amber-400 text-zinc-950'
-						: 'text-zinc-400 hover:text-zinc-200'}"
-				>
-					Mashups
-				</button>
-			</div>
-			{#if viewMode === 'tracks'}
-				<button
-					onclick={() => (showAddForm = !showAddForm)}
-					class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-zinc-950 transition-colors hover:bg-amber-300"
-				>
-					+ Add Track
-				</button>
-			{:else}
-				<button
-					type="button"
-					onclick={() => {
-						showCreateMashup = !showCreateMashup;
-						if (!showCreateMashup) {
-							mashupUploadFile = null;
-							mashupUploadName = '';
-							mashupUploadStatus = 'idle';
-							mashupUploadError = null;
-							mashupUploadSources = [];
-							mashupCreateSourcePicker = '';
-						}
-					}}
-					class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-zinc-950 transition-colors hover:bg-amber-300"
-				>
-					+ Create Mashup
-				</button>
-			{/if}
-		</div>
+<svelte:head><title>Muziek | M!XUP</title></svelte:head>
+
+<div class="con-pg">
+	<h1 class="sr-only">Muziek</h1>
+	<Tabs tabs={BIBLIOTHEEK} nu="/admin/tracks" label="Bibliotheek" />
+
+	<!-- Kop voor allebei de lijsten, zodat je altijd kunt wisselen tussen nummers en mashups. -->
+	<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+		<span class="con-keuze">
+			<button
+				type="button"
+				aria-pressed={viewMode === 'tracks'}
+				onclick={() => (viewMode = 'tracks')}>{data.tracks.length} nummers</button
+			>
+			<button
+				type="button"
+				aria-pressed={viewMode === 'mashups'}
+				onclick={() => (viewMode = 'mashups')}
+				>{data.mashups.length} {data.mashups.length === 1 ? 'mashup' : 'mashups'}</button
+			>
+		</span>
+		{#if viewMode === 'tracks'}
+			<button type="button" class="con-btn" onclick={() => (showAddForm = !showAddForm)}>
+				<Icoon naam="plus" maat={19} />Nieuw nummer
+			</button>
+		{:else}
+			<button
+				type="button"
+				class="con-btn"
+				onclick={() => {
+					showCreateMashup = !showCreateMashup;
+					if (!showCreateMashup) {
+						mashupUploadFile = null;
+						mashupUploadName = '';
+						mashupUploadStatus = 'idle';
+						mashupUploadError = null;
+						mashupUploadSources = [];
+						mashupCreateSourcePicker = '';
+					}
+				}}
+			>
+				<Icoon naam="plus" maat={19} />Nieuwe mashup
+			</button>
+		{/if}
 	</div>
 
 	{#if form?.error}
@@ -724,7 +706,7 @@
 								stagedFiles['__new__'] = [];
 								newTrackArtists = [];
 							}}
-							class="btn-ghost">Cancel</button
+							class="btn-ghost">Annuleer</button
 						>
 						<button
 							type="submit"
@@ -743,15 +725,19 @@
 			<input
 				value={searchQuery}
 				oninput={(e) => onSearchInput((e.target as HTMLInputElement).value)}
-				placeholder="Filter by artist, title, or genre…"
-				class="min-w-[200px] flex-1 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 placeholder-zinc-600 focus:border-amber-400 focus:outline-none"
+				placeholder="Zoek op artiest, titel of genre"
+				class="con-in"
+				style="flex:3 1 240px;width:auto"
+				type="search"
+				aria-label="Zoek een nummer"
 			/>
 			<select
 				value={data.genreFilter}
 				onchange={(e) => setParam('genre', (e.target as HTMLSelectElement).value)}
-				class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 focus:border-amber-400 focus:outline-none"
+				class="con-in"
+				style="flex:1 1 150px;width:auto"
 			>
-				<option value="">All genres</option>
+				<option value="">Alle genres</option>
 				{#each data.allGenres as g (g)}
 					<option value={g}>{g}</option>
 				{/each}
@@ -759,22 +745,24 @@
 			<select
 				value={data.hasClips}
 				onchange={(e) => setParam('has_clips', (e.target as HTMLSelectElement).value)}
-				class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 focus:border-amber-400 focus:outline-none"
+				class="con-in"
+				style="flex:1 1 150px;width:auto"
 			>
-				<option value="all">Any clips</option>
-				<option value="yes">Has clips</option>
-				<option value="no">No clips</option>
+				<option value="all">Met en zonder clips</option>
+				<option value="yes">Met clips</option>
+				<option value="no">Zonder clips</option>
 			</select>
 			<select
 				value={data.sort}
 				onchange={(e) => setParam('sort', (e.target as HTMLSelectElement).value)}
-				class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 focus:border-amber-400 focus:outline-none"
+				class="con-in"
+				style="flex:1 1 150px;width:auto"
 			>
-				<option value="name_asc">Name A→Z</option>
-				<option value="name_desc">Name Z→A</option>
-				<option value="created_desc">Newest first</option>
-				<option value="created_asc">Oldest first</option>
-				<option value="genre_asc">Genre A→Z</option>
+				<option value="name_asc">Naam A tot Z</option>
+				<option value="name_desc">Naam Z tot A</option>
+				<option value="created_desc">Nieuwste eerst</option>
+				<option value="created_asc">Oudste eerst</option>
+				<option value="genre_asc">Op genre</option>
 			</select>
 		</div>
 
@@ -784,7 +772,7 @@
 				<div class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
 					<!-- Track header row -->
 					<div
-						class="flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-800/50"
+						class="flex min-h-[60px] cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-800/50"
 						onclick={() => editingTrack !== track.id && toggleExpand(track.id)}
 						role="button"
 						tabindex="0"
@@ -847,9 +835,9 @@
 									<button
 										type="button"
 										onclick={() => (editingTrack = null)}
-										class="btn-ghost text-xs">Cancel</button
+										class="btn-ghost text-xs">Annuleer</button
 									>
-									<button type="submit" class="btn-primary text-xs">Save</button>
+									<button type="submit" class="btn-primary text-xs">Bewaar</button>
 								</div>
 							</form>
 						{:else}
@@ -857,12 +845,12 @@
 						     record_label moved into the expanded "details" block below, alongside
 						     genre/subgenre/festival/vocal_source — see the Details section under
 						     "Artists" in the expanded panel. -->
-							<div class="grid min-w-0 flex-1 grid-cols-3 gap-2 text-sm">
+							<div class="grid min-w-0 flex-1 gap-x-2 text-[15px] sm:grid-cols-3">
 								<div class="truncate font-medium text-white">{track.title}</div>
 								<div class="truncate text-zinc-300">{track.artist}</div>
 								<div class="text-zinc-500">{track.year}</div>
 							</div>
-							<div class="shrink-0 text-xs text-zinc-600">
+							<div class="hidden shrink-0 text-xs text-zinc-600 sm:block">
 								{clipsFor(track.id).length} clip{clipsFor(track.id).length !== 1 ? 's' : ''}
 							</div>
 						{/if}
@@ -875,7 +863,7 @@
 								}}
 								class="rounded px-2 py-1 text-xs text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-300"
 							>
-								Edit
+								Wijzig
 							</button>
 							<form
 								method="POST"
@@ -903,11 +891,12 @@
 									type="submit"
 									onclick={(e) => {
 										e.stopPropagation();
-										if (!confirm(`Delete "${track.title}" and all its clips?`)) e.preventDefault();
+										if (!confirm(`"${track.title}" en alle clips ervan verwijderen?`))
+											e.preventDefault();
 									}}
-									class="rounded px-2 py-1 text-xs text-red-600 transition-colors hover:bg-zinc-800 hover:text-red-400"
+									class="rounded px-2 py-1 text-xs text-red-400 transition-colors hover:bg-zinc-800 hover:text-red-400"
 								>
-									Delete
+									Verwijder
 								</button>
 							</form>
 						{/if}
@@ -949,7 +938,7 @@
 									onclick={() => (pendingDeleteConfirm = null)}
 									class="rounded px-3 py-1 text-zinc-400 transition-colors hover:text-zinc-200"
 								>
-									Cancel
+									Annuleer
 								</button>
 							</div>
 						</div>
@@ -991,7 +980,7 @@
 												disabled={artistDraft.length === 0}
 												class="btn-primary text-xs disabled:opacity-50"
 											>
-												Save
+												Bewaar
 											</button>
 										</div>
 									</form>
@@ -1325,7 +1314,7 @@
 											class="input-field flex-1 font-mono text-xs"
 											>{(track.accepted_titles ?? [track.title]).join('\n')}</textarea
 										>
-										<button type="submit" class="btn-primary self-start text-xs">Save</button>
+										<button type="submit" class="btn-primary self-start text-xs">Bewaar</button>
 									</form>
 									<p class="mt-1 text-xs text-zinc-600">
 										Fuzzy-matched against open-text submissions (90% = correct). Include alternate
@@ -1490,7 +1479,7 @@
 						}}
 						class="rounded px-3 py-1.5 text-xs text-zinc-500 hover:text-zinc-300"
 					>
-						Cancel
+						Annuleer
 					</button>
 					<button
 						type="button"
@@ -1636,13 +1625,13 @@
 												onclick={() => (editingMashup = null)}
 												class="rounded px-3 py-1 text-xs text-zinc-500 hover:text-zinc-300"
 											>
-												Cancel
+												Annuleer
 											</button>
 											<button
 												type="submit"
 												class="rounded bg-amber-400 px-3 py-1 text-xs font-bold text-zinc-950 hover:bg-amber-300"
 											>
-												Save
+												Bewaar
 											</button>
 										</div>
 									</form>
@@ -1674,7 +1663,7 @@
 											}}
 											class="shrink-0 rounded px-2 py-1 text-xs text-zinc-500 hover:bg-zinc-800 hover:text-zinc-300"
 										>
-											Edit
+											Wijzig
 										</button>
 									</div>
 								{/if}
@@ -1699,22 +1688,22 @@
 
 <style>
 	:global(.input-field) {
-		background: #27272a;
-		border: 1px solid #3f3f46;
+		background: #120e30;
+		border: 1px solid var(--color-con-line);
 		border-radius: 0.5rem;
 		padding: 0.5rem 0.75rem;
-		color: #f4f4f5;
+		color: #eef5ff;
 		font-size: 0.875rem;
 		width: 100%;
 		transition: border-color 0.15s;
 	}
 	:global(.input-field:focus) {
 		outline: none;
-		border-color: #fbbf24;
+		border-color: var(--color-amber-400);
 	}
 	:global(.btn-primary) {
-		background: #fbbf24;
-		color: #09090b;
+		background: var(--color-amber-400);
+		color: #17123a;
 		font-weight: 700;
 		padding: 0.4rem 1rem;
 		border-radius: 0.5rem;
@@ -1722,12 +1711,12 @@
 		transition: background 0.15s;
 	}
 	:global(.btn-primary:hover) {
-		background: #fcd34d;
+		background: var(--color-amber-300);
 	}
 	:global(.btn-ghost) {
 		background: transparent;
-		border: 1px solid #3f3f46;
-		color: #a1a1aa;
+		border: 1px solid var(--color-con-line);
+		color: #b6bfe2;
 		font-weight: 500;
 		padding: 0.4rem 1rem;
 		border-radius: 0.5rem;
@@ -1735,7 +1724,7 @@
 		transition: all 0.15s;
 	}
 	:global(.btn-ghost:hover) {
-		border-color: #71717a;
-		color: #f4f4f5;
+		border-color: #8790bd;
+		color: #eef5ff;
 	}
 </style>

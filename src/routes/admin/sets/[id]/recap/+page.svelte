@@ -166,16 +166,14 @@
 				</form>
 			{:else}
 				{#if recapState === 'complete'}
-					<span class="rounded-full bg-zinc-800 px-3 py-1.5 text-xs text-zinc-400">Set complete</span>
+					<span class="rounded-full bg-zinc-800 px-3 py-1.5 text-xs text-zinc-400"
+						>Set complete</span
+					>
 				{/if}
-				<form
-					method="POST"
-					action="?/endAndReset"
-					use:enhance
-				>
+				<form method="POST" action="?/endAndReset" use:enhance>
 					<button
 						onclick={(e) => {
-						if (!confirm('End set and clear all player assignments?')) e.preventDefault();
+							if (!confirm('End set and clear all player assignments?')) e.preventDefault();
 						}}
 						type="submit"
 						class="rounded-lg bg-green-700 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-green-600"
@@ -195,19 +193,15 @@
 			</a>
 
 			<!-- Reset game (always visible in recap) -->
-			<form
-				method="POST"
-				action="?/resetGame"
-				use:enhance
-			>
+			<form method="POST" action="?/resetGame" use:enhance>
 				<button
 					onclick={(e) => {
-					if (
-						!confirm(
-							'Reset this game? Player sessions, scores, and submissions will be cleared. Last results will be preserved.'
+						if (
+							!confirm(
+								'Reset this game? Player sessions, scores, and submissions will be cleared. Last results will be preserved.'
+							)
 						)
-					)
-						e.preventDefault();
+							e.preventDefault();
 					}}
 					type="submit"
 					class="rounded-lg border border-red-800/60 px-4 py-2 text-sm font-semibold text-red-400 transition-colors hover:border-red-700 hover:text-red-300"
@@ -242,7 +236,11 @@
 					>
 						<div class="flex items-center gap-1.5">
 							<span class="text-xs">⚔️</span>
-							<span class="truncate text-xs font-semibold {revealed ? 'text-amber-300' : 'text-zinc-500'}">
+							<span
+								class="truncate text-xs font-semibold {revealed
+									? 'text-amber-300'
+									: 'text-zinc-500'}"
+							>
 								{battle.title}
 							</span>
 						</div>

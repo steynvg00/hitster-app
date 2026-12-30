@@ -95,7 +95,7 @@ export const actions: Actions = {
 			`New ${isInstrument ? 'instrument' : type} challenge`;
 
 		if (!isInstrument && (!type || !(CHALLENGE_TYPES as readonly string[]).includes(type))) {
-			return fail(400, { error: 'Invalid challenge type' });
+			return fail(400, { error: 'Deze soort bestaat niet.' });
 		}
 
 		let points_config: { field_points?: Record<string, number>; fields?: unknown };
@@ -128,7 +128,7 @@ export const actions: Actions = {
 			.single();
 
 		if (error) return fail(500, { error: error.message });
-		if (!created) return fail(500, { error: 'Challenge creation returned no data' });
+		if (!created) return fail(500, { error: 'De challenge maken lukte niet.' });
 		redirect(302, `/admin/challenges/${created.id}`);
 	},
 
@@ -136,7 +136,7 @@ export const actions: Actions = {
 		const db = createAdminClient();
 		const data = await request.formData();
 		const id = data.get('id') as string;
-		if (!id) return fail(400, { error: 'Missing challenge id' });
+		if (!id) return fail(400, { error: 'Deze regel bestaat niet meer.' });
 
 		await db.from('answer_options').delete().eq('challenge_id', id);
 		// challenge_tabs cascade deletes source_tracks + clips

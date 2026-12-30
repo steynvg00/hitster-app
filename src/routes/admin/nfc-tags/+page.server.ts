@@ -41,7 +41,7 @@ export const actions: Actions = {
 		const db = createAdminClient();
 		const formData = await request.formData();
 		const id = formData.get('id') as string | null;
-		if (!id) return fail(400, { error: 'Missing tag id' });
+		if (!id) return fail(400, { error: 'Deze regel bestaat niet meer.' });
 
 		let q = db.from('nfc_tags').delete().eq('id', id);
 		if (locals.user?.id) q = q.eq('created_by', locals.user.id);

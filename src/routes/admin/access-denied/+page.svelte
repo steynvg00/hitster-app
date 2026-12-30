@@ -8,7 +8,7 @@
 	<div class="w-full max-w-sm">
 		<div class="mb-8 text-center">
 			<div class="mb-1 text-4xl font-black tracking-tight text-amber-400">MixUp!</div>
-			<div class="text-xs uppercase tracking-widest text-zinc-400">Host Admin</div>
+			<div class="text-xs tracking-widest text-zinc-400 uppercase">Host Admin</div>
 		</div>
 
 		<div class="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900 p-6">

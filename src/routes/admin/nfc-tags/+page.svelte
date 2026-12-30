@@ -1,123 +1,128 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { PageData } from './$types';
+	import { Bewaar } from '$lib/console/bewaar.svelte';
+	import { BIBLIOTHEEK } from '$lib/console/nav';
+	import Icoon from '$lib/components/console/Icoon.svelte';
+	import Tabs from '$lib/components/console/Tabs.svelte';
+	import Tegel from '$lib/components/console/Tegel.svelte';
 
 	let { data }: { data: PageData } = $props();
+	type Tag = (typeof data.tags)[number];
 
-	const PURPOSE_LABEL: Record<string, string> = {
-		challenge: 'Challenge',
-		hint: 'Hint',
-		challenge_unlock: 'NFC Unlock',
-		team_identity: 'Team identity',
-		team_entry: 'Team entry'
+	const SOORT: Record<string, string> = {
+		challenge: 'Opent een challenge',
+		hint: 'Geeft een hint',
+		challenge_unlock: 'Slot van een challenge',
+		team_identity: 'Hoort bij een team',
+		team_entry: 'Meedoen met een team'
 	};
+	const hoortBij = (t: Tag) =>
+		t.challenge_id
+			? { tekst: t.challenge_title ?? 'Challenge', href: `/admin/challenges/${t.challenge_id}` }
+			: t.team_color
+				? { tekst: `Team ${t.team_color}`, href: null }
+				: null;
 
-	function boundResource(tag: (typeof data.tags)[0]): { label: string; href: string | null } {
-		if (
-			tag.purpose === 'challenge' ||
-			tag.purpose === 'hint' ||
-			tag.purpose === 'challenge_unlock'
-		) {
-			if (tag.challenge_id)
-				return {
-					label: `Challenge: ${tag.challenge_title ?? tag.challenge_id}`,
-					href: `/admin/challenges/${tag.challenge_id}`
-				};
-			return { label: '(orphan — no challenge)', href: null };
-		}
-		if (tag.purpose === 'team_identity' || tag.purpose === 'team_entry') {
-			const color = tag.team_color ?? '?';
-			return { label: `Team: ${color}`, href: `/admin/nfc-tags?team=${color}` };
-		}
-		return { label: '—', href: null };
-	}
+	const bewaar = new Bewaar();
+	let zoek = $state('');
+	const gefilterd = $derived(!!(data.slugFilter || data.teamFilter || data.purposeFilter));
+	const zichtbaar = $derived(
+		data.tags.filter((t) =>
+			`${t.slug} ${SOORT[t.purpose] ?? ''} ${hoortBij(t)?.tekst ?? ''}`
+				.toLowerCase()
+				.includes(zoek.trim().toLowerCase())
+		)
+	);
 </script>
 
-<svelte:head>
-	<title>NFC Tags — Admin</title>
-</svelte:head>
+<svelte:head><title>NFC-tags | M!XUP</title></svelte:head>
 
-<div class="p-8">
-	<div class="mb-6">
-		<h1 class="text-2xl font-black text-white">NFC Tags</h1>
-		<p class="mt-0.5 text-sm text-zinc-400">
-			{data.tags.length} tag{data.tags.length === 1 ? '' : 's'}
-			{#if data.slugFilter || data.teamFilter || data.purposeFilter}
-				<span class="text-zinc-600">— filtered</span>
-				<a href="/admin/nfc-tags" class="ml-1 text-zinc-500 underline hover:text-zinc-300">clear</a>
-			{/if}
-		</p>
+<div class="con-pg">
+	<h1 class="sr-only">NFC-tags</h1>
+	<Tabs tabs={BIBLIOTHEEK} nu="/admin/nfc-tags" label="Bibliotheek" />
+	{#if bewaar.fout}<p class="con-fout" role="alert">{bewaar.fout}</p>{/if}
+
+	<div class="balk">
+		<input
+			class="con-in"
+			type="search"
+			placeholder="Zoek een tag, challenge of team"
+			aria-label="Zoek een tag"
+			bind:value={zoek}
+		/>
+		{#if gefilterd}<a class="con-btn2" href="/admin/nfc-tags">Laat alle tags zien</a>{/if}
 	</div>
 
-	{#if data.tags.length === 0}
-		<p class="text-sm text-zinc-600">No tags found.</p>
+	{#if zichtbaar.length}
+		<ul class="con-lijst">
+			{#each zichtbaar as t, i (t.id)}
+				{@const bij = hoortBij(t)}
+				<li>
+					<Tegel i={Math.min(i, 8)}>
+						<span class="con-ic"><Icoon naam="tag" /></span>
+						<span class="con-tekst">
+							<strong>{t.slug}</strong>
+							<span class="con-sub">
+								{SOORT[t.purpose] ?? t.purpose}{#if bij}:
+									{#if bij.href}<a href={bij.href}>{bij.tekst}</a>{:else}{bij.tekst}{/if}
+								{:else}. Hoort nergens meer bij.{/if}
+							</span>
+						</span>
+						<form method="POST" action="?/delete" use:enhance={bewaar.stuur()}>
+							<input type="hidden" name="id" value={t.id} />
+							<button
+								class="rond"
+								aria-label="Verwijder {t.slug}"
+								onclick={(e) => {
+									if (
+										!confirm(`De tag ${t.slug} verwijderen? Dit kan niet ongedaan worden gemaakt.`)
+									)
+										e.preventDefault();
+								}}><Icoon naam="x" maat={19} /></button
+							>
+						</form>
+					</Tegel>
+				</li>
+			{/each}
+		</ul>
 	{:else}
-		<div class="overflow-hidden rounded-xl border border-zinc-800">
-			<table class="w-full text-sm">
-				<thead>
-					<tr
-						class="border-b border-zinc-800 text-left text-xs tracking-widest text-zinc-500 uppercase"
-					>
-						<th class="px-4 py-3">Slug</th>
-						<th class="px-4 py-3">Type</th>
-						<th class="px-4 py-3">Bound to</th>
-						<th class="px-4 py-3 text-right">Actions</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each data.tags as tag (tag.id)}
-						{@const res = boundResource(tag)}
-						{@const isHighlighted = data.slugFilter === tag.slug}
-						<tr
-							class="border-b border-zinc-800/50 transition-colors last:border-0
-								{isHighlighted ? 'bg-amber-950/30 ring-1 ring-amber-700/40 ring-inset' : 'hover:bg-zinc-900/50'}"
-						>
-							<td class="px-4 py-3 font-mono text-zinc-300">{tag.slug}</td>
-							<td class="px-4 py-3">
-								<span
-									class="rounded-full px-2 py-0.5 text-xs font-semibold
-									{tag.purpose === 'challenge'
-										? 'bg-blue-900/40 text-blue-400'
-										: tag.purpose === 'hint'
-											? 'bg-purple-900/40 text-purple-400'
-											: tag.purpose === 'challenge_unlock'
-												? 'bg-teal-900/40 text-teal-400'
-												: 'bg-zinc-700 text-zinc-300'}"
-								>
-									{PURPOSE_LABEL[tag.purpose] ?? tag.purpose}
-								</span>
-							</td>
-							<td class="px-4 py-3">
-								{#if res.href}
-									<a
-										href={res.href}
-										class="text-zinc-300 underline underline-offset-2 hover:text-white"
-									>
-										{res.label}
-									</a>
-								{:else}
-									<span class="text-zinc-600">{res.label}</span>
-								{/if}
-							</td>
-							<td class="px-4 py-3 text-right">
-								<form method="POST" action="?/delete" use:enhance>
-									<input type="hidden" name="id" value={tag.id} />
-									<button
-										type="submit"
-										onclick={(e) => {
-											if (!confirm(`Delete tag "${tag.slug}"? This cannot be undone.`))
-												e.preventDefault();
-										}}
-										class="rounded px-2 py-1 text-xs text-red-600 transition-colors hover:bg-zinc-800 hover:text-red-400"
-									>
-										Delete
-									</button>
-								</form>
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<p class="con-leeg">
+			{data.tags.length || gefilterd
+				? 'Geen tag gevonden.'
+				: 'Er zijn nog geen tags. Je maakt ze bij een challenge of in een set.'}
+		</p>
 	{/if}
 </div>
+
+<style>
+	.balk {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		margin-bottom: 16px;
+	}
+	.balk .con-in {
+		flex: 1 1 220px;
+		width: auto;
+	}
+	.con-sub a {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.con-sub a:hover {
+		color: var(--acc);
+	}
+	.rond {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		color: var(--color-con-muted);
+		cursor: pointer;
+	}
+	.rond:hover {
+		background: var(--color-con-raised);
+	}
+</style>
