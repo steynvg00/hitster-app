@@ -461,6 +461,15 @@ Wat de avond van augustus 2026 leerde (fix/bijsturen-tijdens-spel):
 
 De toetsenbordmeting staat in `src/lib/keyboard-inset.ts`: `innerHeight - visualViewport.height`, **zonder** `offsetTop`. Die verschuiving zet iOS Safari zelf om een gefocust veld boven het toetsenbord te krijgen (deze pagina kan niet scrollen), loopt op met hoe laag het veld staat, en trok de meting onder de 80px-drempel — waardoor de powerup-balk terugkwam bovenop het toetsenbord.
 
+### Winterberg (Treasure Hunt)
+
+Het spel is een letterlijke kopie van het artifact "Winterberg leeft" in `static/winterberg/leeft/` (bron: de projectmap `winterberg/personen-liften/`). Pas die bestanden hier niet aan: verander de bron en kopieer opnieuw. Alleen `koppeling.js` is van de app; die vangt `window.claude.use('db')` op en stuurt de documenten naar `/api/winterberg/[gameId]`. `src/lib/server/winterberg/wereld.html` is de pagina uit het artifact, geserveerd door `/winterberg/leeft/[gameId]`.
+
+- **Opslag**: `src/lib/server/winterberg/opslag.ts`, via de builder-kern (`builder_state`, blokken `spel.huidig`, `spel.spelers`, `spel.regels`, `spel.bord`, `layouts.*`, `winterberg.beheer`). Geen eigen tabellen. De console en de iPad schrijven dezelfde documenten.
+- **Toegang**: `/spel/[gameId]/bord?sleutel=…` zet een koekje; de sleutel is een HMAC met `COOKIE_SECRET`. De ingelogde host van het spel mag ook.
+- **Console**: `/admin/sets/hunt/[id]` (instellen) en `/admin/play/hunt/[id]` (spelen); knoppen in `src/lib/server/winterberg/acties.ts`.
+- `src/lib/winterberg/gegevens.ts` herhaalt teams, kaarten en regels van het spel voor de console: houd ze gelijk. `indeling.json` is hetzelfde bestand als in `static/`.
+
 ### Reset SQL
 
 Run manually in Supabase SQL Editor. **Soft reset** — preserves game_sets, set_challenges, challenges, tracks, NFC cards:

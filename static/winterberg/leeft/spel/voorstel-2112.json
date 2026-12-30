@@ -1,0 +1,784 @@
+{
+ "nodes": [
+  {
+   "id": "dorp",
+   "name": "Winterberg (start, Marktplatz)",
+   "type": "start",
+   "lat": 51.1922,
+   "lon": 8.53,
+   "note": "Gezamenlijke start voor alle teams"
+  },
+  {
+   "id": "ka",
+   "name": "Skihut Kahler Asten",
+   "type": "skihut",
+   "lat": 51.1793,
+   "lon": 8.4886,
+   "note": "Hoofdopdracht Kahler Asten + hint"
+  },
+  {
+   "id": "br",
+   "name": "Skihut Bremberg",
+   "type": "skihut",
+   "lat": 51.1913,
+   "lon": 8.4969,
+   "note": "Hoofdopdracht Bremberg + hint"
+  },
+  {
+   "id": "su",
+   "name": "Skihut Sürenberg",
+   "type": "skihut",
+   "lat": 51.1973,
+   "lon": 8.5044,
+   "note": "Hoofdopdracht Sürenberg + hint"
+  },
+  {
+   "id": "po",
+   "name": "Skihut Poppenberg",
+   "type": "skihut",
+   "lat": 51.1928,
+   "lon": 8.509,
+   "note": "Hoofdopdracht Poppenberg + hint"
+  },
+  {
+   "id": "he",
+   "name": "Herrlohkopf",
+   "type": "rad",
+   "lat": 51.1952,
+   "lon": 8.5176,
+   "note": "Dichtstbijzijnde top"
+  },
+  {
+   "id": "ka_p",
+   "name": "Kappe",
+   "type": "lokaas",
+   "lat": 51.1811,
+   "lon": 8.5081,
+   "note": "Lokaas: lijkt op de schatplek, is het niet"
+  },
+  {
+   "id": "bus_dorp",
+   "name": "Bushalte Winterberg",
+   "type": "bus",
+   "lat": 51.1925,
+   "lon": 8.524,
+   "note": "Begin buslijn"
+  },
+  {
+   "id": "bus_vork",
+   "name": "Bushalte Wegsplitsing",
+   "type": "bus",
+   "lat": 51.1904,
+   "lon": 8.5079,
+   "note": "Splitsing aan de voorkant tussen Bremberg en Poppenberg"
+  },
+  {
+   "id": "bus_sw",
+   "name": "Bushalte Kappe/Bremberg",
+   "type": "bus",
+   "lat": 51.1834,
+   "lon": 8.5025,
+   "note": "Liften onderaan waar Kappe en Bremberg samenkomen"
+  },
+  {
+   "id": "bus_ka",
+   "name": "Nordhanglift-dal",
+   "type": "dal",
+   "lat": 51.1849,
+   "lon": 8.4893,
+   "note": "Dalstation Nordhanglift (13) naar Kahler Asten"
+  },
+  {
+   "id": "nh_top",
+   "name": "Nordhang-top",
+   "type": "rad",
+   "lat": 51.1828,
+   "lon": 8.4883,
+   "note": "Bovenstation lift 13, nog een paar stappen naar de top"
+  },
+  {
+   "id": "bure",
+   "name": "Büre-dal",
+   "type": "dal",
+   "lat": 51.1966,
+   "lon": 8.5118,
+   "note": "Dalstation 5, 6, 22"
+  },
+  {
+   "id": "l8",
+   "name": "Dal X-Press",
+   "type": "dal",
+   "lat": 51.1951,
+   "lon": 8.5064,
+   "note": "Dalstation 7, 8"
+  },
+  {
+   "id": "aste",
+   "name": "Astenstraße",
+   "type": "dal",
+   "lat": 51.193,
+   "lon": 8.5145,
+   "note": "Dalstation 1, 2, 3"
+  },
+  {
+   "id": "rod",
+   "name": "Rodelhang Bremberg",
+   "type": "dal",
+   "lat": 51.1908,
+   "lon": 8.5066,
+   "note": "Dalstation 10, 20"
+  },
+  {
+   "id": "l11",
+   "name": "Bushalte Brembergkopf (eindhalte)",
+   "type": "bus",
+   "lat": 51.1846,
+   "lon": 8.4916,
+   "note": "Eindhalte bus; lift naar Bremberg, pad naar de Nordhanglift richting Kahler Asten"
+  },
+  {
+   "id": "kdal",
+   "name": "Kappe-dal",
+   "type": "dal",
+   "lat": 51.1831,
+   "lon": 8.5154,
+   "note": "Dalstation 14"
+  },
+  {
+   "id": "bob",
+   "name": "Bobbaan",
+   "type": "speciaal",
+   "lat": 51.184,
+   "lon": 8.5118,
+   "note": "Minigame 1v1: wie het snelst beneden is. 1x per team, wint munten (positie bij benadering)"
+  },
+  {
+   "id": "ll",
+   "name": "Langlaufclub",
+   "type": "speciaal",
+   "lat": 51.1886,
+   "lon": 8.5013,
+   "note": "Minigame 1v1: pijlen naar de juiste richting slepen. 1x per team, wint munten"
+  },
+  {
+   "id": "rodel",
+   "name": "Rodelbaan Astenstraße",
+   "type": "speciaal",
+   "lat": 51.192,
+   "lon": 8.5168,
+   "note": "Minigame 1v1. 1x per team, wint munten"
+  },
+  {
+   "id": "loot1",
+   "name": "Lootbox",
+   "type": "loot",
+   "lat": 51.199,
+   "lon": 8.509,
+   "note": "1x te openen, daarna leeg"
+  },
+  {
+   "id": "loot2",
+   "name": "Lootbox",
+   "type": "loot",
+   "lat": 51.188424,
+   "lon": 8.489893,
+   "note": "Lootbox op de Rothaarsteig (wandelpad Kahler Asten - Bremberg). 1x te openen, daarna leeg"
+  },
+  {
+   "id": "loot3",
+   "name": "Lootbox",
+   "type": "loot",
+   "lat": 51.1872,
+   "lon": 8.511,
+   "note": "1x te openen, daarna leeg"
+  },
+  {
+   "id": "t14_1",
+   "name": "Kans groen",
+   "type": "kans_groen",
+   "lat": 51.19428,
+   "lon": 8.51168,
+   "note": ""
+  },
+  {
+   "id": "t16_1",
+   "name": "Rad",
+   "type": "rad",
+   "lat": 51.19468,
+   "lon": 8.51521,
+   "note": ""
+  },
+  {
+   "id": "t17_1",
+   "name": "Kans goud",
+   "type": "kans_goud",
+   "lat": 51.19045,
+   "lon": 8.50015,
+   "note": ""
+  },
+  {
+   "id": "t19_1",
+   "name": "Kans groen",
+   "type": "kans_groen",
+   "lat": 51.18934,
+   "lon": 8.49662,
+   "note": ""
+  },
+  {
+   "id": "t20_1",
+   "name": "Kans goud",
+   "type": "kans_goud",
+   "lat": 51.18113,
+   "lon": 8.51153,
+   "note": ""
+  },
+  {
+   "id": "t21_1",
+   "name": "Kans goud",
+   "type": "kans_goud",
+   "lat": 51.18176,
+   "lon": 8.50479,
+   "note": ""
+  },
+  {
+   "id": "t22_1",
+   "name": "Kans groen",
+   "type": "kans_groen",
+   "lat": 51.18117,
+   "lon": 8.48883,
+   "note": ""
+  },
+  {
+   "id": "t24_1",
+   "name": "Kans goud",
+   "type": "kans_goud",
+   "lat": 51.19365,
+   "lon": 8.51168,
+   "note": ""
+  },
+  {
+   "id": "t25_1",
+   "name": "Rad",
+   "type": "rad",
+   "lat": 51.19514,
+   "lon": 8.50269,
+   "note": ""
+  },
+  {
+   "id": "t26_1",
+   "name": "Kans groen",
+   "type": "kans_groen",
+   "lat": 51.19329,
+   "lon": 8.49959,
+   "note": ""
+  },
+  {
+   "id": "t28_1",
+   "name": "Rad",
+   "type": "rad",
+   "lat": 51.19367,
+   "lon": 8.5228,
+   "note": ""
+  },
+  {
+   "id": "t30_1",
+   "name": "Kans groen",
+   "type": "kans_groen",
+   "lat": 51.194,
+   "lon": 8.52203,
+   "note": ""
+  },
+  {
+   "id": "t32_3",
+   "name": "Rad",
+   "type": "rad",
+   "lat": 51.18561,
+   "lon": 8.51537,
+   "note": ""
+  },
+  {
+   "id": "t36_1",
+   "name": "Rad",
+   "type": "rad",
+   "lat": 51.186,
+   "lon": 8.5019,
+   "note": ""
+  },
+  {
+   "id": "t37_2",
+   "name": "Rad",
+   "type": "rad",
+   "lat": 51.1842,
+   "lon": 8.49523,
+   "note": ""
+  },
+  {
+   "id": "v1",
+   "name": "Dorpsstraat",
+   "type": "rad",
+   "lat": 51.1931,
+   "lon": 8.5272,
+   "note": "dorpstegel richting voorkant Herrlohkopf"
+  },
+  {
+   "id": "v3",
+   "name": "Bij de bakker",
+   "type": "kans_goud",
+   "lat": 51.1917,
+   "lon": 8.5266,
+   "note": "dorpstegel richting bushalte 1"
+  },
+  {
+   "id": "bl",
+   "name": "Bremberglift-dal",
+   "type": "dal",
+   "lat": 51.1948,
+   "lon": 8.49956,
+   "note": "Achterkant Bremberg: T-bar omhoog, pad naar Landal en X-Press"
+  },
+  {
+   "id": "landal",
+   "name": "Landal-dal",
+   "type": "dal",
+   "lat": 51.19995,
+   "lon": 8.50413,
+   "note": "Achterkant Sürenberg: Landallift omhoog"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e5",
+   "from": "aste",
+   "to": "po",
+   "type": "lift",
+   "label": "3"
+  },
+  {
+   "id": "e1",
+   "from": "bure",
+   "to": "su",
+   "type": "lift",
+   "label": "22"
+  },
+  {
+   "id": "e4",
+   "from": "l8",
+   "to": "po",
+   "type": "lift",
+   "label": "7"
+  },
+  {
+   "id": "e7",
+   "from": "rod",
+   "to": "br",
+   "type": "lift",
+   "label": "10"
+  },
+  {
+   "id": "e11",
+   "from": "l11",
+   "to": "br",
+   "type": "lift",
+   "label": "11"
+  },
+  {
+   "id": "e10",
+   "from": "kdal",
+   "to": "ka_p",
+   "type": "lift",
+   "label": "14"
+  },
+  {
+   "id": "e12",
+   "from": "bus_ka",
+   "to": "nh_top",
+   "type": "lift",
+   "label": "13"
+  },
+  {
+   "id": "n7",
+   "from": "bl",
+   "to": "br",
+   "type": "lift",
+   "label": "Bremberglift"
+  },
+  {
+   "id": "n8",
+   "from": "landal",
+   "to": "su",
+   "type": "lift",
+   "label": "Landallift"
+  },
+  {
+   "id": "e14_1",
+   "from": "po",
+   "to": "t14_1",
+   "type": "piste",
+   "label": "rood"
+  },
+  {
+   "id": "e14",
+   "from": "t14_1",
+   "to": "bure",
+   "type": "piste",
+   "label": "rood"
+  },
+  {
+   "id": "e24_1",
+   "from": "po",
+   "to": "t24_1",
+   "type": "piste",
+   "label": "blauw"
+  },
+  {
+   "id": "e24",
+   "from": "t24_1",
+   "to": "aste",
+   "type": "piste",
+   "label": "blauw"
+  },
+  {
+   "id": "e25_1",
+   "from": "su",
+   "to": "t25_1",
+   "type": "piste",
+   "label": "rood"
+  },
+  {
+   "id": "e25",
+   "from": "t25_1",
+   "to": "l8",
+   "type": "piste",
+   "label": "rood"
+  },
+  {
+   "id": "e16_1",
+   "from": "he",
+   "to": "t16_1",
+   "type": "piste",
+   "label": "blauw"
+  },
+  {
+   "id": "e16",
+   "from": "t16_1",
+   "to": "aste",
+   "type": "piste",
+   "label": "blauw"
+  },
+  {
+   "id": "e17_1",
+   "from": "br",
+   "to": "t17_1",
+   "type": "piste",
+   "label": "rood"
+  },
+  {
+   "id": "e19_1",
+   "from": "br",
+   "to": "t19_1",
+   "type": "piste",
+   "label": "rood"
+  },
+  {
+   "id": "e21_1",
+   "from": "ka_p",
+   "to": "t21_1",
+   "type": "piste",
+   "label": "blauw"
+  },
+  {
+   "id": "e21",
+   "from": "t21_1",
+   "to": "bus_sw",
+   "type": "piste",
+   "label": "blauw"
+  },
+  {
+   "id": "e20_1",
+   "from": "ka_p",
+   "to": "t20_1",
+   "type": "piste",
+   "label": "zwart"
+  },
+  {
+   "id": "e20",
+   "from": "t20_1",
+   "to": "kdal",
+   "type": "piste",
+   "label": "zwart"
+  },
+  {
+   "id": "e22_1",
+   "from": "ka",
+   "to": "t22_1",
+   "type": "piste",
+   "label": "blauw"
+  },
+  {
+   "id": "e26_1",
+   "from": "br",
+   "to": "t26_1",
+   "type": "piste",
+   "label": "blauw"
+  },
+  {
+   "id": "n25",
+   "from": "t17_1",
+   "to": "rod",
+   "type": "piste",
+   "label": "rood"
+  },
+  {
+   "id": "n26",
+   "from": "t19_1",
+   "to": "l11",
+   "type": "piste",
+   "label": "rood"
+  },
+  {
+   "id": "n27",
+   "from": "t22_1",
+   "to": "bus_ka",
+   "type": "piste",
+   "label": "blauw"
+  },
+  {
+   "id": "n28",
+   "from": "t26_1",
+   "to": "bl",
+   "type": "piste",
+   "label": "blauw"
+  },
+  {
+   "id": "ev1",
+   "from": "dorp",
+   "to": "v1",
+   "type": "pad",
+   "label": "dorp"
+  },
+  {
+   "id": "ev3",
+   "from": "dorp",
+   "to": "v3",
+   "type": "pad",
+   "label": "dorp"
+  },
+  {
+   "id": "e49",
+   "from": "v3",
+   "to": "bus_dorp",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "e28_1",
+   "from": "v1",
+   "to": "t28_1",
+   "type": "pad",
+   "label": "door Herrloh"
+  },
+  {
+   "id": "e29",
+   "from": "rodel",
+   "to": "he",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "e30_1",
+   "from": "v1",
+   "to": "t30_1",
+   "type": "pad",
+   "label": "rechts van Herrloh"
+  },
+  {
+   "id": "e31",
+   "from": "bure",
+   "to": "l8",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "e43",
+   "from": "su",
+   "to": "loot1",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "e44",
+   "from": "loot1",
+   "to": "bure",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "e33",
+   "from": "kdal",
+   "to": "bob",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "e36_1",
+   "from": "ll",
+   "to": "t36_1",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "e36",
+   "from": "t36_1",
+   "to": "bus_sw",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "e38",
+   "from": "l11",
+   "to": "bus_ka",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "e42",
+   "from": "nh_top",
+   "to": "ka",
+   "type": "pad",
+   "label": "paar stappen naar de top"
+  },
+  {
+   "id": "e41",
+   "from": "bus_vork",
+   "to": "rod",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "e47",
+   "from": "bus_vork",
+   "to": "loot3",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "e48",
+   "from": "loot3",
+   "to": "bob",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "e32",
+   "from": "t32_3",
+   "to": "kdal",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "n47",
+   "from": "t28_1",
+   "to": "rodel",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "n48",
+   "from": "t30_1",
+   "to": "aste",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "n49",
+   "from": "aste",
+   "to": "bus_vork",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "n50",
+   "from": "aste",
+   "to": "t32_3",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "n51",
+   "from": "bob",
+   "to": "bus_sw",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "n52",
+   "from": "rod",
+   "to": "ll",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "n53",
+   "from": "bus_sw",
+   "to": "t37_2",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "n54",
+   "from": "t37_2",
+   "to": "l11",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "n55",
+   "from": "bl",
+   "to": "l8",
+   "type": "pad",
+   "label": ""
+  },
+  {
+   "id": "n56",
+   "from": "bl",
+   "to": "landal",
+   "type": "pad",
+   "label": "achterroute"
+  },
+  {
+   "id": "n57",
+   "from": "nh_top",
+   "to": "loot2",
+   "type": "pad",
+   "label": "Rothaarsteig"
+  },
+  {
+   "id": "n58",
+   "from": "loot2",
+   "to": "br",
+   "type": "pad",
+   "label": "Rothaarsteig"
+  },
+  {
+   "id": "e50",
+   "from": "bus_dorp",
+   "to": "bus_vork",
+   "type": "bus",
+   "label": "buslijn"
+  },
+  {
+   "id": "e51",
+   "from": "bus_vork",
+   "to": "bus_sw",
+   "type": "bus",
+   "label": "buslijn"
+  },
+  {
+   "id": "n61",
+   "from": "bus_sw",
+   "to": "l11",
+   "type": "bus",
+   "label": "buslijn"
+  }
+ ]
+}

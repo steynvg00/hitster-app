@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { PageData, Snapshot } from './$types';
+	import type { Phase } from '$lib/server/builder/kern';
 	import { setPresets } from '$lib/presets/setPresets';
 	import { Bewaar } from '$lib/console/bewaar.svelte';
 	import { soortIcoon, soortVan } from '$lib/console/set-soorten';
@@ -8,10 +9,12 @@
 	import Banner from '$lib/components/console/Banner.svelte';
 	import Icoon from '$lib/components/console/Icoon.svelte';
 	import Paneel from '$lib/components/console/Paneel.svelte';
+	import HuntLijst from '$lib/components/console/hunt/HuntLijst.svelte';
 	import SetLijst from '$lib/components/console/SetLijst.svelte';
 
 	let { data }: { data: PageData } = $props();
 	const spel = $derived(SPELLEN[data.spel]);
+	const hunt = $derived(data.spel === 'hunt');
 
 	const bewaar = new Bewaar();
 	let kiezen = $state(false);
@@ -42,6 +45,17 @@
 		if (filter.volgorde === 'naam') l.sort((a, b) => a.name.localeCompare(b.name, 'nl'));
 		// een open set staat altijd bovenaan
 		return l.sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active'));
+	});
+	const hunts = $derived.by(() => {
+		const q = filter.zoek.trim().toLowerCase();
+		const actief = (f: Phase) => f !== 'klaar' && f !== 'afgelopen';
+		return data.hunts
+			.filter(
+				(s) =>
+					(!q || s.naam.toLowerCase().includes(q)) &&
+					(!filter.stand || (filter.stand === 'active') === actief(s.fase))
+			)
+			.sort((a, b) => Number(actief(b.fase)) - Number(actief(a.fase)));
 	});
 	const wis = () => (filter = { zoek: '', stand: '', soort: '', volgorde: filter.volgorde });
 </script>
@@ -97,9 +111,11 @@
 		<p class="con-leeg">
 			Dit spel kun je nog niet in de app klaarzetten of spelen. Zodra dat kan, staan je sets hier.
 		</p>
+	{:else if hunt && hunts.length}
+		<HuntLijst spellen={hunts} />
 	{:else if zichtbaar.length}
 		<SetLijst sets={zichtbaar} />
-	{:else if data.sets.length}
+	{:else if data.sets.length || data.hunts.length}
 		<p class="con-leeg">
 			Geen set gevonden. <button type="button" class="alles" onclick={wis}>Laat alles zien</button>
 		</p>
@@ -109,7 +125,27 @@
 
 	{#if kiezen}
 		<Paneel titel="Waarmee wil je beginnen?" sluit={() => (kiezen = false)} {bewaar}>
-			{#each setPresets as p (p.slug)}
+			{#if hunt}
+				<form method="POST" action="?/maakHunt" use:enhance={bewaar.stuur()}>
+					<button class="soort" disabled={bewaar.bezig > 0}>
+						<span class="con-ic"><Icoon naam="map" maat={21} /></span>
+						<span class="con-tekst">
+							<strong>Winterberg</strong>
+							<span class="con-sub">Begin met het bord en de regels van Winterberg</span>
+						</span>
+						<Icoon naam="right" maat={20} />
+					</button>
+				</form>
+				<button class="soort" disabled>
+					<span class="con-ic"><Icoon naam="grip" maat={21} /></span>
+					<span class="con-tekst">
+						<strong>Leeg bord</strong>
+						<span class="con-sub">Eigen kaart maken</span>
+					</span>
+					<span class="con-pil">Komt later</span>
+				</button>
+			{/if}
+			{#each hunt ? [] : setPresets as p (p.slug)}
 				{@const Beeld = soortIcoon(p.icon)}
 				<form method="POST" action="/admin/sets?/createFromPreset" use:enhance={bewaar.stuur()}>
 					<input type="hidden" name="slug" value={p.slug} />

@@ -1,0 +1,207 @@
+{
+ "secrets": [
+  {
+   "id": "secret-bobbaan-held",
+   "soort": "avontuur",
+   "titel": "Bobbaan-held",
+   "opdracht": "Win een battle op de Bobbaan.",
+   "beloning": "4 munten · ★★",
+   "icoon": "sled",
+   "afbeelding": "secret-bobbaan-held.jpg"
+  },
+  {
+   "id": "secret-langlaufer",
+   "soort": "avontuur",
+   "titel": "Langlaufer",
+   "opdracht": "Bezoek de Langlaufclub.",
+   "beloning": "3 munten · ★",
+   "icoon": "langlauf",
+   "afbeelding": "secret-langlaufer.jpg"
+  },
+  {
+   "id": "secret-rodelkoning",
+   "soort": "avontuur",
+   "titel": "Rodelkoning",
+   "opdracht": "Daag op de Rodelbaan Astenstraße een team uit en win.",
+   "beloning": "4 munten · ★★",
+   "icoon": "rodel",
+   "afbeelding": "secret-rodelkoning.jpg"
+  },
+  {
+   "id": "secret-bushopper",
+   "soort": "avontuur",
+   "titel": "Bushopper",
+   "opdracht": "Rijd in één beurt met de bus van Winterberg naar de eindhalte Kahler Asten.",
+   "beloning": "3 munten · ★",
+   "icoon": "bus",
+   "afbeelding": "secret-bushopper.jpg"
+  },
+  {
+   "id": "secret-thuisberg",
+   "soort": "avontuur",
+   "titel": "Thuisberg",
+   "opdracht": "Doe als eerste team de skihut-opdracht op de berg van je eigen team.",
+   "beloning": "2 munten · ★★★",
+   "icoon": "mountain",
+   "afbeelding": "secret-thuisberg.jpg"
+  },
+  {
+   "id": "secret-schatjager",
+   "soort": "avontuur",
+   "titel": "Schatjager",
+   "opdracht": "Open twee lootboxen.",
+   "beloning": "2 munten · ★★",
+   "icoon": "chest",
+   "afbeelding": "secret-schatjager.jpg"
+  },
+  {
+   "id": "secret-gelukszoeker",
+   "soort": "avontuur",
+   "titel": "Gelukszoeker",
+   "opdracht": "Eindig je beurt op een gouden kans-tegel.",
+   "beloning": "3 munten · ★",
+   "icoon": "clover",
+   "afbeelding": "secret-gelukszoeker.jpg"
+  },
+  {
+   "id": "secret-verkenner",
+   "soort": "avontuur",
+   "titel": "Verkenner",
+   "opdracht": "Sta een keer op de Herrlohkopf én een keer op de Kappe.",
+   "beloning": "2 munten · ★★",
+   "icoon": "sign",
+   "afbeelding": "secret-verkenner.jpg"
+  },
+  {
+   "id": "secret-spaarvarken",
+   "soort": "avontuur",
+   "titel": "Spaarvarken",
+   "opdracht": "Heb aan het eind van je beurt 10 munten of meer.",
+   "beloning": "★★",
+   "icoon": "piggy",
+   "afbeelding": "secret-spaarvarken.jpg"
+  },
+  {
+   "id": "secret-huttenprofi",
+   "soort": "avontuur",
+   "titel": "Hüttenprofi",
+   "opdracht": "Beantwoord in één skihut alle vragen goed.",
+   "beloning": "3 munten · ★★",
+   "icoon": "hut",
+   "afbeelding": "secret-huttenprofi.jpg"
+  },
+  {
+   "id": "secret-lift-kapot",
+   "soort": "sabotage",
+   "titel": "Lift kapot",
+   "opdracht": "Kies een lift. Die ligt 2 rondes stil voor alle andere teams.",
+   "beloning": "★",
+   "icoon": "gondola",
+   "afbeelding": "secret-lift-kapot.jpg"
+  },
+  {
+   "id": "secret-busstaking",
+   "soort": "sabotage",
+   "titel": "Busstaking",
+   "opdracht": "De bus rijdt 2 rondes niet voor de andere teams.",
+   "beloning": "★",
+   "icoon": "busstop",
+   "afbeelding": "secret-busstaking.jpg"
+  },
+  {
+   "id": "secret-sneeuwstorm",
+   "soort": "sabotage",
+   "titel": "Sneeuwstorm",
+   "opdracht": "Kies een team. Dat team slaat zijn volgende beurt over.",
+   "beloning": "★",
+   "icoon": "storm",
+   "afbeelding": "secret-sneeuwstorm.jpg"
+  },
+  {
+   "id": "secret-zakkenroller",
+   "soort": "sabotage",
+   "titel": "Zakkenroller",
+   "opdracht": "Pak 2 munten af van een team naar keuze.",
+   "beloning": "★",
+   "icoon": "pouch",
+   "afbeelding": "secret-zakkenroller.jpg"
+  },
+  {
+   "id": "secret-verkeerde-bordjes",
+   "soort": "sabotage",
+   "titel": "Verkeerde bordjes",
+   "opdracht": "Zet een ander team 1 tegel terug, langs een pad of piste naar keuze.",
+   "beloning": "★",
+   "icoon": "signbroken",
+   "afbeelding": "secret-verkeerde-bordjes.jpg"
+  },
+  {
+   "id": "secret-uitdager",
+   "soort": "sabotage",
+   "titel": "Uitdager",
+   "opdracht": "Daag het team met de meeste hints uit voor een battle. Win je, dan krijg je 3 munten van hen.",
+   "beloning": "★★",
+   "icoon": "axes",
+   "afbeelding": "secret-uitdager.jpg"
+  }
+ ],
+ "skills": [
+  {
+   "id": "skill-vroegboeker",
+   "naam": "Vroegboeker",
+   "voordeel": "Liften kosten jou 1 munt minder.",
+   "nadeel": "Je begint met 3 munten minder.",
+   "icoon": "ticket",
+   "afbeelding": "skill-vroegboeker.jpg"
+  },
+  {
+   "id": "skill-helikopter",
+   "naam": "Helikopter",
+   "voordeel": "1x per spel vlieg je gratis naar elke tegel, behalve een skihut.",
+   "nadeel": "Te chic voor de bus: jij mag de bus niet nemen.",
+   "icoon": "heli",
+   "afbeelding": "skill-helikopter.jpg"
+  },
+  {
+   "id": "skill-gastekarte",
+   "naam": "Gästekarte",
+   "voordeel": "De bus is voor jou gratis.",
+   "nadeel": "Liften kosten jou 1 munt extra.",
+   "icoon": "busbord",
+   "afbeelding": "skill-gastekarte.jpg"
+  },
+  {
+   "id": "skill-freerider",
+   "naam": "Freerider",
+   "voordeel": "1x per beurt mag je gratis off-piste naar een tegel die naast je ligt, ook zonder pad.",
+   "nadeel": "Draai je 0 op een rad-tegel, dan lever je 1 munt in.",
+   "icoon": "snowboard",
+   "afbeelding": "skill-freerider.jpg"
+  },
+  {
+   "id": "skill-gps-tracker",
+   "naam": "GPS-tracker",
+   "voordeel": "1x per spel mag je één schat-hint van een ander team bekijken.",
+   "nadeel": "Batterij leeg: na het afkijken sla je je volgende beurt over.",
+   "icoon": "compass",
+   "afbeelding": "skill-gps-tracker.jpg"
+  },
+  {
+   "id": "skill-huttenwirt",
+   "naam": "Hüttenwirt",
+   "voordeel": "Elke skihut-opdracht levert jou 1 munt extra op.",
+   "nadeel": "Kater: de eerste rad-tegel na een skihut levert jou altijd 0 op.",
+   "icoon": "stein",
+   "afbeelding": "skill-huttenwirt.jpg"
+  },
+  {
+   "id": "skill-pistenbully",
+   "naam": "Pistenbully",
+   "voordeel": "Sabotagekaarten werken niet op jou.",
+   "nadeel": "Rustig aan: je zet maximaal 3 stappen per beurt.",
+   "icoon": "groomer",
+   "afbeelding": "skill-pistenbully.jpg"
+  }
+ ],
+ "achterkant": "secret-achterkant.jpg"
+}
