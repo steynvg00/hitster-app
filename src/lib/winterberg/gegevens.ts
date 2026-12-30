@@ -66,6 +66,8 @@ export const MINIGAMES: Minigame[] = [
 	mini('boswachter', 'Boswachtershuisje', 'iPad', 'dieren'),
 	mini('mijn', 'Mijn', 'Nog niet speelbaar', null)
 ];
+/** De minigames zelf draaien nog in hun eigen artifact. */
+export const MINI_LINK = 'https://claude.ai/artifact/6JwRBtMqZ7kMPWGoCFHjnx';
 export const minigame = (id: string | null | undefined) => MINIGAMES.find((m) => m.id === id);
 
 type Keus = readonly [waarde: string | number, tekst: string];

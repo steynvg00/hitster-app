@@ -22,6 +22,7 @@ import {
 	TEAMS,
 	type Regels
 } from '$lib/winterberg/gegevens';
+import { laadIngrepen, laadKamer, laadRegie, maakTv, schrijfRegie, vasteVolgorde } from './regie';
 import basis from './indeling.json';
 import mijnIndeling from './mijn-indeling.json';
 
@@ -37,14 +38,27 @@ export async function leesDoc(db: RpcClient, gameId: string, pad: string) {
 	return loadBlockState<Doc>(db, gameId, blok(pad));
 }
 
-/** Bewaart de nieuwste versie. Schreef iemand anders net iets, dan telt de laatste. */
-async function bewaarBlok(db: RpcClient, gameId: string, naam: string, inhoud: Json) {
+/**
+ * Leest een blok, past het aan en bewaart het. Schreef iemand anders net iets, dan begint hij
+ * opnieuw met die versie. Geeft `wijzig` null terug, dan blijft alles zoals het was.
+ */
+export async function pasBlokAan<T extends Json>(
+	db: RpcClient,
+	gameId: string,
+	naam: string,
+	wijzig: (nu: T | null) => T | null
+) {
 	for (let poging = 0; ; poging++) {
-		const nu = await loadBlockState(db, gameId, naam);
-		const r = await saveBlockState(db, gameId, naam, nu?.version ?? 0, inhoud);
-		if (r.ok || r.reason !== 'conflict' || poging === 4) return r;
+		const nu = await loadBlockState<T>(db, gameId, naam);
+		const nieuw = wijzig(nu?.state ?? null);
+		if (!nieuw) return { ok: true as const, version: nu?.version ?? 0 };
+		const r = await saveBlockState(db, gameId, naam, nu?.version ?? 0, nieuw);
+		if (r.ok || r.reason !== 'conflict' || poging === 7) return r;
 	}
 }
+/** Bewaart de nieuwste versie. Schreef iemand anders net iets, dan telt de laatste. */
+const bewaarBlok = (db: RpcClient, gameId: string, naam: string, inhoud: Json) =>
+	pasBlokAan(db, gameId, naam, () => inhoud);
 export const schrijfDoc = (db: RpcClient, gameId: string, pad: string, doc: Doc) =>
 	bewaarBlok(db, gameId, blok(pad), doc);
 
@@ -94,8 +108,23 @@ export async function laadInstellingen(db: RpcClient, gameId: string): Promise<I
 	};
 }
 
+/** De instellingen zoals de iPad ze krijgt, met de startvolgorde van de puzzel. */
+export async function laadVoorIpad(db: RpcClient, gameId: string) {
+	const [inst, regie] = await Promise.all([laadInstellingen(db, gameId), laadRegie(db, gameId)]);
+	return { ...inst, volgorde: vasteVolgorde(regie) };
+}
+
 export const schrijfNamen = (db: RpcClient, gameId: string, namen: Namen) =>
 	schrijfDoc(db, gameId, 'spel/spelers', { namen: JSON.stringify(namen), t: Date.now() });
+const PER_TEAM = 12;
+/** Zet een naam bij een team, als die er nog niet staat. */
+export const pasNamenAan = (db: RpcClient, gameId: string, team: string, naam: string) =>
+	pasBlokAan<Doc>(db, gameId, blok('spel/spelers'), (nu) => {
+		const namen = uitJson<Namen>(nu?.namen) ?? {};
+		const l = (namen[team] ?? []).filter(Boolean);
+		if (l.includes(naam) || l.length >= PER_TEAM) return null;
+		return { namen: JSON.stringify({ ...namen, [team]: [...l, naam] }), t: Date.now() };
+	});
 export const schrijfRegels = (db: RpcClient, gameId: string, regels: Regels) =>
 	schrijfDoc(db, gameId, 'spel/regels', { regels: JSON.stringify(regels), t: Date.now() });
 export const schrijfKaarten = (db: RpcClient, host: string, gameId: string, uit: string[]) =>
@@ -194,12 +223,14 @@ export async function kopieerSpel(db: RpcClient, host: string, gameId: string) {
 		'spel/bord',
 		...Object.keys(BORDEN).map((b) => `layouts/${b}`)
 	];
-	const [inst, ...docs] = await Promise.all([
+	const [inst, regie, ...docs] = await Promise.all([
 		laadInstellingen(db, gameId),
+		laadRegie(db, gameId),
 		...paden.map((p) => leesDoc(db, gameId, p))
 	]);
 	const w = await Promise.all([
 		schrijfKaarten(db, host, r.game_id, inst.uit),
+		schrijfRegie(db, r.game_id, { join: regie.join, volg: regie.volg }),
 		...docs.flatMap((d, i) => (d ? [schrijfDoc(db, r.game_id, paden[i], d.state)] : []))
 	]);
 	return w.find((x) => !x.ok) ?? r;
@@ -213,7 +244,9 @@ type SpelState = {
 	turn: number;
 	round: number;
 	schat?: { winnaar?: number };
-	teams: { i: number; n: string; coins: number; stuk?: Record<string, boolean> }[];
+	nieuws?: string[];
+	pot?: { id: string }[];
+	teams: { i: number; n: string; at: string; coins: number; stuk?: Record<string, boolean> }[];
 };
 export type Stand = {
 	ronde: number;
@@ -223,7 +256,11 @@ export type Stand = {
 	winnaar: string | null;
 	bijgewerkt: number;
 	/** In de volgorde waarin ze spelen. */
-	teams: { naam: string; munten: number; stukken: number }[];
+	teams: { naam: string; munten: number; stukken: string[]; tegel: string }[];
+	/** Wat er gebeurde, het nieuwste eerst. */
+	nieuws: string[];
+	/** Karakterkaarten die nog geen team heeft. */
+	pot: string[];
 };
 
 export async function laadStand(db: RpcClient, gameId: string): Promise<Stand | null> {
@@ -239,8 +276,11 @@ export async function laadStand(db: RpcClient, gameId: string): Promise<Stand | 
 		teams: s.teams.map((t) => ({
 			naam: t.n,
 			munten: t.coins,
-			stukken: Object.values(t.stuk ?? {}).filter(Boolean).length
-		}))
+			stukken: Object.keys(t.stuk ?? {}).filter((k) => t.stuk?.[k]),
+			tegel: t.at
+		})),
+		nieuws: (s.nieuws ?? []).slice(-6).reverse(),
+		pot: (s.pot ?? []).map((k) => k.id)
 	};
 }
 
@@ -256,11 +296,16 @@ export async function zetBezig(db: RpcClient, host: string, gameId: string) {
 	return setPhase(db, host, gameId, 'bezig');
 }
 
+/** De host van een Winterberg-spel, voor pagina's zonder login. Null als het spel niet bestaat. */
+export async function hostVan(db: RpcClient, gameId: string): Promise<string | null> {
+	return (await loadBlockState<Beheer>(db, gameId, BEHEER))?.state.host ?? null;
+}
+
 /** De iPad heeft een beurt bewaard: dan is het spel bezig. */
 export async function naBeurt(db: RpcClient, gameId: string, doc: Doc) {
 	if (uitJson<SpelState>(doc.state)?.klaar) return;
-	const beheer = await loadBlockState<Beheer>(db, gameId, BEHEER);
-	if (beheer) await zetBezig(db, beheer.state.host, gameId);
+	const host = await hostVan(db, gameId);
+	if (host) await zetBezig(db, host, gameId);
 }
 
 // ── lijsten ─────────────────────────────────────────────────────────────────
@@ -305,7 +350,13 @@ export async function laadHunts(db: RpcClient, host: string): Promise<HuntRegel[
 export async function laadHunt(db: RpcClient, host: string, gameId: string) {
 	const spel = await loadGame(db, host, gameId);
 	if (!spel || spel.game.type !== 'winterberg') return null;
-	const [inst, stand] = await Promise.all([laadInstellingen(db, gameId), laadStand(db, gameId)]);
+	const [inst, stand, regie, kamer, ingrepen] = await Promise.all([
+		laadInstellingen(db, gameId),
+		laadStand(db, gameId),
+		laadRegie(db, gameId),
+		laadKamer(db, gameId),
+		laadIngrepen(db, gameId)
+	]);
 	const locaties = await laadLocaties(db, gameId, inst.bord);
 	return {
 		id: spel.game.id,
@@ -314,7 +365,11 @@ export async function laadHunt(db: RpcClient, host: string, gameId: string) {
 		teams: spel.teams.map((t) => ({ id: t.id, naam: t.name })),
 		...inst,
 		stand,
-		locaties
+		locaties,
+		regie,
+		kamer,
+		ingrepen,
+		tv: maakTv(spel.game, inst.namen, stand, regie, kamer)
 	};
 }
 export type HuntData = NonNullable<Awaited<ReturnType<typeof laadHunt>>>;

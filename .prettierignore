@@ -13,3 +13,4 @@ bun.lockb
 src/lib/server/winterberg/wereld.html
 src/lib/server/winterberg/indeling.json
 src/lib/server/winterberg/mijn-indeling.json
+src/lib/winterberg/intro/*.js

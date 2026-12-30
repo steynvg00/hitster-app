@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { titelLogo } from '$lib/console/titel-logo';
-	let { naam }: { naam: string } = $props();
+	import { titelHunt } from '$lib/console/titel-hunt';
+	import type { SpelNaam } from '$lib/console/spellen';
+	let { naam, spel = 'mixter' }: { naam: string; spel?: SpelNaam } = $props();
 	let beeld = $state('');
 	$effect(() => {
 		const n = naam;
-		titelLogo(n).then(
+		(spel === 'hunt' ? titelHunt : titelLogo)(n).then(
 			(u) => n === naam && (beeld = u),
 			() => {}
 		);

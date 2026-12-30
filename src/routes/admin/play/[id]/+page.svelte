@@ -9,6 +9,7 @@
 	import { Bewaar } from '$lib/console/bewaar.svelte';
 	import { ververs } from '$lib/console/ververs';
 	import { klokTekst, opDeKlok } from '$lib/console/tv';
+	import { teamHex } from '$lib/team-theme';
 	import Banner from '$lib/components/console/Banner.svelte';
 	import Icoon from '$lib/components/console/Icoon.svelte';
 	import Paneel from '$lib/components/console/Paneel.svelte';
@@ -207,7 +208,10 @@
 			<span class="uitleg">{uitleg}</span>
 		</div>
 		<div class="onder">
-			{#if fase !== 'playing'}<Stappen {fase} />{/if}
+			{#if fase !== 'playing'}<Stappen
+					stappen={['Instellen', 'Wachtkamer', 'Spel', 'Recap']}
+					nu={['dicht', 'joining', 'playing', 'recap'].indexOf(fase)}
+				/>{/if}
 			<span class="knoppen">
 				{#if fase === 'dicht'}
 					{#if hervat}
@@ -319,7 +323,24 @@
 	{:else if fase === 'joining' && data.kamer && data.ingesteld}
 		<div class="naast">
 			<TvKaart tv={data.tv} {nu} {bewaar} />
-			<Wachtkamer set={gs} teams={data.kamer.teams} spelers={data.kamer.spelers} {bewaar} />
+			<Wachtkamer
+				naam={gs.name}
+				link="{page.url.origin}/sets/{gs.id}/join"
+				verwacht={gs.expected_player_count}
+				teams={data.kamer.teams.map((t) => ({
+					id: t.id,
+					naam: t.display_name,
+					kleur: teamHex(t.color)
+				}))}
+				spelers={data.kamer.spelers.map((s) => ({
+					id: s.id,
+					naam: s.display_name,
+					foto: s.photo_url,
+					team: s.team_id
+				}))}
+				acties={{ zet: '?/movePlayer', leeg: '?/leegWachtkamer' }}
+				{bewaar}
+			/>
 		</div>
 		<h2>Instellen</h2>
 		<Instellingen data={data.ingesteld} {bewaar} play bind:paneel {voorbeeld} />

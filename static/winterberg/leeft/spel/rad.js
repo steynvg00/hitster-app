@@ -103,18 +103,19 @@ function build(){const st=document.createElement('style');st.textContent=CSS;doc
  const up=()=>{if(!drag)return;const h=drag.h,[t1,r1]=h[h.length-1],[t0,r0]=h[0];drag=null;const v=(r1-r0)/Math.max(16,t1-t0)*1000;if(Math.abs(v)>3)spin(Math.sign(v),(Math.abs(v)-3)/3)};
  box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
  Object.values(IMG).forEach(im=>im.addEventListener('load',()=>{if(!root.hidden)draw()}))}
-function spin(dir,power){if(spinning||!done)return;spinning=true;q('spin').disabled=true;
+let beurt=0;const stop=()=>{beurt++;done=null;spinning=false;if(root)root.hidden=true};
+function spin(dir,power){if(spinning||!done)return;spinning=true;const nr=++beurt;q('spin').disabled=true;
  try{ac=ac||new AudioContext();ac.resume()}catch(e){}
  const n=W[kind].seq.length,a=TAU/n,i=Math.floor(Math.random()*n),u=.18+Math.random()*.64;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,turns=reduce?1:Math.round(4+Math.min(4,power||0)),from=rot;
  let end=-(i+u)*a;if(dir<0){while(end>from-turns*TAU)end-=TAU}else{while(end<from+turns*TAU)end+=TAU}
  const dur=reduce?500:4200+Math.min(4,power||0)*350,t0=performance.now();
- const f=()=>{const p=Math.min(1,(performance.now()-t0)/dur);pose(from+(end-from)*ease(p));if(p<1)requestAnimationFrame(f);else result(W[kind].seq[i])};f()}
+ const f=()=>{if(nr!==beurt)return;const p=Math.min(1,(performance.now()-t0)/dur);pose(from+(end-from)*ease(p));if(p<1)requestAnimationFrame(f);else result(W[kind].seq[i])};f()}
 function result(id){const o=O[id],p=q('pop');
  p.innerHTML=`<div class="ic">${o.ic?`<img src="${BASE}i/${o.ic}.png" alt="">`:`<b>${esc(o.num)}</b>`}</div><div><h3>${esc(o.t)}</h3><p>${esc(o.d)}</p>${o.x?`<small>${esc(o.x)}</small>`:''}</div><button data-r="ok">Verder</button>`;
  p.classList.add('on');const b=q('ok');b.focus();b.addEventListener('click',()=>{const d=done;done=null;spinning=false;p.classList.remove('on');root.hidden=true;d&&d({id,...o})})}
-function open(k,teamName){if(!root)build();kind=W[k]?k:'gewoon';rot=0;last=0;spinning=false;q('spin').disabled=false;q('pop').classList.remove('on');
+function open(k,teamName){if(!root)build();kind=W[k]?k:'gewoon';rot=0;last=0;spinning=false;beurt++;q('spin').disabled=false;q('pop').classList.remove('on');
  q('team').textContent='Team '+teamName;q('name').textContent=W[kind].name;root.hidden=false;draw();document.fonts?.ready.then(()=>{if(!root.hidden)draw()});q('spin').focus();
  return new Promise(ok=>{done=ok})}
-window.Rad={spin:open,O,W};
+window.Rad={spin:open,stop,O,W};
 })();
