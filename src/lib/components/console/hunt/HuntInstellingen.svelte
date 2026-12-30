@@ -1,5 +1,6 @@
 <script lang="ts">
 	// De instellingen van een Winterberg-spel: per onderwerp een tegel met een venster.
+	import { venster } from '$lib/console/venster';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import type { Bewaar } from '$lib/console/bewaar.svelte';
@@ -221,6 +222,14 @@
 				Kies per plek welke minigame er hoort. Bij een duel daagt een team een ander team uit. Bij
 				een ranglijst speelt elk team één keer. Dit zijn de plekken op het bord {BORDEN[spel.bord]}.
 			</p>
+			<div class="testen">
+				<a class="con-btn" href="/spel/{spel.id}/test" target="_blank" onclick={venster}>
+					<Icoon naam="play" maat={19} />Alles testen
+				</a>
+				<span class="con-sub">
+					Elke minigame, plek, kaart en elk moment los proberen. Er wordt niets bewaard.
+				</span>
+			</div>
 			{#each spel.locaties as l (l.id)}
 				{@const m = minigame(l.spel)}
 				<form class="con-regel plek" method="POST" action="?/locatie" use:enhance={bewaar.stuur()}>
@@ -254,6 +263,15 @@
 							>
 						{/each}
 					</span>
+					<a
+						class="con-btn2"
+						href="/spel/{spel.id}/test?deel={m?.beeld ? `mini-${m.id}` : `plek-${l.id}`}"
+						target="_blank"
+						aria-label="Test {l.naam}"
+						onclick={venster}
+					>
+						<Icoon naam="play" maat={17} />Test
+					</a>
 				</form>
 			{/each}
 		{:else if paneel === 'volgorde'}
@@ -418,6 +436,16 @@
 {/if}
 
 <style>
+	.testen {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px 16px;
+		margin: 16px 0;
+	}
+	.testen .con-sub {
+		flex: 1 1 220px;
+	}
 	.vakken {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
