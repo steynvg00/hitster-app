@@ -2,6 +2,8 @@ import { redirect } from '@sveltejs/kit';
 import { dev } from '$app/environment';
 import type { LayoutServerLoad } from './$types';
 import { KNAL_COOKIE } from '$lib/inlog3d/roulatie';
+import { hostProfiel } from '$lib/server/host-profiel';
+import { createAdminClient } from '$lib/server/supabase';
 import { bootstrapSuperAdmins, isWhitelisted, ensureWhitelisted } from '$lib/server/whitelist';
 
 export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
@@ -32,8 +34,16 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
 	const knal = cookies.get(KNAL_COOKIE) === '1';
 	if (knal) cookies.delete(KNAL_COOKIE, { path: '/' });
 
+	// Voor het groene stipje bij Play.
+	const { count: actief } = await createAdminClient()
+		.from('game_sets')
+		.select('id', { count: 'exact', head: true })
+		.eq('status', 'active');
+
 	return {
 		user: locals.user,
+		profiel: hostProfiel(locals.user),
+		spelLoopt: (actief ?? 0) > 0,
 		isSuperAdmin,
 		knal
 	};

@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { createAdminClient } from '$lib/server/supabase';
+import { eindScores } from '$lib/server/uitslagen';
 import { TEAM_COLOR_ORDER } from '$lib/server/randomize';
 import { getBattleRevealData } from '$lib/server/battle';
 
@@ -40,6 +41,8 @@ export const load: PageServerLoad = async ({ params }) => {
 			}
 		}
 	}
+
+	for (const [team, score] of (await eindScores(db, id)) ?? []) teamSetScores.set(team, score);
 
 	// Sort ascending (last place first, matching recap_ranking order)
 	const rankedTeams = (teams ?? [])

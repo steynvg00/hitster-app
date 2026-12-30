@@ -2,11 +2,10 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminClient } from '$lib/server/supabase';
-import { generateAssignmentSlots, TEAM_COLOR_ORDER } from '$lib/server/randomize';
-import { awardCrownPayout } from '$lib/server/crown';
-import { getRevealableBattles, resolveBattlesForRecap } from '$lib/server/battle';
-import { planRecapEntry } from '$lib/recap-flow';
+import { TEAM_COLOR_ORDER } from '$lib/server/randomize';
 import { resetGameState } from '$lib/server/reset';
+import { openSet } from '$lib/server/set-openen';
+import { stopSpel } from '$lib/server/spel-stoppen';
 import {
 	parseConfig,
 	mergeConfigPatch,
@@ -56,7 +55,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	const challengeIds = setChallenges.map((sc) => sc.challenge_id);
 
 	// Player count + recently joined (for console joining state)
-	const [{ data: players }, unlockTagsResult] = await Promise.all([
+	const [{ data: players }, unlockTagsResult, oud] = await Promise.all([
 		db
 			.from('players')
 			.select('id, display_name, created_at')
@@ -67,7 +66,14 @@ export const load: PageServerLoad = async ({ params }) => {
 			.from('nfc_tags')
 			.select('id, slug, challenge_id')
 			.eq('purpose', 'challenge_unlock')
-			.eq('set_id', id)
+			.eq('set_id', id),
+		// staan er nog antwoorden van een vorige keer? Dan vraagt openen of die weg mogen.
+		challengeIds.length && gameSet.status !== 'active' && gameSet.started_at
+			? db
+					.from('submissions')
+					.select('id', { count: 'exact', head: true })
+					.in('challenge_id', challengeIds)
+			: { count: 0 }
 	]);
 
 	const playerList = players ?? [];
@@ -142,7 +148,8 @@ export const load: PageServerLoad = async ({ params }) => {
 		powerupTypeRows,
 		powerupMode,
 		powerupSetConfig,
-		powerupConfigV2
+		powerupConfigV2,
+		oudeAntwoorden: oud.count ?? 0
 	};
 };
 
@@ -158,15 +165,15 @@ export const actions: Actions = {
 		const epc_raw = (formData.get('expected_player_count') as string | null)?.trim();
 		const expected_player_count = epc_raw ? parseInt(epc_raw) || null : null;
 
-		if (!name) return fail(400, { error: 'Name is required' });
-		if (team_count < 2 || team_count > 6) return fail(400, { error: 'Team count must be 2–6' });
+		if (!name) return fail(400, { error: 'Vul een naam in.' });
+		if (team_count < 2 || team_count > 6) return fail(400, { error: 'Kies 2 tot en met 6 teams.' });
 
 		const { error } = await db
 			.from('game_sets')
 			.update({ name, description, team_count, total_timer_seconds, expected_player_count })
 			.eq('id', params.id);
 
-		if (error) return fail(500, { error: 'Update failed' });
+		if (error) return fail(500, { error: 'Bewaren lukte niet.' });
 		return { success: true };
 	},
 
@@ -193,6 +200,40 @@ export const actions: Actions = {
 			/* ok */
 		}
 
+		// Eerst kijken of een tag al ergens anders voor wordt gebruikt, dan pas schrijven: anders waren
+		// bij een dubbele naam alle tags van deze set al weg.
+		const unlockTagRows = Object.entries(nfcSlugsMap)
+			.filter(([, slug]) => slug.trim())
+			.map(([challenge_id, slug]) => ({
+				slug: slug.trim(),
+				purpose: 'challenge_unlock' as const,
+				challenge_id,
+				set_id: params.id,
+				created_by: locals.user?.id ?? null
+			}));
+		if (unlockTagRows.length > 0 && locals.user) {
+			const { data: conflicts } = await db
+				.from('nfc_tags')
+				.select('slug, set_id, purpose')
+				.in(
+					'slug',
+					unlockTagRows.map((r) => r.slug)
+				)
+				.eq('created_by', locals.user.id);
+			const bezet = conflicts?.find(
+				(c) => !(c.purpose === 'challenge_unlock' && c.set_id === params.id)
+			);
+			if (bezet)
+				return fail(400, {
+					error: `De tag '${bezet.slug}' is al in gebruik.`,
+					existingTagUrl: `/admin/nfc-tags?slug=${encodeURIComponent(bezet.slug)}`
+				});
+			const dubbel = unlockTagRows.find((r, i) =>
+				unlockTagRows.some((x, j) => j < i && x.slug === r.slug)
+			);
+			if (dubbel) return fail(400, { error: `De tag '${dubbel.slug}' staat bij twee challenges.` });
+		}
+
 		// Rebuild set_challenges atomically (delete + insert in one transaction via
 		// RPC — a separate delete-then-insert left the set with zero challenges if
 		// the insert failed after the delete had already committed).
@@ -208,88 +249,39 @@ export const actions: Actions = {
 			p_set_id: params.id,
 			p_rows: rows
 		});
-		if (replaceError) return fail(500, { error: 'Could not save challenges' });
+		if (replaceError) return fail(500, { error: 'De challenges bewaren lukte niet.' });
 
-		// Update NFC unlock tags: remove old ones for this set, add new ones from nfcSlugsMap
 		await db.from('nfc_tags').delete().eq('purpose', 'challenge_unlock').eq('set_id', params.id);
-		const unlockTagRows = Object.entries(nfcSlugsMap)
-			.filter(([, slug]) => slug.trim())
-			.map(([challenge_id, slug]) => ({
-				slug: slug.trim(),
-				purpose: 'challenge_unlock' as const,
-				challenge_id,
-				set_id: params.id,
-				created_by: locals.user?.id ?? null
-			}));
 		if (unlockTagRows.length > 0) {
-			const userId = locals.user?.id ?? null;
-			if (userId) {
-				const slugsToCheck = unlockTagRows.map((r) => r.slug);
-				const { data: conflicts } = await db
-					.from('nfc_tags')
-					.select('slug')
-					.in('slug', slugsToCheck)
-					.eq('created_by', userId);
-				if (conflicts && conflicts.length > 0) {
-					const s = conflicts[0].slug;
-					return fail(400, {
-						error: `Tag '${s}' already in use`,
-						existingTagUrl: `/admin/nfc-tags?slug=${encodeURIComponent(s)}`
-					});
-				}
-			}
 			const { error } = await db.from('nfc_tags').insert(unlockTagRows);
-			if (error) return fail(500, { error: `Could not save NFC unlock tags: ${error.message}` });
+			if (error) return fail(500, { error: `De NFC-tags bewaren lukte niet: ${error.message}` });
 		}
 
 		return { success: true };
 	},
 
-	toggle: async ({ params }) => {
+	toggle: async ({ request, params }) => {
 		const db = createAdminClient();
+		const verder = (await request.formData()).get('verder') === '1';
 
 		const { data: gameSet } = await db
 			.from('game_sets')
-			.select('id, status, team_count, expected_player_count')
+			.select('status')
 			.eq('id', params.id)
 			.maybeSingle();
-
-		if (!gameSet) return fail(404, { error: 'Set not found' });
+		if (!gameSet) return fail(404, { error: 'Deze set bestaat niet meer.' });
 
 		if (gameSet.status === 'active') {
 			const { error } = await db
 				.from('game_sets')
-				.update({ status: 'inactive', play_state: 'joining' })
+				.update({ status: 'inactive', play_state: 'joining', tv_scherm: null })
 				.eq('id', params.id);
-			if (error) return fail(500, { error: 'Could not deactivate set' });
+			if (error) return fail(500, { error: 'De set sluiten lukte niet.' });
 			return { success: true };
-		} else {
-			let assignment_slots: string[] = [];
-			if (gameSet.expected_player_count && gameSet.expected_player_count > 0) {
-				assignment_slots = await generateAssignmentSlots(
-					db,
-					gameSet.expected_player_count,
-					gameSet.team_count
-				);
-			}
-			const { error } = await db
-				.from('game_sets')
-				.update({
-					status: 'active',
-					play_state: 'joining',
-					started_at: new Date().toISOString(),
-					ended_at: null,
-					recap_state: 'pending',
-					recap_ranking: [] as never,
-					recap_reveal_index: 0,
-					battle_reveal_index: 0,
-					assignment_slots: assignment_slots as never,
-					assignment_index: 0
-				})
-				.eq('id', params.id);
-			if (error) return fail(500, { error: 'Could not activate set' });
-			redirect(303, `/admin/sets/${params.id}/lobby`);
 		}
+		const fout = await openSet(db, params.id, { verder });
+		if (fout) return fail(409, { error: fout });
+		redirect(303, `/admin/play/${params.id}`);
 	},
 
 	toggleNfcLock: async ({ params }) => {
@@ -299,7 +291,7 @@ export const actions: Actions = {
 			.select('nfc_lock_enabled')
 			.eq('id', params.id)
 			.maybeSingle();
-		if (!gs) return fail(404, { error: 'Set not found' });
+		if (!gs) return fail(404, { error: 'Deze set bestaat niet meer.' });
 		await db
 			.from('game_sets')
 			.update({ nfc_lock_enabled: !gs.nfc_lock_enabled })
@@ -317,6 +309,18 @@ export const actions: Actions = {
 		return { success: true };
 	},
 
+	/** Hoe spelers op de tv zien dat ze mee kunnen doen: een QR-code of een NFC-pasje. */
+	setJoinVia: async ({ request, params }) => {
+		const via = (await request.formData()).get('via');
+		if (via !== 'qr' && via !== 'nfc') return fail(400, { error: 'Kies QR-code of NFC-pasje.' });
+		const { error } = await createAdminClient()
+			.from('game_sets')
+			.update({ join_via: via })
+			.eq('id', params.id);
+		if (error) return fail(500, { error: 'Bewaren lukte niet.' });
+		return { success: true };
+	},
+
 	startGame: async ({ params }) => {
 		const db = createAdminClient();
 
@@ -326,74 +330,23 @@ export const actions: Actions = {
 			.eq('id', params.id)
 			.maybeSingle();
 
-		if (!gameSet || gameSet.status !== 'active') return fail(400, { error: 'Set must be active' });
-		if (gameSet.play_state !== 'joining') return fail(400, { error: 'Game already started' });
+		if (!gameSet || gameSet.status !== 'active')
+			return fail(400, { error: 'Zet de set eerst open.' });
+		if (gameSet.play_state !== 'joining') return fail(400, { error: 'Het spel loopt al.' });
 
 		const { error } = await db
 			.from('game_sets')
-			.update({ play_state: 'playing', started_at: new Date().toISOString() })
+			.update({ play_state: 'playing', started_at: new Date().toISOString(), tv_scherm: null })
 			.eq('id', params.id);
 
-		if (error) return fail(500, { error: 'Could not start game' });
-		redirect(303, `/admin/live`);
+		if (error) return fail(500, { error: 'Het spel starten lukte niet.' });
+		redirect(303, `/admin/play/${params.id}`);
 	},
 
 	startRecap: async ({ params }) => {
-		const db = createAdminClient();
-
-		const { data: gameSet } = await db
-			.from('game_sets')
-			.select('id, status, play_state')
-			.eq('id', params.id)
-			.maybeSingle();
-
-		if (!gameSet || gameSet.status !== 'active')
-			return fail(400, { error: 'Set must be active to start recap' });
-		if (gameSet.play_state === 'recap') return fail(400, { error: 'Recap already started' });
-
-		// Resolution barrier (stuk 3a) — BEFORE the play_state flip, so no surface can
-		// ever observe recap with a battle still unresolved. Best-effort: recap is the
-		// finale and must start regardless; a battle that fails to resolve keeps
-		// battle_ranking NULL and is simply excluded from the reveal, which is a better
-		// outcome than a host stuck on an error they can't clear. Same non-fatal
-		// treatment the submit hook gives maybeResolveBattle.
-		try {
-			await resolveBattlesForRecap(db, params.id);
-		} catch (err) {
-			console.error('[startRecap] battle resolution barrier failed — continuing', err);
-		}
-
-		// Phase entry (stuk 3b): a set with ≥1 resolved battle opens on the battle
-		// reveal; every other set keeps the existing 'pending' entry byte-for-byte,
-		// so non-battle recaps behave exactly as they did before this stuk. Read
-		// AFTER the barrier above, so it sees the battles that just resolved.
-		// Best-effort for the same reason the barrier is: recap is the finale and
-		// must start regardless — a failed count falls back to the classic flow
-		// (teams reveal, no battle phase) rather than blocking the host.
-		let firstPhase: 'pending' | 'battle_reveal' = 'pending';
-		try {
-			const battles = await getRevealableBattles(db, params.id);
-			firstPhase = planRecapEntry(battles.length);
-		} catch (err) {
-			console.error('[startRecap] revealable-battle count failed — classic recap', err);
-		}
-
-		const { error } = await db
-			.from('game_sets')
-			.update({
-				play_state: 'recap',
-				recap_state: firstPhase,
-				battle_reveal_index: 0,
-				ended_at: new Date().toISOString()
-			})
-			.eq('id', params.id);
-
-		if (error) return fail(500, { error: 'Could not start recap' });
-
-		// Award +2 to crown holder at game-end (idempotent)
-		await awardCrownPayout(db, params.id);
-
-		redirect(303, `/admin/sets/${params.id}/recap`);
+		const fout = await stopSpel(createAdminClient(), params.id);
+		if (fout) return fail(400, { error: fout });
+		redirect(303, `/admin/play/${params.id}`);
 	},
 
 	resetGame: async ({ params }) => {
@@ -402,8 +355,8 @@ export const actions: Actions = {
 		// see src/lib/server/reset.ts. Keeping the logic in one place is what
 		// prevents this action and the recap-page reset from drifting again.
 		const { notFound, errors } = await resetGameState(db, params.id, 'console');
-		if (notFound) return fail(404, { error: 'Set not found' });
-		if (errors.length > 0) return fail(500, { error: `Reset failed: ${errors.join('; ')}` });
+		if (notFound) return fail(404, { error: 'Deze set bestaat niet meer.' });
+		if (errors.length > 0) return fail(500, { error: `Wissen lukte niet: ${errors.join('; ')}` });
 		return { success: true };
 	},
 
@@ -414,7 +367,7 @@ export const actions: Actions = {
 			.select('powerups_enabled')
 			.eq('id', params.id)
 			.maybeSingle();
-		if (!gs) return fail(404, { error: 'Set not found' });
+		if (!gs) return fail(404, { error: 'Deze set bestaat niet meer.' });
 		await db
 			.from('game_sets')
 			.update({ powerups_enabled: !gs.powerups_enabled })
@@ -471,7 +424,7 @@ export const actions: Actions = {
 			.from('game_sets')
 			.update({ powerup_mode: mode, powerup_config: nextConfig as never })
 			.eq('id', params.id);
-		if (error) return fail(500, { error: 'Could not set powerup mode' });
+		if (error) return fail(500, { error: 'De manier van verdienen bewaren lukte niet.' });
 		return { success: true };
 	},
 
@@ -493,7 +446,7 @@ export const actions: Actions = {
 			}
 			// Deduplicate and sort ascending
 			const sorted = [...new Set(percents)].sort((a, b) => a - b);
-			if (sorted.length === 0) return fail(400, { error: 'At least one threshold is required' });
+			if (sorted.length === 0) return fail(400, { error: 'Vul minstens een grens in.' });
 			const thresholdConfig: ThresholdConfig = { thresholds_percent: sorted };
 			config = thresholdConfig;
 		} else if (mode === 'token_shop') {
@@ -503,10 +456,12 @@ export const actions: Actions = {
 			const timeTickMinutes = timeTick ? parseInt(timeTick) || null : null;
 			const tokensPerTick = parseInt((fd.get('tokens_per_tick') as string) ?? '1') || 1;
 
-			if (startingTokens < 0) return fail(400, { error: 'Starting tokens must be ≥ 0' });
-			if (perCorrect < 0) return fail(400, { error: 'Per-challenge bonus must be ≥ 0' });
+			if (startingTokens < 0)
+				return fail(400, { error: 'Het aantal tokens bij de start kan niet onder nul.' });
+			if (perCorrect < 0)
+				return fail(400, { error: 'Het aantal tokens per challenge kan niet onder nul.' });
 			if (timeTickMinutes !== null && timeTickMinutes < 1)
-				return fail(400, { error: 'Time tick must be a positive number of minutes' });
+				return fail(400, { error: 'Vul een aantal minuten boven nul in.' });
 
 			const streakBonuses: Array<{ streak: number; bonus: number }> = [];
 			let i = 0;
@@ -549,7 +504,7 @@ export const actions: Actions = {
 			.from('game_sets')
 			.update({ powerup_config: nextConfig as never })
 			.eq('id', params.id);
-		if (error) return fail(500, { error: 'Could not save powerup config' });
+		if (error) return fail(500, { error: 'De powerups bewaren lukte niet.' });
 		return { success: true };
 	},
 
@@ -572,7 +527,7 @@ export const actions: Actions = {
 			i++;
 		}
 		const sorted = [...new Set(percents)].sort((a, b) => a - b);
-		if (sorted.length === 0) return fail(400, { error: 'At least one threshold is required' });
+		if (sorted.length === 0) return fail(400, { error: 'Vul minstens een grens in.' });
 
 		const thresholdMode =
 			(fd.get('threshold_mode') as string | null) === 'cumulative' ? 'cumulative' : 'per_challenge';
@@ -595,7 +550,7 @@ export const actions: Actions = {
 			.from('game_sets')
 			.update({ powerup_config: nextConfig as never })
 			.eq('id', params.id);
-		if (error) return fail(500, { error: 'Could not save thresholds' });
+		if (error) return fail(500, { error: 'De grenzen bewaren lukte niet.' });
 		return { success: true };
 	},
 
@@ -619,7 +574,7 @@ export const actions: Actions = {
 		// Server-side guard: a coming_soon type has no runtime effect — never let
 		// a crafted request enable/configure one, even if the console UI hides
 		// the controls for it.
-		if (type.coming_soon) return fail(400, { error: 'This powerup is not yet available' });
+		if (type.coming_soon) return fail(400, { error: 'Deze powerup is er nog niet.' });
 
 		const enabledRaw = fd.get('enabled') as string | null;
 		// Strength config, piece 2b — one field per type, only ever sent by that
@@ -697,7 +652,7 @@ export const actions: Actions = {
 				.update({ powerup_config: nextConfig as never })
 				.eq('id', params.id);
 		});
-		if (error) return fail(500, { error: 'Could not save powerup config' });
+		if (error) return fail(500, { error: 'De powerups bewaren lukte niet.' });
 		return { success: true };
 	},
 
@@ -769,7 +724,7 @@ export const actions: Actions = {
 			.select('status')
 			.eq('id', params.id)
 			.maybeSingle();
-		if (gameSet?.status === 'active') return fail(400, { error: 'Cannot delete an active set' });
+		if (gameSet?.status === 'active') return fail(400, { error: 'Sluit de set eerst.' });
 
 		await db.from('game_sets').delete().eq('id', params.id);
 		redirect(303, '/admin/sets');
@@ -779,12 +734,12 @@ export const actions: Actions = {
 		const db = createAdminClient();
 
 		const { data: source } = await db.from('game_sets').select('*').eq('id', params.id).single();
-		if (!source) return fail(404, { error: 'Set not found' });
+		if (!source) return fail(404, { error: 'Deze set bestaat niet meer.' });
 
 		const { data: newSet, error } = await db
 			.from('game_sets')
 			.insert({
-				name: `${source.name} (copy)`,
+				name: `${source.name} (kopie)`,
 				description: source.description,
 				team_count: source.team_count,
 				total_timer_seconds: source.total_timer_seconds,
@@ -812,7 +767,8 @@ export const actions: Actions = {
 			.select('id')
 			.single();
 
-		if (error || !newSet) return fail(500, { error: error?.message ?? 'Could not duplicate set' });
+		if (error || !newSet)
+			return fail(500, { error: error?.message ?? 'De set kopiëren lukte niet.' });
 
 		const { data: sourceChallenges } = await db
 			.from('set_challenges')

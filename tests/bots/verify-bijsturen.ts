@@ -176,7 +176,8 @@ async function hostScherm(b: Browser): Promise<{ ctx: BrowserContext; p: Page }>
 	await metKabel(ctx);
 	const p = await ctx.newPage();
 	await p.goto(`${BASE}/admin/live`);
-	await p.getByRole('button', { name: 'Ingrijpen', exact: true }).first().waitFor();
+	p.on('dialog', (d) => void d.accept());
+	await p.getByRole('button', { name: 'Bijsturen', exact: true }).first().waitFor();
 	await wacht(1200); // hydratie + realtime-abonnementen
 	return { ctx, p };
 }
@@ -198,26 +199,25 @@ async function begin(p: Page, ch: string) {
 }
 
 async function open(p: Page, ingreep: string) {
-	await p.getByRole('button', { name: 'Ingrijpen', exact: true }).first().click();
-	await p.getByRole('button', { name: ingreep }).first().click();
-	await p.locator('input[name=reason]').fill('test');
+	await p.getByRole('button', { name: 'Bijsturen', exact: true }).first().click();
+	await p.locator('dialog').getByRole('button', { name: ingreep, exact: true }).click();
+	await p.locator('dialog input[name=reason]').fill('test');
 }
+const voerDoor = (p: Page) => p.locator('dialog button.doe');
 async function geefTijd(p: Page, sec: 30 | 60 | 120) {
-	await open(p, 'Extra tijd');
-	await p.getByRole('button', { name: `+${sec}s`, exact: true }).click();
-	await p.getByRole('button', { name: `+${sec}s geven` }).click();
+	await open(p, 'Tijd');
+	const knop = { 30: '+30 sec', 60: '+1 min', 120: '+2 min' }[sec];
+	await p.getByRole('button', { name: knop, exact: true }).click();
+	await voerDoor(p).click();
 }
 async function zetTerug(p: Page, titel: string) {
-	await open(p, 'Challenge terugzetten');
-	await p.locator('select[name=challenge_id]').selectOption({ label: titel });
-	await p.getByRole('button', { name: 'Challenge terugzetten…' }).click();
-	await p.getByRole('button', { name: /^Ja,/ }).click();
+	await open(p, 'Terugzetten');
+	await p.locator('dialog select[name=challenge_id]').selectOption({ label: titel });
+	await voerDoor(p).click(); // de vraag erna wordt in hostScherm beantwoord
 }
+/** Het vakje van de eerste challenge in de tabel Voortgang. */
 const stip = (p: Page, rij: number) =>
-	p
-		.locator('button[title*=": "]')
-		.nth(rij * 2)
-		.getAttribute('title');
+	p.locator('tbody tr').nth(rij).locator('td').first().innerText();
 const score = async (team: string) =>
 	(await moet(db.from('teams').select('score').eq('id', team).single()))!.score as number;
 const beurten = async (w: Wereld, c: string) =>
@@ -233,7 +233,7 @@ const post = (p: Page, actie: string, velden: Record<string, string>) =>
 		async ([a, v]) => {
 			const fd = new FormData();
 			for (const [k, x] of Object.entries(v as Record<string, string>)) fd.set(k, x);
-			const r = await fetch(`/admin/live?/${a}`, {
+			const r = await fetch(`${location.pathname}?/${a}`, {
 				method: 'POST',
 				body: fd,
 				headers: { 'x-sveltekit-action': 'true' }
@@ -270,7 +270,7 @@ const scenarios: Record<string, (b: Browser) => Promise<void>> = {
 		toets('blijft staan na herladen', ((await klok(t1.p)) ?? 0) > 150, `${await klok(t1.p)}s`);
 		toets(
 			'host-scherm telt de extra tijd mee',
-			await totdat(async () => Number(/: (\d+):/.exec((await stip(h.p, 0)) ?? '')?.[1] ?? 0) >= 2),
+			await totdat(async () => Number(/(\d+):/.exec((await stip(h.p, 0)) ?? '')?.[1] ?? 0) >= 2),
 			`${await stip(h.p, 0)}`
 		);
 
@@ -327,7 +327,7 @@ const scenarios: Record<string, (b: Browser) => Promise<void>> = {
 		const titel = await stip(h.p, 0);
 		toets(
 			'host-scherm toont dezelfde klok',
-			await totdat(async () => /: 1:[0-4]\d/.test((await stip(h.p, 0)) ?? '')),
+			await totdat(async () => /\b1:[0-4]\d/.test((await stip(h.p, 0)) ?? '')),
 			`${titel}`
 		);
 	},
@@ -363,12 +363,12 @@ const scenarios: Record<string, (b: Browser) => Promise<void>> = {
 		await totdat(async () => (await inleveringen(w, w.ch[0])).length === 1);
 		toets(
 			'tweede host-scherm ziet de inlevering',
-			await totdat(async () => /Done|Klaar/.test((await stip(h2.p, 0)) ?? ''))
+			await totdat(async () => /^\d+$/.test((await stip(h2.p, 0)) ?? ''))
 		);
 		await zetTerug(h1.p, 'Alfa');
 		toets(
 			'host-scherm 1 bijgewerkt na reset',
-			await totdat(async () => /—/.test((await stip(h1.p, 0)) ?? '')),
+			await totdat(async () => /·/.test((await stip(h1.p, 0)) ?? '')),
 			`${await stip(h1.p, 0)}`
 		);
 		await begin(t.p, w.ch[0]);
@@ -377,11 +377,10 @@ const scenarios: Record<string, (b: Browser) => Promise<void>> = {
 			await totdat(async () => /\d:\d\d/.test((await stip(h2.p, 0)) ?? ''), 14_000),
 			`${await stip(h2.p, 0)}`
 		);
-		await h2.p.getByRole('button', { name: 'Ingrijpen', exact: true }).first().click();
-		await h2.p.getByRole('button', { name: 'Extra tijd' }).first().click();
+		await open(h2.p, 'Tijd');
 		toets(
 			'en kan daar extra tijd op geven',
-			await totdat(async () => (await h2.p.getByText('Lopende challenge').count()) > 0, 1500)
+			await totdat(async () => (await h2.p.getByText('Komt erbij op').count()) > 0, 1500)
 		);
 	},
 
@@ -446,15 +445,14 @@ const scenarios: Record<string, (b: Browser) => Promise<void>> = {
 		await open(h.p, 'Punten');
 		await h.p.getByRole('button', { name: '+5', exact: true }).click();
 		await h.ctx.setOffline(true);
-		await h.p.getByRole('button', { name: /punten erbij/ }).click();
+		await voerDoor(h.p).click();
 		await wacht(1500);
 		toets(
 			'formulier blijft staan zonder verbinding',
 			(await h.p.locator('input[name=reason]').count()) === 1
 		);
 		await h.ctx.setOffline(false);
-		await h.p
-			.getByRole('button', { name: /punten erbij/ })
+		await voerDoor(h.p)
 			.click({ timeout: 2000 })
 			.catch(() => {});
 		toets(

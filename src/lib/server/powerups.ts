@@ -3773,7 +3773,7 @@ export async function activatePowerup(
 		case 'penalty_shot': {
 			// Purely social — no team_effects row (no scoring impact, no carry-over
 			// to any submission), just an activity_log entry so the host sees who
-			// owes a shot on /admin/live, and the powerup is spent immediately.
+			// owes a shot on the Play page, and the powerup is spent immediately.
 			//
 			// challenge_id is carried through (it was dropped before): the host feed
 			// showed "owes a shot" with no way to tell which challenge earned it, and

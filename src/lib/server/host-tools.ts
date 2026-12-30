@@ -251,7 +251,7 @@ export function toekenningsGedrag(type: {
  *                       alleen in activity_log, op het scherm van de host.
  *
  * De console toont die regel bij het gekozen type, vóór de bevestiging — zie
- * HOST_GRANT_EFFECT in HostToolsSheet.svelte. Bewust niet in $lib/powerups-copy:
+ * EFFECT in Bijsturen.svelte. Bewust niet in $lib/powerups-copy:
  * dat bestand is speler-copy, en dit is een waarschuwing aan de host.
  */
 export async function grantPowerup(

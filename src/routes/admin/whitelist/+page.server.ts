@@ -3,7 +3,7 @@ import type { PageServerLoad, Actions } from './$types';
 import { createAdminClient } from '$lib/server/supabase';
 import { isWhitelisted } from '$lib/server/whitelist';
 
-export const load: PageServerLoad = async ({ parent, locals }) => {
+export const load: PageServerLoad = async ({ parent }) => {
 	const { isSuperAdmin } = await parent();
 	if (!isSuperAdmin) {
 		redirect(303, '/admin');
@@ -21,11 +21,12 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 export const actions: Actions = {
 	addEmail: async ({ request, locals }) => {
 		const { allowed, isSuperAdmin } = await isWhitelisted(locals.user!.email!);
-		if (!allowed || !isSuperAdmin) return fail(403, { error: 'Not authorized' });
+		if (!allowed || !isSuperAdmin)
+			return fail(403, { error: 'Alleen een beheerder kan dit aanpassen.' });
 
 		const data = await request.formData();
 		const email = data.get('email')?.toString().trim().toLowerCase();
-		if (!email) return fail(400, { error: 'Email is required' });
+		if (!email) return fail(400, { error: 'Vul een e-mailadres in.' });
 
 		const notes = data.get('notes')?.toString().trim() || null;
 		const is_super_admin = data.get('is_super_admin') === 'on';
@@ -39,7 +40,7 @@ export const actions: Actions = {
 		});
 
 		if (error) {
-			if (error.code === '23505') return fail(400, { error: `${email} is already on the whitelist` });
+			if (error.code === '23505') return fail(400, { error: `${email} staat er al bij.` });
 			return fail(500, { error: error.message });
 		}
 
@@ -48,11 +49,12 @@ export const actions: Actions = {
 
 	removeEmail: async ({ request, locals }) => {
 		const { allowed, isSuperAdmin } = await isWhitelisted(locals.user!.email!);
-		if (!allowed || !isSuperAdmin) return fail(403, { error: 'Not authorized' });
+		if (!allowed || !isSuperAdmin)
+			return fail(403, { error: 'Alleen een beheerder kan dit aanpassen.' });
 
 		const data = await request.formData();
 		const id = data.get('id')?.toString();
-		if (!id) return fail(400, { error: 'ID required' });
+		if (!id) return fail(400, { error: 'Kies eerst iemand.' });
 
 		const admin = createAdminClient();
 
@@ -61,10 +63,10 @@ export const actions: Actions = {
 			.select('email, is_super_admin')
 			.eq('id', id)
 			.maybeSingle();
-		if (!row) return fail(404, { error: 'Entry not found' });
+		if (!row) return fail(404, { error: 'Deze persoon staat er niet meer bij.' });
 
 		if (row.email === locals.user!.email!.toLowerCase()) {
-			return fail(400, { error: 'Cannot remove yourself from the whitelist' });
+			return fail(400, { error: 'Je kunt jezelf niet weghalen.' });
 		}
 
 		if (row.is_super_admin) {
@@ -73,7 +75,7 @@ export const actions: Actions = {
 				.select('*', { count: 'exact', head: true })
 				.eq('is_super_admin', true);
 			if ((count ?? 0) <= 1) {
-				return fail(400, { error: 'Cannot remove the last super_admin' });
+				return fail(400, { error: 'De laatste beheerder kun je niet weghalen.' });
 			}
 		}
 
@@ -83,11 +85,12 @@ export const actions: Actions = {
 
 	toggleSuperAdmin: async ({ request, locals }) => {
 		const { allowed, isSuperAdmin } = await isWhitelisted(locals.user!.email!);
-		if (!allowed || !isSuperAdmin) return fail(403, { error: 'Not authorized' });
+		if (!allowed || !isSuperAdmin)
+			return fail(403, { error: 'Alleen een beheerder kan dit aanpassen.' });
 
 		const data = await request.formData();
 		const id = data.get('id')?.toString();
-		if (!id) return fail(400, { error: 'ID required' });
+		if (!id) return fail(400, { error: 'Kies eerst iemand.' });
 
 		const admin = createAdminClient();
 
@@ -96,7 +99,7 @@ export const actions: Actions = {
 			.select('email, is_super_admin')
 			.eq('id', id)
 			.maybeSingle();
-		if (!row) return fail(404, { error: 'Entry not found' });
+		if (!row) return fail(404, { error: 'Deze persoon staat er niet meer bij.' });
 
 		// Self-demotion is intentionally allowed — the last-super-admin count guard
 		// below is the real safety net. If you demote yourself and are no longer
@@ -107,7 +110,7 @@ export const actions: Actions = {
 				.select('*', { count: 'exact', head: true })
 				.eq('is_super_admin', true);
 			if ((count ?? 0) <= 1) {
-				return fail(400, { error: 'Cannot demote the last super_admin' });
+				return fail(400, { error: 'Er moet altijd een beheerder blijven.' });
 			}
 		}
 

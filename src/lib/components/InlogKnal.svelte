@@ -2,6 +2,7 @@
 	// Speelt één keer na het inloggen: het logo van het inlogscherm vertrekt met zijn eigen entree en opent het dashboard
 	// dat er al onder staat. Houdt niemand tegen: lukt laden niet, dan verdwijnt dit vlak vanzelf.
 	import { onMount } from 'svelte';
+	import { stil } from '$lib/console/rustig.svelte';
 	import { huidigScherm } from '$lib/inlog3d/roulatie';
 
 	let klaar = $state(false);
@@ -12,7 +13,7 @@
 	let voor: HTMLCanvasElement | undefined = $state();
 
 	onMount(() => {
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		if (stil()) {
 			klaar = true;
 			return;
 		}

@@ -23,10 +23,12 @@
 
 	<!-- Add email form -->
 	<div class="mb-8 rounded-xl border border-zinc-800 bg-zinc-900 p-5">
-		<h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-zinc-400">Add email</h2>
+		<h2 class="mb-4 text-sm font-semibold tracking-wider text-zinc-400 uppercase">Add email</h2>
 
 		{#if form?.error}
-			<div class="mb-4 rounded-lg border border-red-900/50 bg-red-950/40 px-4 py-3 text-sm text-red-400">
+			<div
+				class="mb-4 rounded-lg border border-red-900/50 bg-red-950/40 px-4 py-3 text-sm text-red-400"
+			>
 				{form.error}
 			</div>
 		{/if}
@@ -63,10 +65,12 @@
 	</div>
 
 	<!-- Whitelist table -->
-	<div class="rounded-xl border border-zinc-800 bg-zinc-900 overflow-hidden">
+	<div class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
 		<table class="w-full text-sm">
 			<thead>
-				<tr class="border-b border-zinc-800 text-left text-xs uppercase tracking-wider text-zinc-500">
+				<tr
+					class="border-b border-zinc-800 text-left text-xs tracking-wider text-zinc-500 uppercase"
+				>
 					<th class="px-4 py-3">Email</th>
 					<th class="px-4 py-3">Super admin</th>
 					<th class="px-4 py-3">Added</th>
@@ -124,7 +128,9 @@
 	</div>
 
 	{#if form?.error}
-		<div class="mt-4 rounded-lg border border-red-900/50 bg-red-950/40 px-4 py-3 text-sm text-red-400">
+		<div
+			class="mt-4 rounded-lg border border-red-900/50 bg-red-950/40 px-4 py-3 text-sm text-red-400"
+		>
 			{form.error}
 		</div>
 	{/if}

@@ -132,6 +132,33 @@
 	--height-wbt-bremberg-border: 86px;
 	--height-wbt-surenberg-border: 78px;
 	--height-wbt-poppenberg-border: 77px;
+
+	/* ── Console van de host (/admin) ─────────────────────────────
+	   Vlakken: hoger is lichter. Bron: ontwerp "M!XUP premium console". */
+	--color-con-ground: #17123a;
+	--color-con-sunk: #0f0c29;
+	--color-con-card: #241c50;
+	--color-con-card-top: #2a215b;
+	--color-con-raised: #352a70;
+	--color-con-line: rgba(229, 242, 255, 0.12);
+	--color-con-text: #e5f2ff;
+	--color-con-muted: #a9b3da;
+	--color-con-on-accent: #120a2a;
+	--color-con-ok: #55e39a;
+	--color-con-warn: #ffc24b;
+	--color-con-danger: #ff8a94;
+	--radius-con-sm: 13px;
+	--radius-con-btn: 16px;
+	--radius-con-card: 20px;
+	--shadow-con-1:
+		0 1px 1px rgba(6, 3, 24, 0.35), 0 2px 3px rgba(6, 3, 24, 0.3), 0 5px 8px rgba(6, 3, 24, 0.26);
+	--shadow-con-2:
+		0 3px 4px rgba(6, 3, 24, 0.22), 0 8px 12px rgba(6, 3, 24, 0.24),
+		0 18px 26px rgba(6, 3, 24, 0.28), 0 34px 50px rgba(6, 3, 24, 0.36);
+	--shadow-con-edge:
+		inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 0 1px rgba(229, 242, 255, 0.07),
+		inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+	--ease-con: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* ══════════════════════════════════════════════════════════════════

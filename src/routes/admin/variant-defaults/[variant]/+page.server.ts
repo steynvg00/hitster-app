@@ -8,7 +8,11 @@ export const load: PageServerLoad = async ({ params }) => {
 	if (!VARIANT_FIELDS[variant]) redirect(302, '/admin/variant-defaults');
 
 	const db = createAdminClient();
-	const { data: row } = await db.from('variant_defaults').select('points_config, streak_config, tutorial_text').eq('variant', variant).maybeSingle();
+	const { data: row } = await db
+		.from('variant_defaults')
+		.select('points_config, streak_config, tutorial_text')
+		.eq('variant', variant)
+		.maybeSingle();
 
 	const saved = (row?.points_config as Record<string, unknown> | null) ?? {};
 	const savedPoints = (saved.field_points ?? {}) as Record<string, number>;
@@ -20,7 +24,16 @@ export const load: PageServerLoad = async ({ params }) => {
 
 	const streakConfigJson = row?.streak_config
 		? JSON.stringify(row.streak_config, null, 2)
-		: JSON.stringify({ thresholds: [{ streak: 3, bonus: 5 }, { streak: 5, bonus: 10 }] }, null, 2);
+		: JSON.stringify(
+				{
+					thresholds: [
+						{ streak: 3, bonus: 5 },
+						{ streak: 5, bonus: 10 }
+					]
+				},
+				null,
+				2
+			);
 
 	const tutorialText = row?.tutorial_text ?? '';
 

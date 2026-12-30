@@ -1,260 +1,243 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { formatTimer } from '$lib/challenge-timer';
 	import { goto } from '$app/navigation';
 	import type { PageData, ActionData } from './$types';
-	import { CHALLENGE_TYPES, getTypeIcon, getTypeColor, getTypeDescription } from '$lib/variants';
-	import Modal from '$lib/components/ui/Modal.svelte';
-	import { ListMusic, Guitar } from 'lucide-svelte';
+	import { formatTimer } from '$lib/challenge-timer';
+	import { CHALLENGE_TYPES } from '$lib/variants';
+	import { Bewaar } from '$lib/console/bewaar.svelte';
+	import { SOORTEN, soortNaam } from '$lib/console/challenge-soorten';
+	import { BIBLIOTHEEK } from '$lib/console/nav';
+	import SoortLogo from '$lib/components/console/SoortLogo.svelte';
+	import Icoon from '$lib/components/console/Icoon.svelte';
+	import Paneel from '$lib/components/console/Paneel.svelte';
+	import Tabs from '$lib/components/console/Tabs.svelte';
+	import Tegel from '$lib/components/console/Tegel.svelte';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
-	let showCreate = $state(false);
+	const bewaar = new Bewaar();
+	let maken = $state(false);
 
-	$effect(() => {
-		if (form?.success) showCreate = false;
-	});
-
-	const statusColor: Record<string, string> = {
-		draft: 'text-zinc-400 bg-zinc-800',
-		active: 'text-green-400 bg-green-900/40',
-		completed: 'text-blue-400 bg-blue-900/40'
+	const STAND: Record<string, [string, string]> = {
+		draft: ['Concept', 'let-op'],
+		active: ['Klaar', 'aan'],
+		completed: ['Afgelopen', '']
 	};
+	const aantal = (n: number, een: string, meer: string) => `${n} ${n === 1 ? een : meer}`;
 
-	const TYPE_LABELS: Record<string, string> = {
-		standard: 'Standard',
-		anthem: 'Anthem',
-		label: 'Label',
-		mashup: 'Mashup',
-		fragments: 'Fragments'
-	};
-
-	function setParam(key: string, value: string) {
+	function zet(sleutel: string, waarde: string) {
 		const u = new URL(location.href);
-		if (value) u.searchParams.set(key, value);
-		else u.searchParams.delete(key);
-		goto(`${u.pathname}${u.search}`, { replaceState: true, noScroll: true });
+		if (waarde) u.searchParams.set(sleutel, waarde);
+		else u.searchParams.delete(sleutel);
+		goto(`${u.pathname}${u.search}`, { replaceState: true, noScroll: true, keepFocus: true });
 	}
-
-	let searchQuery = $state(data.q);
-	let searchTimeout: ReturnType<typeof setTimeout> | null = null;
-	function onSearchInput(val: string) {
-		searchQuery = val;
-		if (searchTimeout) clearTimeout(searchTimeout);
-		searchTimeout = setTimeout(() => setParam('q', val), 300);
+	let wacht: ReturnType<typeof setTimeout>;
+	function typ(v: string) {
+		clearTimeout(wacht);
+		wacht = setTimeout(() => zet('q', v), 300);
 	}
-
-	const hasFilters = $derived(
+	const gefilterd = $derived(
 		!!(data.q || data.typeFilter || data.statusFilter || data.hasTabsFilter !== 'all')
 	);
 </script>
 
-<div class="p-6">
-	<div class="mb-6 flex items-center justify-between">
-		<div>
-			<h1 class="text-2xl font-bold text-white">Challenges</h1>
-			<p class="mt-0.5 text-sm text-zinc-400">{data.challenges.length} challenges</p>
-		</div>
-		<button
-			onclick={() => (showCreate = true)}
-			class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-zinc-950 transition-colors hover:bg-amber-300"
+<svelte:head><title>Challenges | M!XUP</title></svelte:head>
+
+<div class="con-pg">
+	<h1 class="sr-only">Challenges</h1>
+	<Tabs tabs={BIBLIOTHEEK} nu="/admin/challenges" label="Bibliotheek" />
+	{#if bewaar.fout || form?.error}
+		<p class="con-fout" role="alert">{bewaar.fout || form?.error}</p>
+	{/if}
+
+	<div class="balk">
+		<input
+			class="con-in zoek"
+			type="search"
+			placeholder="Zoek een challenge"
+			aria-label="Zoek een challenge"
+			value={data.q}
+			oninput={(e) => typ(e.currentTarget.value)}
+		/>
+		<select
+			class="con-in"
+			aria-label="Soort"
+			value={data.typeFilter}
+			onchange={(e) => zet('type', e.currentTarget.value)}
 		>
-			+ New Challenge
+			<option value="">Alle soorten</option>
+			{#each CHALLENGE_TYPES as t (t)}<option value={t}>{SOORTEN[t].naam}</option>{/each}
+		</select>
+		<select
+			class="con-in"
+			aria-label="Status"
+			value={data.statusFilter}
+			onchange={(e) => zet('status', e.currentTarget.value)}
+		>
+			<option value="">Elke status</option>
+			{#each Object.entries(STAND) as [k, [t]] (k)}<option value={k}>{t}</option>{/each}
+		</select>
+		<select
+			class="con-in"
+			aria-label="Nummers"
+			value={data.hasTabsFilter}
+			onchange={(e) => zet('has_tabs', e.currentTarget.value)}
+		>
+			<option value="all">Met en zonder nummers</option>
+			<option value="yes">Met nummers</option>
+			<option value="no">Zonder nummers</option>
+		</select>
+		<select
+			class="con-in"
+			aria-label="Volgorde"
+			value={data.sort}
+			onchange={(e) => zet('sort', e.currentTarget.value)}
+		>
+			<option value="created_desc">Nieuwste eerst</option>
+			<option value="created_asc">Oudste eerst</option>
+			<option value="name_asc">Naam A tot Z</option>
+			<option value="name_desc">Naam Z tot A</option>
+			<option value="type_asc">Op soort</option>
+		</select>
+		<button type="button" class="con-btn" onclick={() => (maken = true)}>
+			<Icoon naam="plus" maat={19} />Nieuwe challenge
 		</button>
 	</div>
 
-	{#if form?.error}
-		<div class="mb-4 rounded-lg border border-red-800 bg-red-950 px-4 py-3 text-sm text-red-300">
-			{form.error}
-		</div>
+	{#if data.challenges.length}
+		<ul class="con-lijst">
+			{#each data.challenges as c, i (c.id)}
+				{@const [stand, kleur] = STAND[c.status] ?? [c.status, '']}
+				<li>
+					<Tegel i={Math.min(i, 8)} knop>
+						<a class="open" href="/admin/challenges/{c.id}">
+							<span class="logo"><SoortLogo soort={c.variant} /></span>
+							<span class="con-tekst">
+								<strong>{c.title}</strong>
+								<span class="con-sub">
+									{#if c.stage_label}{c.stage_label},
+									{/if}{aantal(c.tabCount, 'onderdeel', 'onderdelen')}{#if c.timer_seconds}, {formatTimer(
+											c.timer_seconds
+										)}{/if}{#if c.submissionCount}, {c.submissionCount} keer ingeleverd{/if}
+								</span>
+							</span>
+							<span class="con-pil {kleur}">{stand}</span>
+						</a>
+						<form method="POST" action="?/delete" use:enhance={bewaar.stuur()}>
+							<input type="hidden" name="id" value={c.id} />
+							<button
+								class="rond"
+								aria-label="Verwijder {c.title}"
+								onclick={(e) => {
+									if (!confirm(`${c.title} verwijderen?`)) e.preventDefault();
+								}}><Icoon naam="x" maat={19} /></button
+							>
+						</form>
+					</Tegel>
+				</li>
+			{/each}
+		</ul>
+	{:else if gefilterd}
+		<p class="con-leeg">Geen challenge gevonden. <a href="/admin/challenges">Laat alles zien</a></p>
+	{:else}
+		<p class="con-leeg">Er is nog geen challenge. Maak er een met de knop Nieuwe challenge.</p>
 	{/if}
 
-	<!-- Filter / sort controls -->
-	<div class="mb-4 flex flex-wrap items-center gap-2">
-		<input
-			value={searchQuery}
-			oninput={(e) => onSearchInput((e.target as HTMLInputElement).value)}
-			placeholder="Search by name…"
-			class="min-w-[180px] flex-1 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 placeholder-zinc-600 focus:border-amber-400 focus:outline-none"
-		/>
-		<select
-			value={data.typeFilter}
-			onchange={(e) => setParam('type', (e.target as HTMLSelectElement).value)}
-			class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 focus:border-amber-400 focus:outline-none"
-		>
-			<option value="">All types</option>
-			{#each CHALLENGE_TYPES as t (t)}
-				<option value={t}>{TYPE_LABELS[t] ?? t}</option>
-			{/each}
-		</select>
-		<select
-			value={data.statusFilter}
-			onchange={(e) => setParam('status', (e.target as HTMLSelectElement).value)}
-			class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 focus:border-amber-400 focus:outline-none"
-		>
-			<option value="">All statuses</option>
-			<option value="draft">Draft</option>
-			<option value="active">Active</option>
-			<option value="completed">Completed</option>
-		</select>
-		<select
-			value={data.hasTabsFilter}
-			onchange={(e) => setParam('has_tabs', (e.target as HTMLSelectElement).value)}
-			class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 focus:border-amber-400 focus:outline-none"
-		>
-			<option value="all">Any tabs</option>
-			<option value="yes">Has tabs</option>
-			<option value="no">No tabs</option>
-		</select>
-		<select
-			value={data.sort}
-			onchange={(e) => setParam('sort', (e.target as HTMLSelectElement).value)}
-			class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 focus:border-amber-400 focus:outline-none"
-		>
-			<option value="created_desc">Newest first</option>
-			<option value="created_asc">Oldest first</option>
-			<option value="name_asc">Name A→Z</option>
-			<option value="name_desc">Name Z→A</option>
-			<option value="type_asc">Type A→Z</option>
-		</select>
-	</div>
-
-	<!-- Challenge list -->
-	{#if data.challenges.length === 0}
-		{#if hasFilters}
-			<div class="rounded-xl border border-zinc-800 bg-zinc-900 p-12 text-center">
-				<p class="text-sm font-semibold text-zinc-400">No challenges match the current filters</p>
-				<a
-					href="/admin/challenges"
-					class="mt-3 inline-block rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 transition-colors hover:border-zinc-500 hover:text-white"
-				>
-					Clear filters
-				</a>
-			</div>
-		{:else}
-			<div class="rounded-xl border border-zinc-800 bg-zinc-900 p-14 text-center">
-				<ListMusic size={64} class="mx-auto mb-4 text-zinc-700" />
-				<p class="text-base font-bold text-zinc-300">No challenges yet</p>
-				<p class="mt-1 text-sm text-zinc-500">Click "+ New Challenge" to create your first one</p>
-			</div>
-		{/if}
-	{:else}
-		<div class="space-y-2">
-			{#each data.challenges as challenge (challenge.id)}
-				<div
-					role="button"
-					tabindex="0"
-					onclick={() => goto(`/admin/challenges/${challenge.id}`)}
-					onkeydown={(e) => e.key === 'Enter' && goto(`/admin/challenges/${challenge.id}`)}
-					class="flex cursor-pointer items-center gap-4 rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-3 transition-colors hover:border-zinc-700 hover:bg-zinc-800/50"
-				>
-					<div
-						class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {getTypeColor(
-							challenge.variant
-						)}"
-					>
-						<svelte:component this={getTypeIcon(challenge.variant)} size={16} />
-					</div>
-
-					<div class="min-w-0 flex-1">
-						<div class="flex items-center gap-2">
-							<span class="font-medium text-white">{challenge.title}</span>
-							<span class="rounded bg-zinc-800 px-2 py-0.5 font-mono text-xs text-zinc-500"
-								>{TYPE_LABELS[challenge.variant] ?? challenge.variant}</span
-							>
-							<span
-								class="rounded px-2 py-0.5 text-xs font-medium {statusColor[challenge.status] ??
-									'text-zinc-400'}"
-							>
-								{challenge.status}
-							</span>
-						</div>
-						<div class="mt-0.5 flex items-center gap-3 text-xs text-zinc-500">
-							{#if challenge.stage_label}
-								<span>{challenge.stage_label}</span>
-								<span>·</span>
-							{/if}
-							<span>{challenge.tabCount} tab{challenge.tabCount !== 1 ? 's' : ''}</span>
-							<span>·</span>
-							<span
-								>{challenge.submissionCount} submission{challenge.submissionCount !== 1
-									? 's'
-									: ''}</span
-							>
-							<span>·</span>
-							<span>{formatTimer(challenge.timer_seconds)} timer</span>
-						</div>
-					</div>
-
-					<a
-						href="/admin/challenges/{challenge.id}"
-						onclick={(e) => e.stopPropagation()}
-						class="shrink-0 rounded px-2 py-1 text-xs font-medium text-amber-400 transition-colors hover:bg-zinc-800 hover:text-amber-300"
-					>
-						Edit
-					</a>
-
-					<form method="POST" action="?/delete" use:enhance>
-						<input type="hidden" name="id" value={challenge.id} />
-						<button
-							type="submit"
-							onclick={(e) => {
-								e.stopPropagation();
-								if (!confirm(`Delete "${challenge.title}"?`)) e.preventDefault();
-							}}
-							class="rounded px-2 py-1 text-sm text-red-700 transition-colors hover:bg-zinc-800 hover:text-red-400"
-						>
-							✕
-						</button>
-					</form>
-				</div>
-			{/each}
-		</div>
+	{#snippet soort(slug: string, naam: string, uitleg: string)}
+		<form method="POST" action="?/createChallenge" use:enhance={bewaar.stuur()}>
+			<input type="hidden" name="type" value={slug} />
+			<button class="soort" disabled={bewaar.bezig > 0}>
+				<span class="logo"><SoortLogo soort={slug} /></span>
+				<span class="con-tekst">
+					<strong>{naam}</strong><span class="con-sub">{uitleg}</span>
+				</span>
+				<Icoon naam="right" maat={20} />
+			</button>
+		</form>
+	{/snippet}
+	{#if maken}
+		<Paneel titel="Welke soort wordt het?" sluit={() => (maken = false)} {bewaar}>
+			{#each CHALLENGE_TYPES as t (t)}{@render soort(t, soortNaam(t), SOORTEN[t].uitleg)}{/each}
+			{@render soort('instrument', 'Instrument', 'De artiest raden aan een geluid')}
+		</Paneel>
 	{/if}
 </div>
 
-<!-- Create modal: pick a challenge type -->
-{#if showCreate}
-	<Modal title="New Challenge" onclose={() => (showCreate = false)}>
-		<p class="mb-5 text-sm text-zinc-400">Choose a challenge type to get started.</p>
-		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-			{#each CHALLENGE_TYPES as type (type)}
-				{@const Icon = getTypeIcon(type)}
-				<form method="POST" action="?/createChallenge" use:enhance class="contents">
-					<input type="hidden" name="type" value={type} />
-					<button
-						type="submit"
-						class="flex flex-col items-start gap-2 rounded-xl border border-zinc-700 bg-zinc-900 p-4 text-left transition-all hover:border-amber-400/50 hover:bg-zinc-800"
-					>
-						<div class="flex h-9 w-9 items-center justify-center rounded-lg {getTypeColor(type)}">
-							<svelte:component this={Icon} size={18} />
-						</div>
-						<div>
-							<div class="font-semibold text-white">{TYPE_LABELS[type]}</div>
-							<div class="mt-0.5 text-xs text-zinc-500">{getTypeDescription(type)}</div>
-						</div>
-					</button>
-				</form>
-			{/each}
-			<form method="POST" action="?/createChallenge" use:enhance class="contents">
-				<input type="hidden" name="type" value="instrument" />
-				<button
-					type="submit"
-					class="flex flex-col items-start gap-2 rounded-xl border border-zinc-700 bg-zinc-900 p-4 text-left transition-all hover:border-amber-400/50 hover:bg-zinc-800"
-				>
-					<div
-						class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-900/20 text-emerald-400"
-					>
-						<Guitar size={18} />
-					</div>
-					<div>
-						<div class="font-semibold text-white">Instrument</div>
-						<div class="mt-0.5 text-xs text-zinc-500">
-							Identify the artist from a sound · Artist
-						</div>
-					</div>
-				</button>
-			</form>
-		</div>
-	</Modal>
-{/if}
+<style>
+	.balk {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		margin-bottom: 16px;
+	}
+	.balk .con-in {
+		flex: 1 1 150px;
+		width: auto;
+	}
+	.balk .zoek {
+		flex: 3 1 260px;
+	}
+	.con-lijst :global(.vlak) {
+		--pad: 0 12px 0 0;
+		gap: 4px;
+	}
+	.open {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		gap: 16px;
+		min-width: 0;
+		min-height: 74px;
+		padding: 12px 0 12px 16px;
+	}
+	.logo {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 96px;
+		height: 44px;
+	}
+	.rond {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		color: var(--color-con-muted);
+		cursor: pointer;
+	}
+	.rond:hover {
+		background: var(--color-con-raised);
+	}
+	.soort {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		width: 100%;
+		min-height: 72px;
+		padding: 10px 0;
+		border-top: 1px solid var(--color-con-line);
+		text-align: left;
+		cursor: pointer;
+	}
+	.con-leeg a {
+		color: var(--acc);
+		text-decoration: underline;
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.soort:hover strong {
+			color: var(--acc);
+		}
+	}
+	@media (max-width: 640px) {
+		.logo {
+			width: 66px;
+		}
+		.open {
+			gap: 12px;
+		}
+		.balk .con-btn {
+			flex: 1 1 100%;
+		}
+	}
+</style>

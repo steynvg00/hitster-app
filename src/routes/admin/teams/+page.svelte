@@ -1,327 +1,242 @@
 <script lang="ts">
+	// De teams: naam, foto en score. Punten tijdens een spel kunnen ook in Play, bij Bijsturen.
 	import { enhance } from '$app/forms';
-	import type { PageData, ActionData } from './$types';
-	import { pushToast } from '$lib/stores/toasts.svelte';
+	import type { PageData } from './$types';
+	import { Bewaar } from '$lib/console/bewaar.svelte';
+	import { teamHex } from '$lib/team-theme';
+	import Icoon from '$lib/components/console/Icoon.svelte';
+	import Paneel from '$lib/components/console/Paneel.svelte';
+	import Tegel from '$lib/components/console/Tegel.svelte';
 
-	let { data, form }: { data: PageData; form: ActionData } = $props();
-
-	type TeamRow = (typeof data.teams)[number];
-
-	const teamColorHex: Record<string, string> = {
-		blue: '#3b82f6',
-		yellow: '#eab308',
-		green: '#22c55e',
-		red: '#ef4444',
-		indigo: '#6366f1',
-		black: '#64748b'
+	let { data }: { data: PageData } = $props();
+	const bewaar = new Bewaar();
+	let open = $state<string | null>(null);
+	const team = $derived(data.teams.find((t) => t.id === open));
+	let v = $state({ naam: '', delta: null as number | null, reden: '' });
+	function kies(t: (typeof data.teams)[number]) {
+		v = { naam: t.display_name, delta: null, reden: '' };
+		bewaar.fout = '';
+		open = t.id;
+	}
+	const vraagt = (tekst: string) => (e: Event) => {
+		if (!confirm(tekst)) e.preventDefault();
 	};
-
-	let adjustingTeam = $state<string | null>(null);
-	let adjustDelta = $state(0);
-	let adjustReason = $state('');
-	let confirmReset = $state(false);
-	let editingNameTeam = $state<string | null>(null);
-	let editingNameValue = $state('');
-	let uploadingTeam = $state<string | null>(null);
-
-	$effect(() => {
-		if (form?.success) {
-			adjustingTeam = null;
-			adjustDelta = 0;
-			adjustReason = '';
-			confirmReset = false;
-			editingNameTeam = null;
-			editingNameValue = '';
-			uploadingTeam = null;
-		}
-	});
-
-	function startAdjust(team: TeamRow) {
-		adjustingTeam = team.id;
-		adjustDelta = 0;
-		adjustReason = '';
-	}
-
-	function startEditName(team: TeamRow) {
-		editingNameTeam = team.id;
-		editingNameValue = team.display_name;
-	}
+	const aantal = (n: number, een: string, meer: string) => `${n} ${n === 1 ? een : meer}`;
 </script>
 
-<div class="p-6">
-	<div class="mb-6 flex items-center justify-between">
-		<div>
-			<h1 class="text-2xl font-bold text-white">Teams</h1>
-			<p class="mt-0.5 text-sm text-zinc-400">Score management and game reset</p>
-		</div>
-		{#if !confirmReset}
-			<button
-				onclick={() => (confirmReset = true)}
-				class="rounded-lg border border-red-800 px-4 py-2 text-sm text-red-400 transition-colors hover:bg-red-950"
-			>
-				⚠ Reset Everything
-			</button>
-		{:else}
-			<div class="flex items-center gap-2 rounded-xl border border-red-700 bg-red-950 p-3">
-				<span class="text-sm text-red-300"
-					>Clear all scores, submissions, attempts, review requests, and activity log? Challenges
-					revert to active.</span
-				>
-				<form method="POST" action="?/resetEverything" use:enhance class="flex gap-2">
-					<button
-						type="submit"
-						class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-bold text-white transition-colors hover:bg-red-500"
-					>
-						Yes, reset all
-					</button>
-				</form>
-				<button
-					onclick={() => (confirmReset = false)}
-					class="rounded-lg px-3 py-1.5 text-sm text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
-				>
-					Cancel
+<svelte:head><title>Teams | M!XUP</title></svelte:head>
+
+{#snippet beeld(t: (typeof data.teams)[number])}
+	<span class="foto" style:--k={teamHex(t.color)}>
+		{#if t.photo_url}<img src={t.photo_url} alt="" />{:else}{t.display_name[0]?.toUpperCase()}{/if}
+	</span>
+{/snippet}
+
+<div class="con-pg">
+	<h1 class="sr-only">Teams</h1>
+	{#if bewaar.fout && !team}<p class="con-fout" role="alert">{bewaar.fout}</p>{/if}
+
+	<div class="con-rij">
+		{#each data.teams as t, i (t.id)}
+			<Tegel {i} knop kantel>
+				<button type="button" onclick={() => kies(t)}>
+					{@render beeld(t)}
+					<strong>{t.display_name}</strong>
+					<span class="con-sub">
+						{aantal(t.score, 'punt', 'punten')}, {aantal(
+							t.submissionCount,
+							'keer ingeleverd',
+							'keer ingeleverd'
+						)}
+					</span>
 				</button>
-			</div>
-		{/if}
+			</Tegel>
+		{/each}
 	</div>
 
-	{#if form?.error}
-		<div class="mb-4 rounded-lg border border-red-800 bg-red-950 px-4 py-3 text-sm text-red-300">
-			{form.error}
-		</div>
-	{/if}
-	{#if form?.success && form?.action === 'resetEverything'}
-		<div
-			class="mb-4 rounded-lg border border-green-800 bg-green-950 px-4 py-3 text-sm text-green-300"
-		>
-			Everything reset.
-		</div>
-	{/if}
-
-	<div class="space-y-3">
-		{#each data.teams as team (team.id)}
-			<div class="rounded-xl border border-zinc-800 bg-zinc-900 p-4">
-				<div class="flex items-center gap-4">
-					<!-- Team avatar (photo or color swatch) -->
-					<div class="relative shrink-0">
-						{#if (team as unknown as { photo_url?: string | null }).photo_url}
-							<img
-								src={(team as unknown as { photo_url?: string | null }).photo_url!}
-								alt={team.display_name}
-								class="h-10 w-10 rounded-full border-2 object-cover"
-								style="border-color: {teamColorHex[team.color] ?? '#666'};"
-							/>
-						{:else}
-							<div
-								class="flex h-10 w-10 items-center justify-center rounded-full border-2 text-sm font-bold text-white"
-								style="background-color: {teamColorHex[team.color] ??
-									'#666'}33; border-color: {teamColorHex[team.color] ?? '#666'}66;"
-							>
-								{team.display_name[0]?.toUpperCase() ?? '?'}
-							</div>
-						{/if}
-					</div>
-
-					<div class="flex-1">
-						{#if editingNameTeam === team.id}
-							<form
-								method="POST"
-								action="?/updateDisplayName"
-								use:enhance
-								class="flex items-center gap-2"
-							>
-								<input type="hidden" name="team_id" value={team.id} />
-								<input
-									name="display_name"
-									bind:value={editingNameValue}
-									required
-									class="input-field min-w-0 flex-1 py-1 text-sm"
-								/>
-								<button type="submit" class="btn-primary text-xs">Save</button>
-								<button
-									type="button"
-									onclick={() => (editingNameTeam = null)}
-									class="btn-ghost text-xs">Cancel</button
-								>
-							</form>
-						{:else}
-							<div class="font-semibold text-white">{team.display_name}</div>
-							<div class="mt-0.5 text-xs text-zinc-500">
-								{team.submissionCount} submission{team.submissionCount !== 1 ? 's' : ''}
-							</div>
-						{/if}
-					</div>
-
-					<div class="text-3xl font-black text-white tabular-nums">{team.score}</div>
-
-					<div class="flex flex-wrap gap-2">
-						<button
-							onclick={() => startEditName(team)}
-							class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition-colors hover:border-zinc-400"
-						>
-							Name
-						</button>
-						<button
-							onclick={() => (uploadingTeam = uploadingTeam === team.id ? null : team.id)}
-							class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition-colors hover:border-amber-400 hover:text-amber-400"
-						>
-							Photo
-						</button>
-						<button
-							onclick={() => startAdjust(team)}
-							class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition-colors hover:border-amber-400 hover:text-amber-400"
-						>
-							Adjust
-						</button>
-
-						<form method="POST" action="?/resetScore" use:enhance>
-							<input type="hidden" name="team_id" value={team.id} />
-							<button
-								type="submit"
-								onclick={(e) => {
-									if (!confirm(`Reset ${team.display_name} score to 0?`)) e.preventDefault();
-								}}
-								class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-400 transition-colors hover:border-red-700 hover:text-red-400"
-							>
-								Reset
-							</button>
-						</form>
-					</div>
-				</div>
-
-				<!-- Photo upload panel -->
-				{#if uploadingTeam === team.id}
-					<div class="mt-3 border-t border-zinc-800 pt-3">
-						<form
-							method="POST"
-							action="?/uploadPhoto"
-							enctype="multipart/form-data"
-							use:enhance={() =>
-								async ({ update }) => {
-									uploadingTeam = null;
-									await update();
-								}}
-						>
-							<input type="hidden" name="team_id" value={team.id} />
-							<div class="flex flex-wrap items-center gap-2">
-								<input
-									name="photo"
-									type="file"
-									accept="image/*"
-									required
-									class="min-w-0 flex-1 text-sm text-zinc-300 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-zinc-700 file:px-3 file:py-1.5 file:text-xs file:text-zinc-200"
-								/>
-								<button type="submit" class="btn-primary text-xs whitespace-nowrap">Upload</button>
-								<button
-									type="button"
-									onclick={() => (uploadingTeam = null)}
-									class="btn-ghost text-xs">Cancel</button
-								>
-							</div>
-							<p class="mt-1 text-xs text-zinc-600">
-								Max 2 MB, any image format. Stored in team-photos bucket.
-							</p>
-						</form>
-					</div>
-				{/if}
-
-				<!-- Adjust score panel -->
-				{#if adjustingTeam === team.id}
-					<div class="mt-4 border-t border-zinc-800 pt-4">
-						<form
-							method="POST"
-							action="?/adjustScore"
-							use:enhance={({ cancel: _cancel }) =>
-								async ({ result, update }) => {
-									await update({ reset: false });
-									if (result.type === 'success') {
-										const data = result.data as { success?: boolean; message?: string } | undefined;
-										if (data?.success && data.message) {
-											pushToast(data.message, 'success');
-										}
-										adjustingTeam = null;
-										adjustDelta = 0;
-										adjustReason = '';
-									}
-								}}
-							class="flex flex-wrap items-end gap-2"
-						>
-							<input type="hidden" name="team_id" value={team.id} />
-							<div>
-								<label class="mb-1 block text-xs text-zinc-400">Points (+ or −)</label>
-								<input
-									name="delta"
-									type="number"
-									bind:value={adjustDelta}
-									class="input-field w-28 text-center text-lg font-bold"
-									placeholder="±pts"
-								/>
-							</div>
-							<div class="min-w-48 flex-1">
-								<label class="mb-1 block text-xs text-zinc-400">Reason (required)</label>
-								<input
-									name="reason"
-									bind:value={adjustReason}
-									required
-									class="input-field"
-									placeholder="e.g. bonus round, tiebreak..."
-								/>
-							</div>
-							<button type="submit" class="btn-primary" disabled={!adjustReason}>Apply</button>
-							<button type="button" onclick={() => (adjustingTeam = null)} class="btn-ghost"
-								>Cancel</button
-							>
-						</form>
-					</div>
-				{/if}
+	<h2>Opnieuw beginnen</h2>
+	<div class="con-kaart">
+		<div class="con-regel">
+			<div>
+				<strong>Alles wissen</strong>
+				<span class="con-sub">
+					Alle scores, antwoorden, beurten en de activiteit van alle spellen. Sets, challenges en
+					teams blijven staan.
+				</span>
 			</div>
-		{/each}
+			<form method="POST" action="?/resetEverything" use:enhance={bewaar.stuur()}>
+				<button
+					class="con-btn2 gevaar"
+					disabled={bewaar.bezig > 0}
+					onclick={vraagt(
+						'Alle scores, antwoorden en beurten van alle spellen wissen? Dit kun je niet terugdraaien.'
+					)}>Wis alles</button
+				>
+			</form>
+		</div>
 	</div>
 </div>
 
+{#if team}
+	<Paneel titel={team.display_name} {bewaar} sluit={() => (open = null)}>
+		<form
+			class="con-regel eerste"
+			method="POST"
+			action="?/updateDisplayName"
+			use:enhance={bewaar.stuur()}
+		>
+			<strong>Naam</strong>
+			<input type="hidden" name="team_id" value={team.id} />
+			<input
+				class="con-in naam"
+				name="display_name"
+				aria-label="Naam van het team"
+				required
+				maxlength="60"
+				bind:value={v.naam}
+				onchange={(e) => e.currentTarget.form?.requestSubmit()}
+			/>
+		</form>
+		<form
+			class="con-regel"
+			method="POST"
+			action="?/uploadPhoto"
+			enctype="multipart/form-data"
+			use:enhance={bewaar.stuur()}
+		>
+			<div>
+				<strong>Foto</strong>
+				<span class="con-sub">Hoogstens 2 MB</span>
+			</div>
+			<input type="hidden" name="team_id" value={team.id} />
+			{@render beeld(team)}
+			<label class="con-btn2">
+				<Icoon naam="plus" maat={18} />Kies een foto
+				<input
+					class="sr-only"
+					type="file"
+					name="photo"
+					accept="image/*"
+					onchange={(e) => e.currentTarget.files?.length && e.currentTarget.form?.requestSubmit()}
+				/>
+			</label>
+		</form>
+		<h3>Score aanpassen</h3>
+		<form
+			class="score"
+			method="POST"
+			action="?/adjustScore"
+			use:enhance={bewaar.stuur(undefined, (ok) => {
+				if (ok) v = { ...v, delta: null, reden: '' };
+			})}
+		>
+			<input type="hidden" name="team_id" value={team.id} />
+			<label>
+				<span class="con-sub">Erbij of eraf (nu {team.score})</span>
+				<input
+					class="con-in"
+					type="number"
+					name="delta"
+					placeholder="-5"
+					required
+					bind:value={v.delta}
+				/>
+			</label>
+			<label>
+				<span class="con-sub">Waarom?</span>
+				<input class="con-in" name="reason" maxlength="80" required bind:value={v.reden} />
+			</label>
+			<button class="con-btn" disabled={bewaar.bezig > 0}>Pas aan</button>
+		</form>
+		<form class="nul" method="POST" action="?/resetScore" use:enhance={bewaar.stuur()}>
+			<input type="hidden" name="team_id" value={team.id} />
+			<button
+				class="con-btn2 gevaar"
+				disabled={bewaar.bezig > 0 || !team.score}
+				onclick={vraagt(`De score van ${team.display_name} op nul zetten?`)}
+				>Zet de score op nul</button
+			>
+		</form>
+	</Paneel>
+{/if}
+
 <style>
-	:global(.input-field) {
-		background: #27272a;
-		border: 1px solid #3f3f46;
-		border-radius: 0.5rem;
-		padding: 0.5rem 0.75rem;
-		color: #f4f4f5;
-		font-size: 0.875rem;
+	.con-rij {
+		--c: 3;
+	}
+	.con-rij :global(.vlak) {
+		--pad: 0;
+	}
+	.con-rij button {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
 		width: 100%;
-		transition: border-color 0.15s;
+		min-height: 158px;
+		padding: 18px;
+		border-radius: var(--radius-con-card);
+		text-align: left;
+		cursor: pointer;
 	}
-	:global(.input-field:focus) {
-		outline: none;
-		border-color: #fbbf24;
+	.con-rij strong {
+		margin-top: auto;
+		font-size: 17.5px;
+		font-weight: 600;
 	}
-	:global(.btn-primary) {
-		background: #fbbf24;
-		color: #09090b;
-		font-weight: 700;
-		padding: 0.4rem 1rem;
-		border-radius: 0.5rem;
-		font-size: 0.875rem;
-		transition: background 0.15s;
+	.foto {
+		display: grid;
+		place-items: center;
+		overflow: hidden;
+		width: 54px;
+		height: 54px;
+		margin-bottom: 12px;
+		border: 2.5px solid var(--k);
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--k) 25%, transparent);
+		font: 800 24px/1 var(--font-display);
 	}
-	:global(.btn-primary:hover) {
-		background: #fcd34d;
+	.con-regel .foto {
+		margin: 0;
 	}
-	:global(.btn-primary:disabled) {
-		opacity: 0.4;
-		cursor: not-allowed;
+	.foto img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
-	:global(.btn-ghost) {
-		background: transparent;
-		border: 1px solid #3f3f46;
-		color: #a1a1aa;
-		font-weight: 500;
-		padding: 0.4rem 1rem;
-		border-radius: 0.5rem;
-		font-size: 0.875rem;
-		transition: all 0.15s;
+	.naam {
+		flex: 1 1 240px;
 	}
-	:global(.btn-ghost:hover) {
-		border-color: #71717a;
-		color: #f4f4f5;
+	.eerste {
+		border-top: 0;
+	}
+	.score {
+		display: grid;
+		grid-template-columns: 1fr 1.4fr;
+		align-items: end;
+		gap: 12px;
+	}
+	.score button {
+		grid-column: 1/-1;
+	}
+	.score label {
+		display: grid;
+		gap: 6px;
+	}
+	.nul {
+		margin-top: 18px;
+		padding-top: 18px;
+		border-top: 1px solid var(--color-con-line);
+	}
+	@media (max-width: 700px) {
+		.con-rij {
+			--c: 2;
+		}
+		.con-rij button {
+			padding: 15px;
+		}
+	}
+	label.con-btn2:has(:focus-visible) {
+		outline: 2px solid var(--acc);
+		outline-offset: 3px;
 	}
 </style>
