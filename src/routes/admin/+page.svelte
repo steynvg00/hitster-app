@@ -155,11 +155,11 @@
 							><Icoon naam="play" maat={19} />Start het spel</button
 						>
 					</form>
-					<a class="con-btn2" href="/admin/sets/{data.activeSet.id}/lobby">Wachtkamer</a>
-					<a class="con-btn2" href="/admin/sets/{data.activeSet.id}">Instellen</a>
+					<a class="con-btn2" href="/admin/play/{data.activeSet.id}">Wachtkamer</a>
 				{:else if fase === 'playing'}
-					<a class="con-btn" href="/admin/live"><Icoon naam="play" maat={19} />Naar het spel</a>
-					<a class="con-btn2" href="/admin/sets/{data.activeSet.id}">Instellen</a>
+					<a class="con-btn" href="/admin/play/{data.activeSet.id}"
+						><Icoon naam="play" maat={19} />Naar het spel</a
+					>
 					<form bind:this={eindeForm} method="POST" action="?/endGame" use:enhance={stuur}>
 						<button
 							class="con-btn2 gevaar"
@@ -171,7 +171,7 @@
 						>
 					</form>
 				{:else}
-					<a class="con-btn" href="/admin/sets/{data.activeSet.id}/recap">Open de recap</a>
+					<a class="con-btn" href="/admin/play/{data.activeSet.id}">Open de recap</a>
 				{/if}
 			</span>
 		{:else if laatst}
@@ -192,7 +192,7 @@
 					<a class="con-btn" href="/admin/resultaten/{laatst.id}">
 						<Icoon naam="kroon" maat={19} />Terugkijken
 					</a>
-					<a class="con-btn2" href="/admin/sets/{laatst.id}">
+					<a class="con-btn2" href="/admin/play/{laatst.id}">
 						<Icoon naam="play" maat={18} />Speel opnieuw
 					</a>
 				{/if}
@@ -201,7 +201,7 @@
 			<b class="titel">{eersteKeer.name}</b>
 			<span class="uitleg">Nog niet gespeeld</span>
 			<span class="knoppen">
-				<a class="con-btn" href="/admin/sets/{eersteKeer.id}">
+				<a class="con-btn" href="/admin/play/{eersteKeer.id}">
 					<Icoon naam="play" maat={19} />Speel dit spel
 				</a>
 			</span>

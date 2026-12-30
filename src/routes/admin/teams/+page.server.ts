@@ -2,13 +2,14 @@ import { fail } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
 import { createAdminClient } from '$lib/server/supabase';
 import { clearCrownAndPowerups } from '$lib/server/reset';
-import { addToTeamScore } from '$lib/server/team-score';
+import { TEAM_COLOR_ORDER } from '$lib/server/randomize';
+import { adjustTeamScore } from '$lib/server/host-tools';
 
 export const load: PageServerLoad = async () => {
 	const db = createAdminClient();
 
 	const [teamsResult, subsResult] = await Promise.all([
-		db.from('teams').select('*').order('score', { ascending: false }),
+		db.from('teams').select('id, color, display_name, score, photo_url'),
 		db.from('submissions').select('team_id')
 	]);
 
@@ -21,59 +22,62 @@ export const load: PageServerLoad = async () => {
 	}
 
 	return {
-		teams: teams.map((t) => ({ ...t, submissionCount: subCount[t.id] ?? 0 }))
+		teams: teams
+			.map((t) => ({ ...t, submissionCount: subCount[t.id] ?? 0 }))
+			.sort((a, b) => TEAM_COLOR_ORDER.indexOf(a.color) - TEAM_COLOR_ORDER.indexOf(b.color))
 	};
 };
 
+/** De set die open staat. In de recap ligt de volgorde vast zodra het eerste team onthuld is. */
+async function openSpel(db: ReturnType<typeof createAdminClient>) {
+	const { data } = await db
+		.from('game_sets')
+		.select('id, play_state, recap_reveal_index')
+		.eq('status', 'active')
+		.limit(1);
+	const s = data?.[0];
+	return {
+		id: s?.id ?? null,
+		vast: s?.play_state === 'recap' && (s.recap_reveal_index ?? 0) > 0
+	};
+}
+const VAST = 'De eindstand wordt al onthuld, dus de punten liggen vast.';
+
 export const actions: Actions = {
-	adjustScore: async ({ request }) => {
+	adjustScore: async ({ request, locals }) => {
 		const db = createAdminClient();
 		const data = await request.formData();
-
-		const team_id = data.get('team_id') as string;
-		const delta = parseInt(data.get('delta') as string, 10);
-		const reason = (data.get('reason') as string)?.trim();
-
-		if (!team_id || isNaN(delta)) return fail(400, { error: 'team_id and delta are required' });
-		if (!reason) return fail(400, { error: 'A reason is required for score adjustments' });
-
-		const booked = await addToTeamScore(db, team_id, delta);
-		if (!booked.ok) return fail(500, { error: booked.error });
-
-		const { data: teamRow } = await db
-			.from('teams')
-			.select('display_name')
-			.eq('id', team_id)
-			.single();
-
-		await db.from('activity_log').insert({
-			event_type: 'score_adjustment',
-			team_id,
-			payload: { delta, reason, old_score: booked.oldScore, new_score: booked.newScore }
+		const team_id = String(data.get('team_id') ?? '');
+		const delta = Number.parseInt(String(data.get('delta')), 10);
+		if (!team_id || !delta)
+			return fail(400, { error: 'Vul in hoeveel punten erbij of eraf gaan.' });
+		const set = await openSpel(db);
+		if (set.vast) return fail(400, { error: VAST });
+		const res = await adjustTeamScore(db, {
+			teamId: team_id,
+			setId: set.id,
+			delta,
+			reason: String(data.get('reason') ?? ''),
+			actor: { id: locals.user?.id ?? null, email: locals.user?.email ?? null }
 		});
-
-		const sign = delta >= 0 ? '+' : '';
-		const teamName = teamRow?.display_name ?? 'Team';
-		return { success: true, message: `Score updated: ${teamName} ${sign}${delta} pts` };
+		if (!res.ok) return fail(400, { error: res.error });
+		return { success: true };
 	},
 
 	resetScore: async ({ request }) => {
 		const db = createAdminClient();
-		const data = await request.formData();
-		const team_id = data.get('team_id') as string;
-		if (!team_id) return fail(400, { error: 'Missing team_id' });
+		const team_id = String((await request.formData()).get('team_id') ?? '');
+		if (!team_id) return fail(400, { error: 'Kies een team.' });
+		if ((await openSpel(db)).vast) return fail(400, { error: VAST });
 
 		const { data: team } = await db.from('teams').select('score').eq('id', team_id).single();
-
-		await Promise.all([
-			db.from('teams').update({ score: 0 }).eq('id', team_id),
-			db.from('activity_log').insert({
-				event_type: 'score_reset',
-				team_id,
-				payload: { old_score: team?.score ?? 0, reason: 'manual reset by host' }
-			})
-		]);
-
+		const { error } = await db.from('teams').update({ score: 0 }).eq('id', team_id);
+		if (error) return fail(500, { error: 'De score op nul zetten lukte niet.' });
+		await db.from('activity_log').insert({
+			event_type: 'score_reset',
+			team_id,
+			payload: { old_score: team?.score ?? 0, reason: 'manual reset by host' }
+		});
 		return { success: true };
 	},
 
@@ -84,11 +88,10 @@ export const actions: Actions = {
 		const team_id = data.get('team_id') as string;
 		const display_name = (data.get('display_name') as string)?.trim();
 
-		if (!team_id || !display_name)
-			return fail(400, { error: 'team_id and display_name are required' });
+		if (!team_id || !display_name) return fail(400, { error: 'Vul een teamnaam in.' });
 
 		const { error } = await db.from('teams').update({ display_name }).eq('id', team_id);
-		if (error) return fail(500, { error: error.message });
+		if (error) return fail(500, { error: 'Bewaren lukte niet.' });
 		return { success: true };
 	},
 
@@ -124,14 +127,14 @@ export const actions: Actions = {
 		for (const setId of activeSetIds) {
 			errors.push(...(await clearCrownAndPowerups(db, setId, [], 'resetEverything')));
 		}
-		if (errors.length > 0) return fail(500, { error: `Reset failed: ${errors.join('; ')}` });
+		if (errors.length > 0) return fail(500, { error: `Wissen lukte niet: ${errors.join('; ')}` });
 
 		await db
 			.from('challenges')
 			.update({ status: 'active', is_active: true })
 			.neq('status', 'active');
 
-		return { success: true, action: 'resetEverything' };
+		return { success: true };
 	},
 
 	uploadPhoto: async ({ request }) => {
@@ -140,10 +143,11 @@ export const actions: Actions = {
 		const teamId = formData.get('team_id') as string | null;
 		const file = formData.get('photo') as File | null;
 
-		if (!teamId) return fail(400, { error: 'Missing team_id' });
-		if (!file || file.size === 0) return fail(400, { error: 'No file provided' });
-		if (!file.type.startsWith('image/')) return fail(400, { error: 'File must be an image' });
-		if (file.size > 2 * 1024 * 1024) return fail(400, { error: 'Image must be ≤ 2 MB' });
+		if (!teamId) return fail(400, { error: 'Kies een team.' });
+		if (!file || file.size === 0) return fail(400, { error: 'Kies een foto.' });
+		if (!file.type.startsWith('image/')) return fail(400, { error: 'Dit is geen foto.' });
+		if (file.size > 2 * 1024 * 1024)
+			return fail(400, { error: 'De foto is te groot. Hij mag 2 MB zijn.' });
 
 		const ext = file.name.split('.').pop() ?? 'jpg';
 		const path = `${teamId}.${ext}`;
@@ -152,7 +156,7 @@ export const actions: Actions = {
 			.from('team-photos')
 			.upload(path, file, { contentType: file.type, upsert: true });
 
-		if (uploadErr) return fail(500, { error: `Upload failed: ${uploadErr.message}` });
+		if (uploadErr) return fail(500, { error: 'De foto bewaren lukte niet.' });
 
 		const { data: urlData } = db.storage.from('team-photos').getPublicUrl(path);
 		const photo_url = urlData.publicUrl;
@@ -161,7 +165,7 @@ export const actions: Actions = {
 			.from('teams')
 			.update({ photo_url } as never)
 			.eq('id', teamId);
-		if (updateErr) return fail(500, { error: updateErr.message });
+		if (updateErr) return fail(500, { error: 'De foto bewaren lukte niet.' });
 
 		return { success: true };
 	}

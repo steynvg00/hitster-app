@@ -93,7 +93,7 @@ export async function resolveBattle(
 	const ranking = computeBattleRanking(entries, ladder);
 
 	// 6. De ladderbonus bijschrijven.
-	// Per team gelogd als battle_award, zodat /admin/live de bonus kan tonen.
+	// Per team gelogd als battle_award, zodat Play de bonus kan tonen.
 	for (const r of ranking) {
 		if (r.awarded <= 0) continue;
 		await addToTeamScore(admin, r.team_id, r.awarded);

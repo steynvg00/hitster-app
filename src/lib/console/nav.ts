@@ -15,7 +15,6 @@ export const PROFIEL = '/admin/profiel';
 
 /** Bij welke knop van het menu hoort een pagina? De eerste regel die past, telt. */
 const HOORT_BIJ: readonly [RegExp, string][] = [
-	[/^\/admin\/sets\/[^/]+\/(lobby|recap)/, '/admin/play'],
 	[/^\/admin\/sets/, '/admin/sets'],
 	[/^\/admin\/(play|live|teams|review)/, '/admin/play'],
 	[/^\/admin\/(bibliotheek|challenges|tracks|nfc-tags|pools|mashups)/, '/admin/bibliotheek'],
@@ -40,8 +39,6 @@ export const BIBLIOTHEEK: readonly MenuItem[] = [
 /** Waar de terugknop in het menu naartoe gaat. Geen terugknop op de pagina's uit het menu zelf. */
 export function terugVan(pad: string): { href: string; label: string } | null {
 	if (pad.startsWith('/admin/sets/spel/')) return { href: '/admin/sets', label: 'Create' };
-	const set = pad.match(/^(\/admin\/sets\/[^/]+)\/.+/);
-	if (set) return { href: set[1], label: 'de set' };
 	if (pad.startsWith('/admin/sets/')) return { href: '/admin/sets/spel/mixter', label: 'M!XTER' };
 	const kaal = pad.replace(/\/$/, '');
 	if (BIBLIOTHEEK.some((b) => b.href === kaal)) return null;

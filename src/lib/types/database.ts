@@ -467,6 +467,9 @@ export type Database = {
 					powerup_mode: 'threshold' | 'token_shop';
 					powerup_config: Json;
 					preset_slug: string | null;
+					/** Migratie 0086. Leeg = de tv volgt het spel; anders het scherm dat de host koos. */
+					tv_scherm: string | null;
+					join_via: 'qr' | 'nfc';
 					crown_holder_team_id: string | null;
 					crown_payout_applied: boolean;
 					/** Speler-/teamcookies van vóór dit moment zijn ongeldig (migratie 0079). */
@@ -500,6 +503,8 @@ export type Database = {
 					powerup_mode?: 'threshold' | 'token_shop';
 					powerup_config?: Json;
 					preset_slug?: string | null;
+					tv_scherm?: string | null;
+					join_via?: 'qr' | 'nfc';
 					crown_holder_team_id?: string | null;
 					crown_payout_applied?: boolean;
 					player_epoch?: string;
@@ -532,6 +537,8 @@ export type Database = {
 					powerup_mode?: 'threshold' | 'token_shop';
 					powerup_config?: Json;
 					preset_slug?: string | null;
+					tv_scherm?: string | null;
+					join_via?: 'qr' | 'nfc';
 					crown_holder_team_id?: string | null;
 					crown_payout_applied?: boolean;
 					player_epoch?: string;

@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { createPublicClient, createAdminClient } from '$lib/server/supabase';
+import { eindScores } from '$lib/server/uitslagen';
 import { TEAM_COLOR_ORDER } from '$lib/server/randomize';
 
 export const load: PageServerLoad = async ({ locals, cookies, url }) => {
@@ -93,6 +94,9 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
 		}
 	}
 
+	const eind = await eindScores(admin, setId);
+	for (const id of setScores.keys()) setScores.set(id, eind?.get(id) ?? setScores.get(id)!);
+
 	// Aflopend: index 0 = plek 1. Voedt zowel de eindplek als de achterstandsregel.
 	const descendingScores = [...setScores.values()].sort((a, b) => b - a);
 	const totalTeams = descendingScores.length;
@@ -120,7 +124,7 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
 		playerName = player?.display_name ?? null;
 	}
 
-	const totalScore = challengeResults.reduce((s, r) => s + (r.score ?? 0), 0);
+	const totalScore = teamSetScore;
 
 	return {
 		team,

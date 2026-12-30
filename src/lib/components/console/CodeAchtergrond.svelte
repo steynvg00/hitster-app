@@ -100,13 +100,15 @@
 			const L = beelden[welk];
 			if (L.complete && L.naturalWidth) {
 				const banner = breed && b > 640;
-				const maxB = b * (banner ? 0.44 : 0.8);
-				const maxH = h * (banner ? 0.76 : breed ? 0.34 : 0.46);
+				// in een lage banner staan de knoppen rechtsonder, dus dan alleen de bovenste helft
+				const laag = banner && h < 230;
+				const maxB = b * (laag ? 0.24 : banner ? 0.44 : 0.8);
+				const maxH = h * (laag ? 0.48 : banner ? 0.76 : breed ? 0.34 : 0.46);
 				const z = Math.min(maxB / L.naturalWidth, maxH / L.naturalHeight);
 				const lb = L.naturalWidth * z;
 				const lh = L.naturalHeight * z;
 				const lx = banner ? b * 0.96 - lb : (b - lb) / 2;
-				const ly = banner ? (h - lh) / 2 : h * 0.07 + (maxH - lh) / 2;
+				const ly = banner && !laag ? (h - lh) / 2 : h * 0.07 + (maxH - lh) / 2;
 				for (let px = 0; px < lb; px += KOLOM) {
 					const v = loop[(px / KOLOM) | 0] * 0.7;
 					const a = Math.min(1, Math.max(0, (e - v) / 0.8));

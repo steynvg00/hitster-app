@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { createAdminClient } from '$lib/server/supabase';
 import { laadUitslagen } from '$lib/server/uitslagen';
 import { openSet } from '$lib/server/set-openen';
+import { stopSpel } from '$lib/server/spel-stoppen';
 
 export const load = (async ({ locals }) => {
 	const db = createAdminClient();
@@ -99,7 +100,7 @@ export const actions: Actions = {
 
 		const fout = await openSet(db, id, { verder });
 		if (fout) return fail(409, { error: fout });
-		if (verder) redirect(303, `/admin/sets/${id}/lobby`);
+		if (verder) redirect(303, `/admin/play/${id}`);
 		return { activated: true };
 	},
 
@@ -118,7 +119,7 @@ export const actions: Actions = {
 
 		const { error } = await db
 			.from('game_sets')
-			.update({ play_state: 'playing', started_at: new Date().toISOString() })
+			.update({ play_state: 'playing', started_at: new Date().toISOString(), tv_scherm: null })
 			.eq('id', gameSet.id);
 
 		if (error) return fail(500, { error: 'Het spel starten lukte niet.' });
@@ -136,14 +137,8 @@ export const actions: Actions = {
 
 		const gameSet = sets?.[0];
 		if (!gameSet) return fail(404, { error: 'Er staat geen spel open.' });
-		if (gameSet.play_state !== 'playing') return fail(400, { error: 'Het spel loopt niet.' });
-
-		const { error } = await db
-			.from('game_sets')
-			.update({ play_state: 'recap', ended_at: new Date().toISOString() })
-			.eq('id', gameSet.id);
-
-		if (error) return fail(500, { error: 'Het spel stoppen lukte niet.' });
+		const fout = await stopSpel(db, gameSet.id);
+		if (fout) return fail(400, { error: fout });
 		return { gameEnded: true };
 	}
 };

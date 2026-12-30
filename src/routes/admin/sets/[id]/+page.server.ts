@@ -3,11 +3,9 @@ import type { Actions, PageServerLoad } from './$types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminClient } from '$lib/server/supabase';
 import { TEAM_COLOR_ORDER } from '$lib/server/randomize';
-import { awardCrownPayout } from '$lib/server/crown';
-import { getRevealableBattles, resolveBattlesForRecap } from '$lib/server/battle';
-import { planRecapEntry } from '$lib/recap-flow';
 import { resetGameState } from '$lib/server/reset';
 import { openSet } from '$lib/server/set-openen';
+import { stopSpel } from '$lib/server/spel-stoppen';
 import {
 	parseConfig,
 	mergeConfigPatch,
@@ -276,14 +274,14 @@ export const actions: Actions = {
 		if (gameSet.status === 'active') {
 			const { error } = await db
 				.from('game_sets')
-				.update({ status: 'inactive', play_state: 'joining' })
+				.update({ status: 'inactive', play_state: 'joining', tv_scherm: null })
 				.eq('id', params.id);
 			if (error) return fail(500, { error: 'De set sluiten lukte niet.' });
 			return { success: true };
 		}
 		const fout = await openSet(db, params.id, { verder });
 		if (fout) return fail(409, { error: fout });
-		redirect(303, `/admin/sets/${params.id}/lobby`);
+		redirect(303, `/admin/play/${params.id}`);
 	},
 
 	toggleNfcLock: async ({ params }) => {
@@ -311,6 +309,18 @@ export const actions: Actions = {
 		return { success: true };
 	},
 
+	/** Hoe spelers op de tv zien dat ze mee kunnen doen: een QR-code of een NFC-pasje. */
+	setJoinVia: async ({ request, params }) => {
+		const via = (await request.formData()).get('via');
+		if (via !== 'qr' && via !== 'nfc') return fail(400, { error: 'Kies QR-code of NFC-pasje.' });
+		const { error } = await createAdminClient()
+			.from('game_sets')
+			.update({ join_via: via })
+			.eq('id', params.id);
+		if (error) return fail(500, { error: 'Bewaren lukte niet.' });
+		return { success: true };
+	},
+
 	startGame: async ({ params }) => {
 		const db = createAdminClient();
 
@@ -326,69 +336,17 @@ export const actions: Actions = {
 
 		const { error } = await db
 			.from('game_sets')
-			.update({ play_state: 'playing', started_at: new Date().toISOString() })
+			.update({ play_state: 'playing', started_at: new Date().toISOString(), tv_scherm: null })
 			.eq('id', params.id);
 
 		if (error) return fail(500, { error: 'Het spel starten lukte niet.' });
-		redirect(303, `/admin/live`);
+		redirect(303, `/admin/play/${params.id}`);
 	},
 
 	startRecap: async ({ params }) => {
-		const db = createAdminClient();
-
-		const { data: gameSet } = await db
-			.from('game_sets')
-			.select('id, status, play_state')
-			.eq('id', params.id)
-			.maybeSingle();
-
-		if (!gameSet || gameSet.status !== 'active')
-			return fail(400, { error: 'Deze set staat niet open.' });
-		if (gameSet.play_state === 'recap') return fail(400, { error: 'De recap is al begonnen.' });
-
-		// Resolution barrier (stuk 3a) — BEFORE the play_state flip, so no surface can
-		// ever observe recap with a battle still unresolved. Best-effort: recap is the
-		// finale and must start regardless; a battle that fails to resolve keeps
-		// battle_ranking NULL and is simply excluded from the reveal, which is a better
-		// outcome than a host stuck on an error they can't clear. Same non-fatal
-		// treatment the submit hook gives maybeResolveBattle.
-		try {
-			await resolveBattlesForRecap(db, params.id);
-		} catch (err) {
-			console.error('[startRecap] battle resolution barrier failed — continuing', err);
-		}
-
-		// Phase entry (stuk 3b): a set with ≥1 resolved battle opens on the battle
-		// reveal; every other set keeps the existing 'pending' entry byte-for-byte,
-		// so non-battle recaps behave exactly as they did before this stuk. Read
-		// AFTER the barrier above, so it sees the battles that just resolved.
-		// Best-effort for the same reason the barrier is: recap is the finale and
-		// must start regardless — a failed count falls back to the classic flow
-		// (teams reveal, no battle phase) rather than blocking the host.
-		let firstPhase: 'pending' | 'battle_reveal' = 'pending';
-		try {
-			const battles = await getRevealableBattles(db, params.id);
-			firstPhase = planRecapEntry(battles.length);
-		} catch (err) {
-			console.error('[startRecap] revealable-battle count failed — classic recap', err);
-		}
-
-		const { error } = await db
-			.from('game_sets')
-			.update({
-				play_state: 'recap',
-				recap_state: firstPhase,
-				battle_reveal_index: 0,
-				ended_at: new Date().toISOString()
-			})
-			.eq('id', params.id);
-
-		if (error) return fail(500, { error: 'Het spel stoppen lukte niet.' });
-
-		// Award +2 to crown holder at game-end (idempotent)
-		await awardCrownPayout(db, params.id);
-
-		redirect(303, `/admin/sets/${params.id}/recap`);
+		const fout = await stopSpel(createAdminClient(), params.id);
+		if (fout) return fail(400, { error: fout });
+		redirect(303, `/admin/play/${params.id}`);
 	},
 
 	resetGame: async ({ params }) => {

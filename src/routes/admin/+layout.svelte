@@ -20,6 +20,18 @@
 	);
 	let menuOpen = $state(false);
 	onMount(() => rustig.laad());
+
+	// Zolang er een spel open staat sluit een open console verlopen beurten af, op elke pagina.
+	$effect(() => {
+		if (!data.spelLoopt) return;
+		const ronde = () => {
+			for (const pad of ['/api/auto-submit', '/api/player/sweep'])
+				fetch(pad, { method: 'POST' }).catch(() => {}); // de volgende ronde probeert het opnieuw
+		};
+		ronde();
+		const klok = setInterval(ronde, 10_000);
+		return () => clearInterval(klok);
+	});
 </script>
 
 {#if kaal || !data.profiel}
