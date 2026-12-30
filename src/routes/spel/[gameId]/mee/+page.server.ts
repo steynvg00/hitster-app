@@ -6,7 +6,8 @@ import { builderAdmin } from '$lib/server/builder/db';
 import { isUuid, type RpcClient } from '$lib/server/builder/rpc';
 import { gaWeg, komBinnen, laadKamer, laadTv } from '$lib/server/winterberg/regie';
 import { laadInstellingen, pasNamenAan } from '$lib/server/winterberg/opslag';
-import { TEAMS } from '$lib/winterberg/gegevens';
+import { MET_TELEFOON, TEAMS } from '$lib/winterberg/gegevens';
+import { huntScherm, vanMini } from '$lib/winterberg/tv';
 
 /**
  * Meedoen met de telefoon: je kiest je naam en staat in de wachtkamer op de tv. Het spel zelf gaat op
@@ -34,7 +35,10 @@ export const load: PageServerLoad = async ({ params, cookies, depends }) => {
 		laadKamer(db, params.gameId)
 	]);
 	const ik = wie(cookies, params.gameId);
+	const mini = vanMini(huntScherm(tv));
 	return {
+		/** Staat er een minigame op de tv waar deze telefoon aan mee kan doen? */
+		mini: mini && MET_TELEFOON.includes(mini.id) ? mini.naam : null,
 		id: tv.id,
 		naam: tv.naam,
 		fase: tv.fase,

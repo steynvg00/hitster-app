@@ -10,7 +10,7 @@
 	import { Bewaar } from '$lib/console/bewaar.svelte';
 	import { HUNT_PIL, huntLoopt } from '$lib/console/hunt';
 	import { SPELLEN } from '$lib/console/spellen';
-	import { MINI_LINK, minigame, TEAMS, teamBeeld } from '$lib/winterberg/gegevens';
+	import { miniLink, minigame, TEAMS, teamBeeld } from '$lib/winterberg/gegevens';
 	import Banner from '$lib/components/console/Banner.svelte';
 	import HuntBijsturen from '$lib/components/console/hunt/HuntBijsturen.svelte';
 	import HuntInstellingen from '$lib/components/console/hunt/HuntInstellingen.svelte';
@@ -390,13 +390,13 @@
 						<Icoon naam="tv" maat={19} />{miniOpTv ? 'Terug naar het bord' : 'Zet op de tv'}
 					</button>
 				</form>
-				<a class="con-btn2" href="{MINI_LINK}#{m.id}" target="_blank" rel="noopener">
+				<a class="con-btn2" href={miniLink(spel.id, m.id)} target="_blank" rel="noopener">
 					<Icoon naam="open" maat={18} />Open de minigame
 				</a>
 			</div>
 			<p class="con-sub tekst uitleg">
-				Op de tv komt het titelbeeld. De minigame zelf opent nog in een eigen venster. Wie wint, tik
-				je aan op de iPad.
+				Op de tv komt het titelbeeld met de knop Speel. Je kunt de minigame ook hier openen. Wie
+				wint, tik je aan op de iPad.
 			</p>
 		{/if}
 	</Paneel>

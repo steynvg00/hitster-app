@@ -4,7 +4,8 @@
 	import { fade } from 'svelte/transition';
 	import { supabaseBrowser } from '$lib/supabase-browser';
 	import { huntLoopt } from '$lib/console/hunt';
-	import { huntScherm, isFilm, vanzelf, type HuntTv } from '$lib/winterberg/tv';
+	import { miniLink } from '$lib/winterberg/gegevens';
+	import { huntScherm, isFilm, vanMini, vanzelf, type HuntTv } from '$lib/winterberg/tv';
 	import HuntBeeld from './HuntBeeld.svelte';
 	import HuntIntro from './HuntIntro.svelte';
 	import LiveBord from './LiveBord.svelte';
@@ -22,6 +23,13 @@
 	const loopt = $derived(huntLoopt(tv.fase));
 	const gekozen = $derived(huntScherm(tv));
 	const scherm = $derived(isFilm(gekozen) ? vanzelf(tv) : gekozen);
+
+	// De minigame draait in de tv-pagina zelf; kiest de host een ander scherm, dan is hij weer weg.
+	const mini = $derived(vanMini(scherm));
+	let speelt = $state<string | null>(null);
+	$effect(() => {
+		if (speelt !== mini?.id) speelt = null;
+	});
 
 	// Een film speelt als het moment verandert terwijl de tv al aanstaat, en als de host erom vraagt.
 	type Film = 'intro' | 'vlucht' | null;
@@ -72,6 +80,19 @@
 	<div class="beeld" class:vol={scherm === 'bord' && loopt}>
 		{#key scherm}<HuntBeeld {tv} {scherm} kaal={loopt} />{/key}
 	</div>
+	{#if mini?.beeld}
+		{#if speelt === mini.id}
+			<iframe
+				class="mini"
+				src={miniLink(tv.id, mini.id)}
+				title={mini.naam}
+				allow="camera; microphone; gamepad; autoplay; fullscreen; screen-wake-lock; clipboard-write"
+				onload={(e) => (e.currentTarget as HTMLIFrameElement).contentWindow?.focus()}
+			></iframe>
+		{:else}
+			<button class="speel" onclick={() => (speelt = mini.id)}>Speel {mini.naam}</button>
+		{/if}
+	{/if}
 	{#if film}
 		<div class="over" out:fade={{ duration: 700 }}>
 			{#key film}
@@ -102,6 +123,32 @@
 	}
 	.vol {
 		pointer-events: none;
+	}
+	.mini {
+		position: absolute;
+		inset: 0;
+		z-index: 50;
+		width: 100%;
+		height: 100%;
+		border: 0;
+		background: #0b1430;
+	}
+	.speel {
+		position: absolute;
+		right: 3vw;
+		bottom: 3vw;
+		z-index: 40;
+		min-height: 56px;
+		padding: 0.9vw 2.2vw;
+		border-radius: 16px;
+		background: #ffb865;
+		color: #1a1230;
+		font: 800 max(20px, 1.9vw) / 1.1 var(--font-display);
+		cursor: pointer;
+	}
+	.speel:focus-visible {
+		outline: 4px solid #fff;
+		outline-offset: 3px;
 	}
 	.over {
 		position: absolute;

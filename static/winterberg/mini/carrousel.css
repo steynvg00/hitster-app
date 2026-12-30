@@ -1,0 +1,31 @@
+/* De stijl van Winterberg duels: nachtlucht, hout, goud en crème kaarten */
+:root{--cream:#f3e3b5;--gold:#c9a24f;--hout:#6b4a2b;--u:min(1vw,1.7vh)}
+.car{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;background:#0c0912;color:#f6ead0}
+.lucht{position:absolute;inset:-3%;background:center/cover;opacity:0;transition:opacity .6s;filter:blur(5px)}.lucht.aan{opacity:1}
+.lucht+.lucht::after,.lucht:first-child::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 75% 75% at 50% 50%,#0d080566,#0d0805dd)}
+.car header{position:relative;text-align:center;padding:calc(var(--u)*3) 20px 0}
+.car h1{font:800 clamp(30px,calc(var(--u)*6),104px)/1.05 "Alegreya SC",serif;color:var(--cream);text-shadow:0 4px 14px #000}
+.baan{--b:min(calc(100vh*.52),74vw,720px);position:relative;display:flex;align-items:center;gap:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:0 calc(50vw - var(--b)/2);scrollbar-width:none;outline:0}
+@supports(height:1dvh){.baan{--b:min(52dvh,74vw,720px)}}
+.baan::-webkit-scrollbar{display:none}
+.loc,.loc:hover{position:relative;flex:none;width:var(--b);scroll-snap-align:center;display:grid;grid-template-rows:auto auto 1fr auto;gap:calc(var(--b)*.018);padding:0 0 calc(var(--b)*.045);min-height:0;aspect-ratio:1/1.19;border-radius:calc(var(--b)*.05);border:max(3px,calc(var(--b)*.008)) solid var(--gold);background:var(--cream);color:#3a2412;overflow:hidden;box-shadow:0 14px 34px #000c;text-align:center;will-change:transform}
+.loc::after{content:"";position:absolute;inset:0;background:#0c0912;opacity:var(--dim,0);pointer-events:none}
+.loc.nu{box-shadow:0 0 0 max(3px,calc(var(--b)*.008)) #e8c46a66,0 18px 50px #000}
+.loc:focus-visible{outline:4px solid #ffe9a8;outline-offset:3px}
+.loc .ph{display:grid;place-items:center;aspect-ratio:4/2.6;background:center/cover;border-bottom:max(3px,calc(var(--b)*.008)) solid var(--gold)}
+.loc .ph img{width:calc(var(--b)*.4);height:calc(var(--b)*.4);object-fit:contain;padding:calc(var(--b)*.045);border-radius:50%;background:radial-gradient(#2a3a5c,#121b30);border:max(3px,calc(var(--b)*.011)) solid var(--gold);box-shadow:0 6px 18px #000a}
+.loc b{font:800 calc(var(--b)*.088)/1 "Alegreya SC",serif;color:#5a2a14;margin-top:calc(var(--b)*.018)}
+.loc .tx{font:500 calc(var(--b)*.059)/1.2 "Alegreya Sans",sans-serif;padding:0 5%;text-wrap:balance}
+.loc em{font:700 calc(var(--b)*.053)/1.15 "Alegreya Sans",sans-serif;color:#8a2a1f;font-style:normal;padding:0 5%}
+.car footer{position:relative;display:grid;grid-template-columns:auto auto auto;justify-content:center;align-items:center;gap:calc(var(--u)*1) calc(var(--u)*2.4);padding:0 12px calc(var(--u)*2.6)}
+.stip{grid-column:1/-1;display:flex;gap:10px;justify-content:center}.stip i{width:10px;height:10px;border-radius:50%;background:#f3e3b555}.stip i.nu{background:#e8c46a}
+.pijl,.pijl:hover{width:clamp(52px,calc(var(--u)*6),84px);height:clamp(52px,calc(var(--u)*6),84px);padding:0;border-radius:50%;border:3px solid var(--gold);background:linear-gradient(#5a3b20,#3b2613);display:grid;place-items:center}.pijl svg{width:50%;fill:none;stroke:var(--cream);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.btn,.btn:hover,.go,.go:hover{font:800 clamp(21px,calc(var(--u)*3),40px)/1.1 "Alegreya SC",serif;border:3px solid var(--gold);border-radius:16px;background:linear-gradient(#a53a2c,#8a2a1f 55%,#6c1f16);color:#fff3d6;box-shadow:0 8px 22px #000a}
+#speel{min-width:min(56vw,calc(var(--u)*44));padding:calc(var(--u)*1.2) 20px;min-height:52px}
+/* de instelschermen van Bobbaan, Rodelbaan en Halfpipe in dezelfde stijl */
+.blad{background:#1b120bee;border:3px solid var(--gold);box-shadow:0 14px 40px #000c}
+.blad h1,.blad h2{font-family:"Alegreya SC",serif;font-weight:800;color:var(--cream)}
+.blad .keus>span,.blad .klein{color:#d9c79f}
+.blad button:not(.go):not(.team){border:2px solid var(--hout);background:#3a2514}.blad button:not(.go):not(.team):hover{background:#4d331d}
+.blad button:not(.go):not(.team)[aria-pressed=true]{border-color:#e8c46a;background:#7a5129;color:#fff3d6}
+.blad .go{font-size:26px}
