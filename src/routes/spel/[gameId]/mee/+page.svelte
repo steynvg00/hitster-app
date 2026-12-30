@@ -59,6 +59,11 @@
 	<div class="kolom">
 		<h1>{data.naam}</h1>
 
+		{#if data.mini}
+			<a class="mini" href="/spel/{data.id}/telefoon" data-sveltekit-reload>
+				Doe mee met de {data.mini}
+			</a>
+		{/if}
 		{#if data.ik}
 			<section class="kaart ik">
 				<img src={teamBeeld(data.ik.team)} alt="" />
@@ -234,6 +239,18 @@
 		padding: 0 18px;
 		background: #ffb865;
 		color: #1a1230;
+	}
+	.mini {
+		display: grid;
+		place-items: center;
+		min-height: 60px;
+		padding: 10px 18px;
+		border-radius: 16px;
+		background: #ffb865;
+		color: #1a1230;
+		font: 800 26px/1.1 var(--font-display);
+		text-align: center;
+		text-decoration: none;
 	}
 	.stil {
 		justify-self: center;

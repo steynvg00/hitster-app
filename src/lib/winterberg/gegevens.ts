@@ -66,8 +66,11 @@ export const MINIGAMES: Minigame[] = [
 	mini('boswachter', 'Boswachtershuisje', 'iPad', 'dieren'),
 	mini('mijn', 'Mijn', 'Nog niet speelbaar', null)
 ];
-/** De minigames zelf draaien nog in hun eigen artifact. */
-export const MINI_LINK = 'https://claude.ai/artifact/6JwRBtMqZ7kMPWGoCFHjnx';
+/** De minigame op het grote scherm; `telefoon` is de pagina voor wie meedoet. */
+export const miniLink = (gameId: string, id: string) =>
+	`/winterberg/mini/index.html?spel=${gameId}#${minigame(id)?.beeld ?? id}`;
+/** Bij deze minigames doet iedereen mee met de eigen telefoon. */
+export const MET_TELEFOON = ['bobbaan', 'rodelbaan'];
 export const minigame = (id: string | null | undefined) => MINIGAMES.find((m) => m.id === id);
 
 type Keus = readonly [waarde: string | number, tekst: string];

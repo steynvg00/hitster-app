@@ -473,6 +473,8 @@ Het spel is een letterlijke kopie van het artifact "Winterberg leeft" in `static
 - **Bijsturen**: de console zet een ingreep klaar; de iPad past hem toe zolang `Play.wacht` waar is (het scherm "geef de iPad aan dit team") en meldt terug wat er echt veranderde. De server verandert de stand nooit zelf, want de iPad zou dat overschrijven.
 - **Meedoen**: `/spel/[gameId]/mee`, zonder login; een koekje onthoudt wie er op die telefoon zit.
 - `intro/` (de marquee) is ook een kopie uit het console-artifact.
+- **Minigames**: `static/winterberg/mini/` is een kopie van het artifact Mini-games, gemaakt met `node scripts/kopieer-minigames.mjs <bronmap>` (de projectmap `winterberg/mini-games/`). Verander de bron en draai het script opnieuw; alleen `koppeling.js` is van de app. De tv opent ze na een druk op "Speel" (geluid en camera vragen een tik), de iPad en de console via `miniLink()`.
+- **Telefoons bij een minigame**: `/spel/[gameId]/telefoon`, zonder login. Metingen gaan rechtstreeks tussen telefoon en tv (WebRTC), en na 5 seconden zonder verbinding via Supabase Realtime. Die omweg is bewust afgeknepen: het gratis abonnement staat 100 berichten per seconde toe, verstuurd en ontvangen samen. Er komt niets in de database; wie er wint tikt de host aan op de iPad.
 - `src/lib/winterberg/gegevens.ts` herhaalt teams, kaarten en regels van het spel voor de console: houd ze gelijk. `indeling.json` is hetzelfde bestand als in `static/`.
 
 ### Reset SQL

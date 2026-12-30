@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Langlauf-race</title>
+<meta name="claude:search" content="3D langlaufrace voor twee spelers tegelijk op één groot scherm, met twee PS5-controllers, het toetsenbord of vegen op een tablet. Boven elke skiër verschijnt steeds een knop (kruis, rondje, vierkant of driehoek); elke goede druk is een pas, bergop moet je dezelfde knop een paar keer rammen. Nachtelijke loipe door een sparrenbos met lantaarns en noorderlicht.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--cream:#f3e3b5;--gold:#e8c46a;--ink:#f6ead0;--muted:#cdb98f;--edge:#6b4a2b;--u:min(1vw,1.78vh)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#070b1e;color:var(--ink);font:17px/1.4 "Alegreya Sans",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#hud{position:fixed;inset:0;pointer-events:none}
+.pl{position:absolute;top:calc(var(--u)*1.6);width:calc(var(--u)*30);display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(var(--u)*1);align-items:center;background:#1b120bd9;border:2px solid #c9a24f;border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*.8) calc(var(--u)*1.2)}
+.pl.l{left:calc(var(--u)*1.6)}.pl.r{right:calc(var(--u)*1.6)}
+.pl img{width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);object-fit:contain}
+.pl b{display:block;font:800 calc(var(--u)*2.2)/1.1 "Alegreya SC",serif;color:var(--cream)}
+.pl i{display:block;height:calc(var(--u)*1);border-radius:9px;background:#3b2613;margin-top:calc(var(--u)*.5);overflow:hidden}
+.pl i s{display:block;height:100%;width:0;background:linear-gradient(90deg,#c9a24f,#ffe08a);transition:width .2s}
+.pl.r i s{background:linear-gradient(90deg,#5b8fd6,#a8d0ff)}
+.pl.l{border-color:#d9574a}.pl.r{border-color:#5b8fd6}
+#clock{position:absolute;left:50%;top:calc(var(--u)*1.6);transform:translateX(-50%);font:800 calc(var(--u)*3)/1 "Alegreya SC",serif;color:var(--cream);background:#1b120bd9;border:2px solid #c9a24f;border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*.8) calc(var(--u)*2);font-variant-numeric:tabular-nums}
+.bub{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:grid;justify-items:center;gap:calc(var(--u)*.3);transition:opacity .2s;will-change:transform}
+.bub .ring{width:calc(var(--u)*8.5);height:calc(var(--u)*8.5);border-radius:50%;background:radial-gradient(#222842,#0d1022);border:calc(var(--u)*.45) solid var(--c,#c9a24f);display:grid;place-items:center;box-shadow:0 0 calc(var(--u)*2.5) var(--c,#000),0 calc(var(--u)*.6) calc(var(--u)*1.4) #000a}
+.bub .ring svg{width:62%;height:62%}
+.bub.pop .ring{animation:pop .18s}
+@keyframes pop{50%{transform:scale(1.15)}}
+.bub .tag{font:800 calc(var(--u)*2)/1 "Alegreya SC",serif;color:#fff;text-shadow:0 2px 6px #000;background:#0008;border-radius:9px;padding:calc(var(--u)*.3) calc(var(--u)*1)}
+.bub.bad .ring{background:#7a1f18;border-color:#ff8a7a;animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-8%)}75%{transform:translateX(8%)}}
+.bub .next{display:flex;gap:calc(var(--u)*.5);opacity:.75}
+.bub .next span{width:calc(var(--u)*3);height:calc(var(--u)*3);border-radius:50%;background:#0d1022cc;border:2px solid #fff4;display:grid;place-items:center}
+.bub .next svg{width:60%;height:60%}
+#big{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font:800 calc(var(--u)*16)/1 "Alegreya SC",serif;color:var(--cream);-webkit-text-stroke:calc(var(--u)*.4) #3b2613;text-shadow:0 calc(var(--u)*.8) calc(var(--u)*3) #000;opacity:0}
+.pads{position:absolute;bottom:calc(var(--u)*2);display:none;grid-template-columns:repeat(3,calc(var(--u)*9));grid-template-rows:repeat(3,calc(var(--u)*9));pointer-events:auto}
+.pads.on{display:grid}.pads.l{left:calc(var(--u)*2)}.pads.r{right:calc(var(--u)*2)}
+.pads button{border-radius:50%;border:3px solid var(--c);background:#0d1022dd;display:grid;place-items:center;padding:0}
+.pads button svg{width:55%;height:55%}.pads button:active{background:#2a3050}
+.pads [data-k=t]{grid-area:1/2}.pads [data-k=s]{grid-area:2/1}.pads [data-k=o]{grid-area:2/3}.pads [data-k=x]{grid-area:3/2}
+/* overlay */
+#ov{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;background:radial-gradient(ellipse at 50% 45%,#0d0805b0,#070b1ef2);padding:calc(var(--u)*2)}
+#ov[hidden]{display:none}
+.card{width:min(100%,calc(var(--u)*92));display:grid;gap:calc(var(--u)*1.1);justify-items:center;text-align:center}
+h1{font:800 calc(var(--u)*4.2)/1.02 "Alegreya SC",serif;margin:0;color:var(--cream);text-shadow:0 4px 14px #000}
+.kick{font:700 calc(var(--u)*1.8) "Alegreya SC",serif;color:var(--gold);margin:0}
+.card p{margin:0;font-size:calc(var(--u)*1.7);max-width:80ch}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*2);width:100%}
+.side{background:#1b120be0;border:2px solid var(--edge);border-radius:calc(var(--u)*1.6);padding:calc(var(--u)*1.1);display:grid;gap:calc(var(--u)*.8)}
+.side.l{border-color:#d9574a}.side.r{border-color:#5b8fd6}
+.side h2{margin:0;font:800 calc(var(--u)*2.4) "Alegreya SC",serif;color:var(--cream)}
+.tms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u)*.8)}
+.tm{display:grid;justify-items:center;gap:2px;padding:calc(var(--u)*.6) 2px;border-radius:calc(var(--u)*1);border:2px solid var(--edge);background:linear-gradient(#4a3019,#2c1c0e);color:var(--cream);font:800 calc(var(--u)*1.35) "Alegreya SC",serif;min-height:44px}
+.tm img{width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);object-fit:contain}
+.tm[aria-pressed=true]{border-color:var(--gold);background:linear-gradient(#7a5129,#4a2f17)}
+.tm:disabled{opacity:.3;cursor:default}
+.slot{border:2px dashed #fff4;border-radius:calc(var(--u)*1.2);padding:calc(var(--u)*.7);font-size:calc(var(--u)*1.7);display:grid;gap:calc(var(--u)*.6);justify-items:center}
+.slot.ok{border-style:solid;border-color:#7fd18b;background:#14301c99}
+.slot b{font:800 calc(var(--u)*1.9) "Alegreya SC",serif;color:var(--cream)}
+.slot small{color:var(--muted);font-size:calc(var(--u)*1.4)}
+.alt{display:flex;gap:calc(var(--u)*.8);flex-wrap:wrap;justify-content:center}
+.alt button,.chip{font:700 calc(var(--u)*1.45) "Alegreya Sans";min-height:44px;padding:0 calc(var(--u)*1.3);border-radius:99px;border:2px solid var(--edge);background:#2a1a0f;color:var(--cream)}
+.chip[aria-pressed=true]{border-color:var(--gold);background:#5a3b1c}
+.chips{display:flex;gap:calc(var(--u)*.8);flex-wrap:wrap;justify-content:center}
+.btn{font:800 calc(var(--u)*2.4) "Alegreya SC",serif;min-height:48px;padding:calc(var(--u)*1) calc(var(--u)*4);border-radius:calc(var(--u)*1.4);border:3px solid #c9a24f;background:linear-gradient(#a53a2c,#8a2a1f 55%,#6c1f16);color:#fff3d6;box-shadow:0 8px 22px #000a}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.g{background:linear-gradient(#5a3b20,#3b2613);border-color:var(--edge);font-size:calc(var(--u)*1.8)}
+.row{display:flex;gap:calc(var(--u)*1.4);flex-wrap:wrap;justify-content:center;align-items:center}
+.warn{background:#5a1f18e0;border:2px solid #ff8a7a;border-radius:calc(var(--u)*1);padding:calc(var(--u)*.8) calc(var(--u)*1.4);font-size:calc(var(--u)*1.6)}
+.legend[hidden]{display:none!important}.legend{display:flex;gap:calc(var(--u)*1.6);justify-content:center;flex-wrap:wrap;font-size:calc(var(--u)*1.6);color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}.legend svg{width:calc(var(--u)*2.4);height:calc(var(--u)*2.4)}
+.res{display:grid;gap:calc(var(--u)*1);width:min(100%,calc(var(--u)*60))}
+.res div{display:grid;grid-template-columns:calc(var(--u)*5) minmax(0,1fr) auto;gap:calc(var(--u)*1.2);align-items:center;background:#1b120be0;border:2px solid var(--edge);border-radius:calc(var(--u)*1.2);padding:calc(var(--u)*.8) calc(var(--u)*1.4);font:800 calc(var(--u)*2.4) "Alegreya SC",serif;color:var(--cream);text-align:left}
+.res div.win{border-color:var(--gold);box-shadow:0 0 0 3px #e8c46a44}
+.res img{width:calc(var(--u)*5);height:calc(var(--u)*5);object-fit:contain}
+.prize{background:var(--cream);color:#3a2412;border:3px solid #c9a24f;border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*1) calc(var(--u)*2.4);font-size:calc(var(--u)*1.8)}
+.prize b{display:block;font:800 calc(var(--u)*2.8)/1.1 "Alegreya SC",serif;color:#5a2a14}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#070b1e;font:700 22px "Alegreya Sans";z-index:9}
+.pads,.pads.on{display:none;top:0;bottom:0;width:50%;touch-action:none}.pads.on{display:block}.pads.l{left:0}.pads.r{right:0}.pads span{position:absolute;bottom:calc(var(--u)*4);left:50%;transform:translateX(-50%);font:800 calc(var(--u)*2.4)/1 "Alegreya SC",serif;color:var(--cream);background:#1b120bd9;border:2px solid #c9a24f;border-radius:99px;padding:calc(var(--u)*1) calc(var(--u)*2.4);white-space:nowrap;transition:opacity .4s}.pads.ok span{opacity:0}
+@media (prefers-reduced-motion:reduce){.bub.pop .ring,.bub.bad .ring{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="hud">
+  <div class="pl l" id="hl"><img alt=""><div><b>Links</b><i><s></s></i></div></div>
+  <div id="clock">0,0 s</div>
+  <div class="pl r" id="hr"><img alt=""><div><b>Rechts</b><i><s></s></i></div></div>
+  <div class="bub" id="b0"></div><div class="bub" id="b1"></div>
+  <div id="big"></div>
+  <div class="pads l" id="p0"></div><div class="pads r" id="p1"></div>
+</div>
+<div id="ov"></div>
+<div id="load">De loipe wordt aangelegd…</div>
+<script src="../lib/three.min.js"></script>
+<script src="../lib/RoundedBoxGeometry.js"></script>
+<script>THREE.ColorManagement.legacyMode=false;</script>
+<script src="mensen.js"></script>
+<script src="liften.js"></script>
+<script src="gedrag.js"></script>
+<script src="voertuigen.js"></script>
+<script src="gebouwen.js"></script>
+<script src="race.js"></script>
+</body>
+</html>

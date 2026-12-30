@@ -33,6 +33,9 @@ const doc=pad=>({
 window.claude={use:async w=>w==='db'?{doc}:null};
 addEventListener('beforeunload',e=>{if(!klaar&&Object.values(wacht).some(w=>w.uit))e.preventDefault()});
 
+/* ---- de minigames openen in de app in plaats van in het artifact ---- */
+let regels;Object.defineProperty(window,'Regels',{configurable:true,get:()=>regels,set(r){regels=r;for(const s of Object.values(r.SPELLEN||{}))for(const u of s.url||[])u[1]=u[1].replace(/^https:\/\/claude\.ai\/artifact\/6JwRBtMqZ7kMPWGoCFHjnx#/,`/winterberg/mini/index.html?spel=${START.spel}#`)}});
+
 /* ---- instellingen: gelijk aan de console ---- */
 let laatst=0,klok={},versie=START.bordVersie,bord=START.bord;
 function naar(k,v){if(k==='wb-cur'){bord=v||'wereld';versie=null}const d=k==='wb-cur'?['spel/bord',{bord:v||'wereld'}]:k==='wb-regels'?['spel/regels',{regels:v||'{}',t:Date.now()}]:k==='wb-spelers'?['spel/spelers',{namen:v||'{}',t:Date.now()}]:null;
