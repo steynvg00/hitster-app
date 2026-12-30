@@ -13,6 +13,8 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { RpcClient } from './rpc.ts';
+import type { PhotoStore } from './photos.ts';
+import type { MediaStore } from './media.ts';
 
 export type Phase = 'klaar' | 'open' | 'bezig' | 'gepauzeerd' | 'afgelopen';
 export type Role = 'speler' | 'op_afstand';
@@ -449,6 +451,45 @@ export const listLog = async (db: RpcClient, host: string, gameId: string, limit
 		p_host: host,
 		p_limit: limit
 	})) ?? [];
+
+// ── spel verwijderen (migratie 0087) ──────────────────────────────────────
+
+const PHOTO_REF = /^store:([0-9a-f]{32}\.jpg)$/;
+const AUDIO_REF = /^audio:([0-9a-f]{32}\.(?:m4a|webm|ogg|mp3))$/;
+
+/**
+ * Verwijdert één spel van deze host met al zijn eigen gegevens (teams,
+ * uitnodigingen, spelers, pogingen, geschiedenis, uitslag, raddraaien,
+ * intake-antwoorden). Vrienden, andere spellen en M!XTER blijven staan.
+ * Weigert tijdens het spel ('wrong_phase'): eerst afsluiten.
+ *
+ * Daarna haalt hij de foto's en audio weg die alleen dit spel gebruikte. Lukt
+ * dat niet, dan is het spel toch weg; `files_left` zegt hoeveel er bleven.
+ */
+export async function deleteGame(
+	db: RpcClient,
+	stores: { photos: PhotoStore; audio: MediaStore },
+	host: string,
+	gameId: string
+): Promise<R<{ files_removed: number; files_left: number }>> {
+	const r = await call<{ files: string[] }>(db, 'builder_game_delete', {
+		p_game: gameId,
+		p_host: host
+	});
+	if (!r.ok) return r;
+	const photos: string[] = [];
+	const audio: string[] = [];
+	for (const f of r.files ?? []) {
+		const p = PHOTO_REF.exec(f)?.[1];
+		const a = AUDIO_REF.exec(f)?.[1];
+		if (p) photos.push(p);
+		else if (a) audio.push(a);
+	}
+	let left = 0;
+	await stores.photos.remove(photos).catch(() => (left += photos.length));
+	await stores.audio.remove(audio).catch(() => (left += audio.length));
+	return { ok: true, files_removed: photos.length + audio.length - left, files_left: left };
+}
 
 // ── resultaten en tv ────────────────────────────────────────────────────────
 
