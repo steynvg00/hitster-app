@@ -41,10 +41,12 @@ export async function bootstrapSuperAdmins(): Promise<void> {
  */
 export async function ensureWhitelisted(email: string): Promise<void> {
 	const admin = createAdminClient();
-	await admin.from('host_whitelist').upsert(
-		{ email: email.toLowerCase(), is_super_admin: true },
-		{ onConflict: 'email', ignoreDuplicates: true }
-	);
+	await admin
+		.from('host_whitelist')
+		.upsert(
+			{ email: email.toLowerCase(), is_super_admin: true },
+			{ onConflict: 'email', ignoreDuplicates: true }
+		);
 }
 
 /**

@@ -100,8 +100,9 @@
 				{ label: '/admin/settings', path: '/admin/settings' },
 				{ label: '/admin/sets', path: '/admin/sets' },
 				{ label: '/admin/sets/[id] (Console)', setPath: (id) => `/admin/sets/${id}` },
-				{ label: '/admin/sets/[id]/lobby', setPath: (id) => `/admin/sets/${id}/lobby` },
-				{ label: '/admin/sets/[id]/recap', setPath: (id) => `/admin/sets/${id}/recap` },
+				{ label: '/admin/play', path: '/admin/play' },
+				{ label: '/admin/play/[id]', setPath: (id) => `/admin/play/${id}` },
+				{ label: '/sets/[id]/tv', setPath: (id) => `/sets/${id}/tv` },
 				{ label: '/admin/challenges', path: '/admin/challenges' },
 				{ label: '/admin/challenges/[id]', challengePath: (id) => `/admin/challenges/${id}` },
 				{ label: '/admin/tracks', path: '/admin/tracks' },
@@ -109,8 +110,7 @@
 				{ label: '/admin/pools', path: '/admin/pools' },
 				{ label: '/admin/review', path: '/admin/review' },
 				{ label: '/admin/nfc-tags', path: '/admin/nfc-tags' },
-				{ label: '/admin/variant-defaults', path: '/admin/variant-defaults' },
-				{ label: '/admin/live', path: '/admin/live' }
+				{ label: '/admin/variant-defaults', path: '/admin/variant-defaults' }
 			]
 		},
 		{
@@ -567,24 +567,19 @@
 									>Console</button
 								>
 								<button
-									onclick={() => navigate(`/admin/sets/${s.id}/lobby`)}
+									onclick={() => navigate(`/admin/play/${s.id}`)}
 									class="rounded bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-lime-900 hover:text-lime-300"
-									>Lobby</button
+									>Play</button
 								>
 								<button
-									onclick={() => navigate(`/admin/sets/${s.id}/recap`)}
+									onclick={() => navigate(`/sets/${s.id}/tv`)}
 									class="rounded bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-lime-900 hover:text-lime-300"
-									>Recap</button
+									>Tv</button
 								>
 								<button
 									onclick={() => navigate(`/sets/${s.id}/podium`)}
 									class="rounded bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-lime-900 hover:text-lime-300"
 									>Podium TV</button
-								>
-								<button
-									onclick={() => navigate('/admin/live')}
-									class="rounded bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-lime-900 hover:text-lime-300"
-									>Live</button
 								>
 							</div>
 						</div>

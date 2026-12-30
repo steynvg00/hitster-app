@@ -84,8 +84,8 @@ type Set = Pick<
 >;
 
 /**
- * De stand zoals die nu in de tabellen staat. Tijdens het spel telt teams.score (met bonussen en
- * bijsturen); na het spel de punten van de challenges, want zo staat het ook op het podium.
+ * De stand zoals die nu in de tabellen staat. teams.score telt (met bonussen en bijsturen), maar die
+ * hoort bij het laatst gestarte spel; van een ouder spel zijn alleen de punten van de challenges over.
  */
 async function reken(db: AdminClient, sets: Set[], nieuwste: string | null) {
 	const ids = sets.map((s) => s.id);
@@ -130,8 +130,6 @@ async function reken(db: AdminClient, sets: Set[], nieuwste: string | null) {
 						);
 					})
 					.reduce((n, x) => n + (x.score ?? 0), 0);
-			const klaar =
-				s.play_state === 'recap' || !!s.ended_at || !!(s.recap_ranking as string[] | null)?.length;
 			const delen = mijn.map((r) => ({
 				naam: titels?.find((c) => c.id === r.challenge_id)?.title ?? 'Challenge',
 				per: new Map(mee.map((t) => [t.id, punten(r.challenge_id, t.id)]))
@@ -140,7 +138,7 @@ async function reken(db: AdminClient, sets: Set[], nieuwste: string | null) {
 				mee.map((t) => [t.id, delen.reduce((n, d) => n + (d.per.get(t.id) ?? 0), 0)])
 			);
 			const totaal = (t: (typeof mee)[number]) =>
-				!klaar && s.id === nieuwste ? t.score : (som.get(t.id) ?? 0);
+				s.id === nieuwste ? t.score : (som.get(t.id) ?? 0);
 			const extra = new Map(mee.map((t) => [t.id, totaal(t) - (som.get(t.id) ?? 0)]));
 			if (delen.length && [...extra.values()].some(Boolean))
 				delen.push({ naam: EXTRA, per: extra });
@@ -183,6 +181,23 @@ async function nieuwsteGestart(db: AdminClient): Promise<string | null> {
 		.order('started_at', { ascending: false })
 		.limit(1);
 	return data?.[0]?.id ?? null;
+}
+
+/**
+ * De eindscore per team voor podium, wachtscherm en bedankpagina: dezelfde stand als tijdens het spel,
+ * dus met bonussen en bijsturen. null als alleen de punten van de challenges er nog zijn.
+ */
+export async function eindScores(db: AdminClient, id: string): Promise<Map<string, number> | null> {
+	const [{ data: set }, nieuwste] = await Promise.all([
+		db.from('game_sets').select('last_results').eq('id', id).maybeSingle(),
+		nieuwsteGestart(db)
+	]);
+	if (nieuwste === id) {
+		const { data } = await db.from('teams').select('id, score');
+		return new Map((data ?? []).map((t) => [t.id, t.score]));
+	}
+	const oud = uitBewaard(set?.last_results ?? null);
+	return oud && new Map(oud.teams.map((t) => [t.id, t.score]));
 }
 
 /** De laatste keer dat elke set is gespeeld, nieuwste eerst. */

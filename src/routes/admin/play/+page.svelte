@@ -4,11 +4,11 @@
 	import type { PageData } from './$types';
 	import type { ActivityLogRow } from '$lib/types/database';
 	import type { SetRegel } from '$lib/server/sets-lijst';
-	import { activiteit, wanneer } from '$lib/console/activiteit';
 	import { ververs } from '$lib/console/ververs';
 	import { setPil, setTekst } from '$lib/console/set-tekst';
 	import { SPELLEN, type SpelNaam } from '$lib/console/spellen';
 	import Achter from '$lib/components/console/Achter.svelte';
+	import Activiteit from '$lib/components/console/play/Activiteit.svelte';
 	import Icoon from '$lib/components/console/Icoon.svelte';
 	import Posters from '$lib/components/console/Posters.svelte';
 	import Tegel from '$lib/components/console/Tegel.svelte';
@@ -19,13 +19,6 @@
 	const stil = $derived(data.sets.filter((s) => s.status !== 'active'));
 	let log = $derived<ActivityLogRow[]>([...data.activiteit]);
 	const LATER: SpelNaam[] = ['hunt', 'matrix'];
-
-	const naar = (s: SetRegel) =>
-		s.status !== 'active'
-			? `/admin/sets/${s.id}`
-			: s.play_state === 'playing'
-				? '/admin/live'
-				: `/admin/sets/${s.id}/${s.play_state === 'recap' ? 'recap' : 'lobby'}`;
 
 	onMount(() => {
 		const kanaal = supabaseBrowser
@@ -51,7 +44,7 @@
 {#snippet tegel(s: SetRegel, i: number)}
 	{@const [tekst, kleur] = setPil(s)}
 	<div class="con-spel" style:--acc={SPELLEN.mixter.kleur}>
-		<Tegel href={naar(s)} kantel {i} achter={code}>
+		<Tegel href="/admin/play/{s.id}" kantel {i} achter={code}>
 			{#if s.status === 'active'}<span class="con-pil {kleur}">{tekst}</span>{/if}
 			<b>{s.name}</b>
 			<span class="uitleg">{setTekst(s)}</span>
@@ -90,17 +83,7 @@
 
 	{#if log.length}
 		<h2>Activiteit</h2>
-		<ul class="feed">
-			{#each log as a (a.id)}
-				<li>
-					<time datetime={a.created_at}>{wanneer(a.created_at)}</time>
-					<span>
-						{#if a.team_id && data.teams[a.team_id]}<b>{data.teams[a.team_id]}</b
-							>:&#32;{/if}{activiteit(a)}
-					</span>
-				</li>
-			{/each}
-		</ul>
+		<Activiteit {log} teams={data.teams} />
 	{/if}
 
 	<h2>Tijdens het spel</h2>
@@ -129,27 +112,6 @@
 	}
 	.kies {
 		--c: 3;
-	}
-	.feed {
-		padding: 6px 18px;
-		border-radius: var(--radius-con-card);
-		background: rgba(11, 11, 31, 0.3);
-	}
-	.feed li {
-		display: flex;
-		gap: 14px;
-		padding: 12px 0;
-	}
-	.feed li + li {
-		border-top: 1px solid var(--color-con-line);
-	}
-	.feed time {
-		flex: none;
-		color: var(--color-con-muted);
-		font-variant-numeric: tabular-nums;
-	}
-	.feed b {
-		font-weight: 600;
 	}
 	.te-doen {
 		display: grid;

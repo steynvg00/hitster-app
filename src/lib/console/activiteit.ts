@@ -5,12 +5,15 @@ const NAAM: Record<string, string> = {
 	challenge_closed: 'Challenge gesloten',
 	team_entry: 'Meegedaan met een tag',
 	crown_stolen: 'Kroon veroverd',
-	crown_payout: 'Bonus voor de kroon'
+	crown_payout: 'Bonus voor de kroon',
+	penalty_shot: 'Moet een shot nemen',
+	review_approved: 'Antwoord goedgekeurd bij het nakijken'
 };
 
-/** Wat er in de activiteit staat, in gewone taal. */
-export function activiteit(a: ActivityLogRow): string {
+/** Wat er in de activiteit staat, in gewone taal. `teams` zijn de namen per id. */
+export function activiteit(a: ActivityLogRow, teams: Record<string, string> = {}): string {
 	const p = (a.payload ?? {}) as Record<string, unknown>;
+	const wie = (id: unknown) => teams[String(id)] ?? 'een ander team';
 	const reden = p.reason ? `: ${p.reason}` : '';
 	switch (a.event_type) {
 		case 'challenge_submit':
@@ -27,6 +30,20 @@ export function activiteit(a: ActivityLogRow): string {
 			return `${p.powerup_name ?? 'Powerup'} gekregen van de host${reden}`;
 		case 'host_time_granted':
 			return `${p.seconds ?? '?'} seconden erbij${reden}`;
+		case 'lucky_dice':
+			return `Gooide ${p.roll ?? '?'} met de dobbelsteen en kreeg die punten`;
+		case 'battle_award':
+			return `Plek ${p.rank ?? '?'} in de battle`;
+		case 'give_a_shot':
+			return `Gaf een shot aan ${wie(p.target_team_id)}`;
+		case 'freeze':
+			return `Bevroor de klok van ${wie(p.target_team_id)}`;
+		case 'time_drain':
+			return `Pakte tijd af van ${wie(p.target_team_id)}`;
+		case 'tap_to_break':
+			return `Zette het scherm van ${wie(p.target_team_id)} op slot`;
+		case 'shield_block':
+			return `Hield een aanval van ${wie(p.source_team_id)} tegen`;
 		default:
 			return NAAM[a.event_type] ?? a.event_type.replace(/_/g, ' ');
 	}

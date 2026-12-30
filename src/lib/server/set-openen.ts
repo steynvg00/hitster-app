@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '$lib/types/database';
 import { generateAssignmentSlots, TEAM_COLOR_ORDER } from '$lib/server/randomize';
+import { clearCrownAndPowerups } from '$lib/server/reset';
 import { standOmTeBewaren } from '$lib/server/uitslagen';
 
 type AdminClient = SupabaseClient<Database>;
@@ -48,6 +49,7 @@ export async function openSet(
 			recap_ranking: [] as never,
 			recap_reveal_index: 0,
 			battle_reveal_index: 0,
+			tv_scherm: null,
 			assignment_slots: slots as never,
 			assignment_index: 0,
 			...(vorige.length ? { last_results: vorige as never } : {})
@@ -56,15 +58,33 @@ export async function openSet(
 	if (error) return `De set openen lukte niet: ${error.message}`;
 	if (verder) return null;
 
+	// Alles van het vorige spel moet weg. Blijft een battle op beslecht staan, dan deelt hij dit keer
+	// geen punten uit; hetzelfde geldt voor oude hints, sloten, powerups en de kroon.
 	const uitkomsten = await Promise.all([
-		db.from('teams').update({ score: 0 }).in('color', TEAM_COLOR_ORDER.slice(0, set.team_count)),
+		db
+			.from('teams')
+			.update({
+				score: 0,
+				current_streak: 0,
+				held_powerups: [],
+				last_threshold_crossed: 0
+			} as never)
+			.in('color', TEAM_COLOR_ORDER.slice(0, set.team_count)),
+		db
+			.from('set_challenges')
+			.update({ battle_resolved_at: null, battle_ranking: null } as never)
+			.eq('set_id', id),
+		db.from('challenge_unlocks').delete().eq('set_id', id),
 		...(challengeIds.length
 			? [
+					db.from('challenge_hints_used').delete().in('challenge_id', challengeIds),
 					db.from('challenge_attempts').delete().in('challenge_id', challengeIds),
 					db.from('submissions').delete().in('challenge_id', challengeIds)
 				]
 			: [])
 	]);
-	const mis = uitkomsten.find((u) => u.error)?.error;
-	return mis ? `De set staat open, maar de oude stand wissen lukte niet: ${mis.message}` : null;
+	const mis =
+		uitkomsten.find((u) => u.error)?.error?.message ??
+		(await clearCrownAndPowerups(db, id, [], 'openSet'))[0];
+	return mis ? `De set staat open, maar de oude stand wissen lukte niet: ${mis}` : null;
 }
