@@ -13,6 +13,7 @@
 	import Activiteit from '$lib/components/console/play/Activiteit.svelte';
 	import Icoon from '$lib/components/console/Icoon.svelte';
 	import Posters from '$lib/components/console/Posters.svelte';
+	import WinterbergKlaar from '$lib/components/console/hunt/WinterbergKlaar.svelte';
 	import Tegel from '$lib/components/console/Tegel.svelte';
 
 	let { data }: { data: PageData } = $props();
@@ -22,7 +23,7 @@
 	let log = $derived<ActivityLogRow[]>([...data.activiteit]);
 	const huntsBezig = $derived(data.hunts.filter((h) => huntLoopt(h.fase)));
 	const huntsStil = $derived(data.hunts.filter((h) => !huntLoopt(h.fase)));
-	const LATER = $derived<SpelNaam[]>(data.hunts.length ? ['matrix'] : ['hunt', 'matrix']);
+	const LATER: SpelNaam[] = ['matrix'];
 
 	onMount(() => {
 		const kanaal = supabaseBrowser
@@ -81,6 +82,7 @@
 	<div class="con-rij kies">
 		{#each stil as s, i (s.id)}{@render tegel(s, Math.min(i, 8))}{/each}
 		{#each huntsStil as s, i (s.id)}{@render huntTegel(s, Math.min(stil.length + i, 8))}{/each}
+		{#if !data.hunts.length}<WinterbergKlaar naar="play" i={Math.min(stil.length, 8)} />{/if}
 		{#each LATER as k, i (k)}
 			{#snippet beeld()}<Achter spel={k} />{/snippet}
 			<div class="con-spel" style:--acc={SPELLEN[k].kleur}>

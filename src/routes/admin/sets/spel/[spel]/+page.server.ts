@@ -4,6 +4,7 @@ import { isSpel } from '$lib/console/spellen';
 import { builderAdmin } from '$lib/server/builder/db';
 import { laadSets } from '$lib/server/sets-lijst';
 import { createAdminClient } from '$lib/server/supabase';
+import { SPELNAAM } from '$lib/winterberg/gegevens';
 import { laadHunts, maakSpel } from '$lib/server/winterberg/opslag';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
@@ -17,10 +18,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 };
 
 export const actions: Actions = {
-	maakHunt: async ({ locals }) => {
+	maakHunt: async ({ locals, request }) => {
 		if (!locals.user) redirect(303, '/admin/login');
-		const r = await maakSpel(builderAdmin(), locals.user.id, 'De verloren schat van Winterberg');
+		const naar = (await request.formData()).get('naar') === 'play' ? 'play' : 'sets';
+		const r = await maakSpel(builderAdmin(), locals.user.id, SPELNAAM);
 		if (!r.ok || !('game_id' in r)) return fail(500, { error: 'Het spel maken lukte niet.' });
-		redirect(303, `/admin/sets/hunt/${r.game_id}`);
+		redirect(303, `/admin/${naar}/hunt/${r.game_id}`);
 	}
 };
